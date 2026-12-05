@@ -38,9 +38,5 @@ Node 26: `. ~/.nvm/nvm.sh && nvm use` (the CLI itself runs on Node 20 and newer)
 - `schema/project.schema.json` is a copy of the one in core; change it there. Files under `test/fixtures/` and the wording of `SKILL.md` and `templates/` are compared by tests and evals: keep their bytes.
 - Every test uses `sandbox()` from `test/helpers.mjs` (fake `HOME`); nothing may touch the real `~/.claude` or `~/.codex`. No symbolic links in the repository: Windows runners fail on them.
 - Skills never add `Co-Authored-By`, "Generated with" or any trailer, and never push, merge or publish without the user's OK.
-- A push to `main` publishes a GitHub release: work on `develop` and let the owner merge.
+- A version tag `vX.Y.Z` on `main` publishes a GitHub release: work on `develop` and let a maintainer merge.
 - More rules for authors: `.docs/how-to/writing-skills.md` and `CONTRIBUTING.md`; agent locations: `.docs/reference/adapters.md`.
-
-## Plan
-
-Master plan in `skribly/core`: `.docs/plan/` (start with `STATUS.md`, then the step file). Ecosystem rules: `.docs/plan/rules.md`. Agent protocol: `.docs/plan/agents.md`.

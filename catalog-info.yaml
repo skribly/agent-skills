@@ -3,7 +3,7 @@ kind: Component
 metadata:
   name: agent-skills
   title: agent-skills
-  description: 'Portable skills that carry the Skribly way of working into every coding agent, with one installer for eight agents and a task client.'
+  description: 'Portable skills that carry the Skribly way of working into every coding agent, with one installer for fifteen agents and a task client.'
 spec:
   type: tool
   lifecycle: experimental

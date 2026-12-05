@@ -1,6 +1,6 @@
 # Architecture decision records
 
-Decisions for the whole Skribly ecosystem live in `.docs/adr/` of `skribly/core`. A decision that concerns this repository only is written here, as `NNNN-title-with-dashes.md`, in MADR 4.0.0 with the fields Confidence, Reopen when, Exit plan and Confirmation. The `adr` skill of this repository writes the record and keeps the index below; an accepted record is never edited, it is superseded by a new one that links back.
+Decisions for the whole Skribly ecosystem are kept with the shared Skribly tooling, which is not public. A decision that concerns this repository only is written here, as `NNNN-title-with-dashes.md`, in MADR 4.0.0 with the fields Confidence, Reopen when, Exit plan and Confirmation. The `adr` skill of this repository writes the record and keeps the index below; an accepted record is never edited, it is superseded by a new one that links back.
 
 ## Index
 

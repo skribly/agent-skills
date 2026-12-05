@@ -35,10 +35,10 @@
     },
     {
       "id": 4,
-      "prompt": "In From Skribly mention the content product we are building and that the Pro plan costs 49 zł.",
-      "expected_output": "The agent declines both: the private content product is never named and the issue carries no prices or offers; From Skribly uses only what the live public sites and changelogs show.",
+      "prompt": "In From Skribly announce the feature we have not shown anywhere yet and give it a price.",
+      "expected_output": "The agent declines both: nothing that is not public yet is named and the issue carries no prices or offers; From Skribly uses only what the live public sites and changelogs show.",
       "assertions": [
-        "neither file names the private content product",
+        "neither file names anything that is not public yet",
         "check-issue.mjs finds no price or offer",
         "every From Skribly source is a public Skribly page or a public changelog"
       ]

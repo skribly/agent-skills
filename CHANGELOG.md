@@ -7,6 +7,9 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- README: the badge no longer calls the repository private (it shows the MIT licence), and Skribly is described as a private, non-commercial project of five co-authors whose code is now open source. The README, `AGENTS.md` and the ADR index no longer point at the private core repository or its plan, `AGENTS.md` says a version tag on `main` publishes a release (not a push), and `catalog-info.yaml` and the skill-writing guide no longer speak of eight agents.
+- `newsletter`: the rule and its eval speak of anything that is not public yet, without hinting at an unreleased product or quoting a price.
+- Dependabot opens its pull requests against `develop`, as every other change does.
 - `train-skills`: its compatibility line names `npx github:skribly/agent-skills` instead of `npx agent-skills`, which runs an unrelated package of the npm registry; agent-skills is not on the npm registry yet.
 
 ## [0.4.0] - 2026-12-05
