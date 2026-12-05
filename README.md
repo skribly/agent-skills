@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/skills-57-14171D" alt="Skills: 57">
   <img src="https://img.shields.io/badge/agents-15-14171D" alt="Agents: 15">
   <img src="https://img.shields.io/badge/status-in%20active%20development-B45309" alt="Status: in active development">
-  <img src="https://img.shields.io/badge/repository-private-14171D" alt="Private repository">
+  <img src="https://img.shields.io/badge/licence-MIT-14171D" alt="Licence: MIT">
 </p>
 
 <p align="center">
@@ -346,7 +346,7 @@ overwritten or deleted without `--force`.
 
 agent-skills needs nothing else to work: it is a standalone library for any repository and any of the agents above. It is also the skill layer of [Skribly](https://skribly.pl), a family of tools by the same authors — an optional integration, not a requirement. Sites: [skribly.pl](https://skribly.pl) (the product), [docs.skribly.pl](https://docs.skribly.pl) (documentation) and [ui.skribly.pl](https://ui.skribly.pl) (the design system).
 
-Skribly is a family of tools by Dawid Olko, Piotr Smoła, Konrad Pluta, Michał Pilecki and Mateusz Olko, built the same way: documented, accessible, tested, and meant to keep running after the demo.
+Skribly is a private, non-commercial project of five co-authors: Dawid Olko, Piotr Smoła, Konrad Pluta, Michał Pilecki and Mateusz Olko. Its code is now open source, starting with agent-skills and Skribly Agent under the MIT licence.
 
 |                                                                                         | Product                                                         | Role                                                                                     |
 | --------------------------------------------------------------------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
@@ -384,7 +384,7 @@ bin/                    agent-skills (sh) and agent-skills.cmd (Windows)
 templates/              workflow.md, STATE.md, SPEC.md, credentials.env.example
 skills.json, schema/    manifest for apps (generated, validated in CI); project.schema.json from @skribly/core
 .docs/                  how-to/ (getting started, trackers, commit hook, writing skills), reference/ (skills, ecosystem, adapters, agent files, token saving, FAQ), adr/, archive/
-.tools/, .claude/agents/ checks, git hooks and agent roles copied from skribly/core (do not edit; validate-skills.mjs is ours)
+.tools/, .claude/agents/ checks, git hooks and agent roles copied from the shared Skribly tooling (do not edit; validate-skills.mjs is ours)
 AGENTS.md               the instructions every coding agent reads; CLAUDE.md only imports it
 test/                   node:test suite with fixtures; CI on Ubuntu, macOS and Windows
 ```
@@ -413,7 +413,7 @@ Commits follow Conventional Commits in English, without AI co-author trailers. W
 | [FAQ](.docs/reference/faq.md) · [Changelog](CHANGELOG.md)                                  | common questions; what changed in each release                                                                |
 | [AGENTS.md](AGENTS.md) · [Contributing](CONTRIBUTING.md)                                   | the short rules for coding agents; how to contribute                                                          |
 
-The folders: `.docs/how-to/` task guides, `.docs/reference/` catalog and facts, `.docs/adr/` decisions of this repository (the ecosystem ones are in `skribly/core`), `.docs/archive/` old plans, `.docs/TODO.md` the generated task list.
+The folders: `.docs/how-to/` task guides, `.docs/reference/` catalog and facts, `.docs/adr/` decisions of this repository (the decisions for the whole Skribly ecosystem are kept with the shared Skribly tooling, which is not public), `.docs/archive/` old plans, `.docs/TODO.md` the generated task list.
 
 ## Changelog
 

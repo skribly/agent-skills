@@ -26,7 +26,7 @@ metadata:
   title: Changelog entry # max 40 chars, shown in catalogs
   category: docs # workflow | quality | docs | audit | meta (skills.json contract)
   tags: changelog, release # comma-separated
-  targets: claude, codex # optional; default is all eight agents
+  targets: claude, codex # optional; default is every supported agent
   stacks: web # optional; the project stacks the skill fits (see below); none means a general skill
   loads: reference/rules.md # optional; references every run reads, counted in the token budget
   version: 0.4.0 # the version of package.json

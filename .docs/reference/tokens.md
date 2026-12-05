@@ -14,7 +14,7 @@ The estimate is characters / 4, the rule of thumb of the `token-saver` skill. Th
 - **On demand**: the other `reference/*.md` files, read only when a step needs them.
 - **Stacks**: the project stacks a skill fits (`metadata.stacks`); `general` skills fit every project.
 
-Totals for 57 skills: listing 7526 tokens, runs 53169 tokens, on demand 25939 tokens.
+Totals for 57 skills: listing 7526 tokens, runs 53177 tokens, on demand 25939 tokens.
 
 | Skill | Stacks | Listing | Run | Budget | On demand |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -45,7 +45,7 @@ Totals for 57 skills: listing 7526 tokens, runs 53169 tokens, on demand 25939 to
 | [learn](../../skills/learn/SKILL.md) | general | 157 | 883 | 1050 | 0 |
 | [load-test](../../skills/load-test/SKILL.md) | backend | 121 | 807 | 950 | 0 |
 | [merge](../../skills/merge/SKILL.md) | general | 129 | 545 | 650 | 0 |
-| [newsletter](../../skills/newsletter/SKILL.md) | general | 187 | 1980 | 2250 | 1212 |
+| [newsletter](../../skills/newsletter/SKILL.md) | general | 187 | 1988 | 2250 | 1212 |
 | [orchestrate](../../skills/orchestrate/SKILL.md) | general | 153 | 1216 | 1400 | 0 |
 | [pagespeed](../../skills/pagespeed/SKILL.md) | web | 118 | 845 | 1000 | 954 |
 | [perf-backend](../../skills/perf-backend/SKILL.md) | backend | 132 | 928 | 1100 | 805 |
