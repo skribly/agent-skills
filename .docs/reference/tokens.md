@@ -14,7 +14,7 @@ The estimate is characters / 4, the rule of thumb of the `token-saver` skill. Th
 - **On demand**: the other `reference/*.md` files, read only when a step needs them.
 - **Stacks**: the project stacks a skill fits (`metadata.stacks`); `general` skills fit every project.
 
-Totals for 57 skills: listing 7526 tokens, runs 53165 tokens, on demand 25939 tokens.
+Totals for 57 skills: listing 7526 tokens, runs 53169 tokens, on demand 25939 tokens.
 
 | Skill | Stacks | Listing | Run | Budget | On demand |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -70,7 +70,7 @@ Totals for 57 skills: listing 7526 tokens, runs 53165 tokens, on demand 25939 to
 | [test-loop](../../skills/test-loop/SKILL.md) | general | 109 | 805 | 950 | 0 |
 | [token-saver](../../skills/token-saver/SKILL.md) | general | 105 | 772 | 900 | 0 |
 | [tracker-write](../../skills/tracker-write/SKILL.md) | general | 123 | 472 | 550 | 0 |
-| [train-skills](../../skills/train-skills/SKILL.md) | general | 186 | 1008 | 1150 | 0 |
+| [train-skills](../../skills/train-skills/SKILL.md) | general | 186 | 1012 | 1150 | 0 |
 | [upgrade](../../skills/upgrade/SKILL.md) | general | 130 | 935 | 1100 | 0 |
 | [verify](../../skills/verify/SKILL.md) | general | 135 | 669 | 700 | 0 |
 | [wcag-audit](../../skills/wcag-audit/SKILL.md) | web | 104 | 716 | 850 | 1281 |
