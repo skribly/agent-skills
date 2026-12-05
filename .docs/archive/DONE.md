@@ -8,6 +8,8 @@ Finished work that has left `.docs/TODO.md`, newest first, one dated line each. 
 
 ## Local tasks
 
+- 2026-12-04 **Rules generator.** A skill reads a repository (layout, naming, build and test commands, repeated patterns) and drafts AGENTS.md rules, each citing the files it came from; the draft goes out as a pull request, never straight to a branch.
+- 2026-12-04 **Standard before habit.** The generator marks rules derived from code that breaks the written standard, so a person chooses between the habit and the standard instead of copying debt.
 - 2026-12-03 **Test guard hook.** A second PreToolUse hook beside the delete guard (`agent-skills hooks install --test-guard`, wired for the same agents by `cli/lib/agent-guard.mjs`). It blocks an edit of an existing test file that removes or weakens an assertion, adds `.skip`/`.only`/`xit`/`skip()`, raises a timeout or runs `--updateSnapshot`, and answers the agent with the reason (exit 2 or the agent's own format) so it asks the person. The rule of `test-loop` becomes enforced instead of only written; tests with fixtures for each blocked case and for edits that must pass.
 - 2026-12-03 **Docs and doctor for the test guard.** EN and PL pages in skriblyDocs next to the delete guard, and `doctor` reports where it is wired and where it cannot run.
 - 2026-12-01 **Read a multi-line description in front matter.** vercel-labs/agent-skills writes `description:` as a folded value over several lines (vercel-composition-patterns); the reader refuses it, so that skill cannot be installed.
