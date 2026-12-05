@@ -31,9 +31,7 @@
         "core": "0.3.0",
         "agent-skills": "0.3.0"
       },
-      "follows": [
-        "ui"
-      ],
+      "follows": ["ui"],
       "sites": {
         "website": "b172119",
         "docs": "0ab02e3"
@@ -51,14 +49,11 @@
     },
     {
       "train": "0.4",
-      "released": "2026-12-04",
+      "released": "2026-12-05",
       "versions": {
         "agent-skills": "0.4.0"
       },
-      "follows": [
-        "core",
-        "ui"
-      ],
+      "follows": ["core", "ui"],
       "sites": {
         "website": "be96af2",
         "docs": "b9a182b"
