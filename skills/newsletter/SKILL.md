@@ -50,7 +50,7 @@ Reply in the user's language. The issue is written twice, in Polish and in Engli
 ## 4. From Skribly
 
 - Only what is live and public: open `skribly.pl`, `docs.skribly.pl`, `ui.skribly.pl`, `projects.skribly.pl`, `dc.skribly.pl`, and read `## [Unreleased]` and the latest release in the `CHANGELOG.md` of the Skribly repositories at hand; use only what a public page or a public repository shows.
-- The source line points at the live page or the public changelog. Never the private content product (no name, no hint), no prices, offers, clients or employers, no date the owner has not published; Skribly is non-commercial; accessibility only as "WCAG 2.2 AA as a target".
+- The source line points at the live page or the public changelog. Never a product or feature that is not public yet (no name, no hint), no prices, offers, clients or employers, no date the owner has not published; Skribly is non-commercial; accessibility only as "WCAG 2.2 AA as a target".
 
 ## 5. Write `pl.md` and `en.md`
 
@@ -71,7 +71,7 @@ Reply in the user's language. The issue is written twice, in Polish and in Engli
 
 - Send, schedule or approve an issue, or set `status` to anything but `draft`: only the owner approves.
 - Publish an item you did not open at its primary source, or a claim the source does not make.
-- Name the private content product or anyone's employer, or mention prices, offers or clients.
+- Name a product or feature that is not public yet or anyone's employer, or mention prices, offers or clients.
 - Copy text, items or the layout of another newsletter.
 
 ## Report
