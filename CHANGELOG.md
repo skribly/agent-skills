@@ -11,6 +11,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - `newsletter`: the rule and its eval speak of anything that is not public yet, without hinting at an unreleased product or quoting a price.
 - Dependabot opens its pull requests against `develop`, as every other change does.
 - `train-skills`: its compatibility line names `npx github:skribly/agent-skills` instead of `npx agent-skills`, which runs an unrelated package of the npm registry; agent-skills is not on the npm registry yet.
+- Windows: the delete guard, `update`, `statusline` (Codex tokens) and `tasks notes` compare folders in their real, long form (`fs.realpathSync.native`, so an 8.3 short name such as `RUNNER~1` and the long name Git prints are one folder) and, on Windows, without regard to case. The delete guard resolves a path that does not exist yet from its nearest existing parent. Before, on Windows the guard took the project for a folder outside itself: it asked for a plain `rm -f src/f1.js` and let `rm src/*.js` (25 tracked files) through. `project-docs` drift names `.docs/` files with `/` on every system and `tasks` prints paths with `/`. The test sandbox keeps `APPDATA` and `LOCALAPPDATA` inside its fake home.
 
 ## [0.4.0] - 2026-12-05
 

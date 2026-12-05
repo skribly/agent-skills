@@ -9,12 +9,12 @@
  * that is not ours is kept unless --force. Files are read from their end only, so the line stays fast.
  */
 
-import { closeSync, existsSync, fstatSync, openSync, readdirSync, readSync, realpathSync, statSync } from 'node:fs'
+import { closeSync, existsSync, fstatSync, openSync, readdirSync, readSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { runSync } from '../../shared/scripts/launch.mjs'
 import { localTasks } from '../../skills/task/scripts/lib/store.mjs'
 import { readJsonObject, writeJsonObject } from './json-file.mjs'
-import { claudeHome, homeDir, REPO } from './paths.mjs'
+import { claudeHome, homeDir, REPO, samePath } from './paths.mjs'
 import { text } from './lang.mjs'
 
 const TAIL = 256 * 1024
@@ -110,19 +110,11 @@ export function codexTokens(cwd, env = process.env) {
     .map((f) => ({ f, t: statSync(f).mtimeMs }))
     .sort((a, b) => b.t - a.t)
     .slice(0, 20)
-  const real = (p) => {
-    try {
-      return realpathSync(path.resolve(p))
-    } catch {
-      return path.resolve(p)
-    }
-  }
-  const here = real(cwd)
   for (const { f } of files) {
     const meta = lines(head(f))
       .map(parse)
       .find((e) => e?.type === 'session_meta')
-    if (!meta || real(String(meta.payload?.cwd ?? '')) !== here) continue
+    if (!meta || !samePath(String(meta.payload?.cwd ?? ''), cwd)) continue
     for (const line of lines(tail(f)).reverse()) {
       const total = parse(line)?.payload?.info?.total_token_usage?.total_tokens
       if (Number.isFinite(total)) return { tokens: total }
