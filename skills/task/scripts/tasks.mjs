@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { loadCredentials, permissionWarning } from './lib/credentials.mjs';
 import { detect } from './lib/detect.mjs';
 import { revArgs } from './launch.mjs';
-import { currentBranch, git, originRemote, repoRoot } from './lib/git.mjs';
+import { canonical, currentBranch, git, originRemote, repoRoot } from './lib/git.mjs';
 import { request, TrackerError } from './lib/http.mjs';
 import { canonicalTracker, dirName, RefError, resolveRef, TRACKERS } from './lib/ref.mjs';
 import { diffTask, ensureExcluded, frontmatter, localTasks, META_FILE, metaFor, readJson, renderComments, renderTask, taskDir, writeFileAtomic } from './lib/store.mjs';
@@ -68,7 +68,8 @@ export async function run(argv, { cwd = process.cwd(), env = process.env, fetchI
   const [command = 'help', ...rest] = argv;
   const flags = parseArgs(rest);
   const say = text(pickLanguage(flags.lang, env));
-  const root = repoRoot(cwd) || path.resolve(cwd);
+  const here = canonical(cwd);
+  const root = repoRoot(cwd) || here;
   const creds = loadCredentials(env);
   const origin = originRemote(root);
   const configured = (name) => REGISTRY[name]?.configured(creds) ?? false;
@@ -78,7 +79,7 @@ export async function run(argv, { cwd = process.cwd(), env = process.env, fetchI
     fetchImpl,
     hint: say('tasks.hint', { env: tracker.env, file: creds.__file })
   });
-  const rel = (p) => path.relative(cwd, p) || '.';
+  const rel = (p) => path.relative(here, p).split(path.sep).join('/') || '.';
 
   const locate = (input) => {
     const guess = taskDir(root, String(input).replace(/^#/, '').replace(/[^\w.-]+/g, '-'));

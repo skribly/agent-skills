@@ -39,7 +39,7 @@ export function docFiles(root) {
   const docs = path.join(root, '.docs');
   if (existsSync(docs) && statSync(docs).isDirectory()) {
     for (const entry of readdirSync(docs, { withFileTypes: true })) {
-      if (entry.isFile() && entry.name.endsWith('.md') && !SKIPPED_DOCS.has(entry.name)) files.push(path.join('.docs', entry.name));
+      if (entry.isFile() && entry.name.endsWith('.md') && !SKIPPED_DOCS.has(entry.name)) files.push(`.docs/${entry.name}`);
     }
   }
   return files.sort();
