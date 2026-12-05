@@ -14,7 +14,9 @@
  * analysis asks. The command is split by a small POSIX-style tokenizer (quotes, backslash escapes, ; && || | and
  * newlines, redirects, cd and git -C); a word is also judged with its backslashes kept, for Windows paths. Nothing from
  * the command becomes a regular expression or is run; git is started by its absolute path through launch.mjs with the
- * arguments as an array.
+ * arguments as an array. Paths are compared in their real, long form (fs.realpathSync.native, so a Windows 8.3 short
+ * name such as RUNNER~1 and the long name Git prints are one folder; a path that does not exist yet is resolved from
+ * its nearest existing parent) and, on Windows, without regard to case.
  * `agent-skills hooks install --agent-guard` copies this file and launch.mjs into .agents/hooks/ of a project and wires
  * it into each agent, which answers in that agent's own format: --agent claude, cursor, copilot and antigravity print an
  * "ask" decision (Cursor and Antigravity also print an explicit allow when the command passes, since Cursor's
@@ -146,20 +148,29 @@ const SHORT_CLUSTER = /^-[A-Za-z]+$/
 const MAX_DEPTH = 6
 const UNKNOWN = Symbol('unknown folder')
 
+const WINDOWS = process.platform === 'win32'
+const realOf = realpathSync.native ?? realpathSync
+
 const real = (p) => {
-  try {
-    return realpathSync(p)
-  } catch {
+  const rest = []
+  let at = p
+  for (;;) {
     try {
-      return path.join(realpathSync(path.dirname(p)), path.basename(p))
+      return path.join(realOf(at), ...rest)
     } catch {
-      return p
+      const up = path.dirname(at)
+      if (up === at) return p
+      rest.unshift(path.basename(at))
+      at = up
     }
   }
 }
 
+const fold = (p) => (WINDOWS ? p.toLowerCase() : p)
+const same = (a, b) => fold(a) === fold(b)
+
 const inside = (child, parent) => {
-  const rel = path.relative(parent, child)
+  const rel = path.relative(fold(parent), fold(child))
   return rel !== '' && rel.split(path.sep)[0] !== '..' && !path.isAbsolute(rel)
 }
 
@@ -448,16 +459,16 @@ function judgePath(text, w, strong, ctx, cwd, recursive, specs, selective = fals
   const parts = path.relative(ctx.root, abs).split(path.sep)
   if (strong) {
     if (path.parse(abs).root === abs) return 'a recursive or forced delete of the file system root'
-    if (ctx.home && (abs === ctx.home || inside(ctx.home, abs)))
+    if (ctx.home && (same(abs, ctx.home) || inside(ctx.home, abs)))
       return `a recursive or forced delete of the home folder (${text})`
     if (parts.includes('.git') || path.basename(abs) === '.git') return `a recursive or forced delete of a .git folder (${text})`
-    if (abs !== ctx.root && !inside(abs, ctx.root)) return `a recursive or forced delete outside the project (${text})`
-    if (abs === ctx.root && !selective)
+    if (!same(abs, ctx.root) && !inside(abs, ctx.root)) return `a recursive or forced delete outside the project (${text})`
+    if (same(abs, ctx.root) && !selective)
       return glob
         ? `a recursive or forced delete of everything in the project (${text})`
         : 'a recursive or forced delete of the whole project'
   }
-  if (abs === ctx.root || inside(abs, ctx.root)) {
+  if (same(abs, ctx.root) || inside(abs, ctx.root)) {
     const rel = path.relative(ctx.root, abs).split(path.sep).join('/')
     if (glob) {
       const rest = text.slice(base === '.' ? 0 : base.length + 1).split('\\').join('/')
@@ -855,7 +866,7 @@ export function main(
 }
 
 const entry = process.argv[1] ? real(path.resolve(process.argv[1])) : ''
-if (entry && entry === real(self)) {
+if (entry && same(entry, real(self))) {
   let r
   try {
     r = main()

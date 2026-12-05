@@ -8,9 +8,9 @@
  */
 
 import { spawnSync } from 'node:child_process'
-import { readFileSync, realpathSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
-import { packaged, REPO } from './paths.mjs'
+import { packaged, REPO, samePath } from './paths.mjs'
 import { text } from './lang.mjs'
 import { repositoryUrl } from './plugins.mjs'
 
@@ -73,7 +73,7 @@ export function remoteTags(url, env = process.env) {
 
 export function installKind(repo, env = process.env) {
   const top = git(['rev-parse', '--show-toplevel'], { cwd: repo, env })
-  if (top.ok && realpathSync(top.out) === realpathSync(repo)) return 'git'
+  if (top.ok && samePath(top.out, repo)) return 'git'
   return packaged(repo) ? 'package' : 'folder'
 }
 

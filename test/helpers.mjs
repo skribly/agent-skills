@@ -1,5 +1,6 @@
 /*
- * Shared test helpers: every test runs in a temp dir with a fake HOME, so real ~/.claude, ~/.codex etc.
+ * Shared test helpers: every test runs in a temp dir with a fake HOME (and APPDATA and LOCALAPPDATA inside it, for the
+ * agents that keep their settings there on Windows), so real ~/.claude, ~/.codex, %APPDATA%\devin etc.
  * are never touched.
  */
 
@@ -49,6 +50,8 @@ export function sandbox() {
     HOME: home,
     USERPROFILE: home,
     AGENT_SKILLS_HOME: home,
+    APPDATA: path.join(home, 'AppData', 'Roaming'),
+    LOCALAPPDATA: path.join(home, 'AppData', 'Local'),
     AGENT_SKILLS_CONFIG_DIR: path.join(home, '.config', 'agent-skills'),
     AGENT_SKILLS_NO_GH: '1',
     GIT_CONFIG_GLOBAL: gitconfig,
