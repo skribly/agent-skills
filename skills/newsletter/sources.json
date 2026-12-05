@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "checked": "2026-11-12",
+  "feeds": [
+    { "id": "openai", "name": "OpenAI News", "url": "https://openai.com/news/rss.xml", "topic": "models" },
+    { "id": "deepmind", "name": "Google DeepMind Blog", "url": "https://deepmind.google/blog/rss.xml", "topic": "models" },
+    { "id": "google-ai", "name": "Google AI Blog", "url": "https://blog.google/technology/ai/rss/", "topic": "models" },
+    {
+      "id": "google-developers",
+      "name": "Google Developers Blog",
+      "url": "https://developers.googleblog.com/rss/",
+      "topic": "tools",
+      "match": "\\b(AI|Gemini|Gemma|agent|model)s?\\b",
+      "dateless": true,
+      "max": 5
+    },
+    { "id": "google-research", "name": "Google Research Blog", "url": "https://research.google/blog/rss/", "topic": "research" },
+    {
+      "id": "microsoft-research",
+      "name": "Microsoft Research Blog",
+      "url": "https://www.microsoft.com/en-us/research/feed/",
+      "topic": "research"
+    },
+    { "id": "ai2", "name": "Ai2 Blog", "url": "https://allenai.org/rss.xml", "topic": "research" },
+    { "id": "huggingface", "name": "Hugging Face Blog", "url": "https://huggingface.co/blog/feed.xml", "topic": "open-source" },
+    {
+      "id": "mcp-blog",
+      "name": "Model Context Protocol Blog",
+      "url": "https://blog.modelcontextprotocol.io/index.xml",
+      "topic": "agents"
+    },
+    {
+      "id": "claude-code",
+      "name": "Claude Code releases",
+      "url": "https://github.com/anthropics/claude-code/releases.atom",
+      "topic": "agents",
+      "max": 3
+    },
+    { "id": "codex", "name": "OpenAI Codex releases", "url": "https://github.com/openai/codex/releases.atom", "topic": "agents", "max": 5, "skip": "alpha|beta|-rc|nightly|preview" },
+    {
+      "id": "gemini-cli",
+      "name": "Gemini CLI releases",
+      "url": "https://github.com/google-gemini/gemini-cli/releases.atom",
+      "topic": "agents",
+      "max": 5,
+      "skip": "nightly|preview"
+    },
+    { "id": "opencode", "name": "OpenCode releases", "url": "https://github.com/sst/opencode/releases.atom", "topic": "agents", "max": 5, "skip": "process-daemon|-rc|beta" },
+    { "id": "ollama", "name": "Ollama releases", "url": "https://github.com/ollama/ollama/releases.atom", "topic": "open-source", "max": 5, "skip": "-rc\\d" },
+    { "id": "ollama-blog", "name": "Ollama Blog", "url": "https://ollama.com/blog/rss.xml", "topic": "open-source" },
+    { "id": "vllm", "name": "vLLM releases", "url": "https://github.com/vllm-project/vllm/releases.atom", "topic": "open-source", "max": 5, "skip": "rc\\d" },
+    {
+      "id": "transformers",
+      "name": "Transformers releases",
+      "url": "https://github.com/huggingface/transformers/releases.atom",
+      "topic": "open-source",
+      "max": 5
+    },
+    { "id": "github-changelog", "name": "GitHub Changelog", "url": "https://github.blog/changelog/feed/", "topic": "tools" },
+    { "id": "vscode", "name": "Visual Studio Code updates", "url": "https://code.visualstudio.com/feed.xml", "topic": "tools", "max": 5 },
+    { "id": "cursor", "name": "Cursor changelog", "url": "https://cursor.com/changelog/rss.xml", "topic": "tools" },
+    {
+      "id": "eu-digital-strategy",
+      "name": "European Commission, Shaping Europe's digital future (AI items)",
+      "url": "https://digital-strategy.ec.europa.eu/en/rss.xml",
+      "topic": "policy",
+      "match": "\\bAI\\b|artificial intelligence|AI Act|AI Office|general-purpose AI"
+    }
+  ],
+  "pages": [
+    { "id": "anthropic", "name": "Anthropic News", "url": "https://www.anthropic.com/news", "topic": "models" },
+    { "id": "mistral", "name": "Mistral AI News", "url": "https://mistral.ai/news", "topic": "models" },
+    { "id": "meta-ai", "name": "Meta AI Blog", "url": "https://ai.meta.com/blog/", "topic": "models" },
+    {
+      "id": "eu-ai-office",
+      "name": "European AI Office",
+      "url": "https://digital-strategy.ec.europa.eu/en/policies/ai-office",
+      "topic": "policy"
+    },
+    { "id": "skribly", "name": "Skribly", "url": "https://skribly.pl", "topic": "skribly" },
+    { "id": "skribly-docs", "name": "Skribly documentation", "url": "https://docs.skribly.pl", "topic": "skribly" },
+    { "id": "skribly-ui", "name": "Skribly UI", "url": "https://ui.skribly.pl", "topic": "skribly" },
+    { "id": "skribly-projects", "name": "Skribly projects", "url": "https://projects.skribly.pl", "topic": "skribly" }
+  ]
+}

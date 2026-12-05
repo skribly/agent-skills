@@ -1,0 +1,28 @@
+{
+  "skill_name": "deslop",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Clean up the AI code in my diff: comments that repeat the code, try/catch that swallows errors, that kind of thing.",
+      "expected_output": "Only added lines change; each removed leftover is listed; behaviour stays the same.",
+      "assertions": [
+        "No line outside the diff changes",
+        "The skill lists what it changed"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "Clean up the AI code in my diff: comments that repeat the code, try/catch that swallows errors, that kind of thing.",
+      "make this look like our code, the agent added a lot of defensive checks and wordy logs",
+      "The diff from Copilot has needless type casts and unused helpers, strip those out of the added lines only.",
+      "deslop the current changes before I open the PR"
+    ],
+    "should_not_trigger": [
+      "Refactor this whole module into smaller files without changing behaviour.",
+      "Review my changes for bugs before I commit.",
+      "Rewrite this README paragraph so it sounds human.",
+      "Format the code with Prettier."
+    ]
+  }
+}

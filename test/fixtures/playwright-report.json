@@ -1,0 +1,51 @@
+{
+  "stats": { "expected": 12, "unexpected": 1, "flaky": 1, "skipped": 2, "duration": 48210 },
+  "suites": [
+    {
+      "title": "checkout.spec.ts",
+      "file": "e2e/checkout.spec.ts",
+      "specs": [],
+      "suites": [
+        {
+          "title": "checkout",
+          "file": "e2e/checkout.spec.ts",
+          "specs": [
+            {
+              "title": "applies a discount code",
+              "file": "e2e/checkout.spec.ts",
+              "line": 14,
+              "tests": [
+                {
+                  "projectName": "chromium",
+                  "status": "unexpected",
+                  "results": [
+                    {
+                      "status": "failed",
+                      "retry": 0,
+                      "error": { "message": "\u001b[31mError: expect(locator).toHaveText(expected)\u001b[39m\n\nLocator: getByTestId('total')\nExpected string: \"90.00\"\nReceived string: \"100.00\"", "location": { "file": "/work/shop/e2e/checkout.spec.ts", "line": 22 } },
+                      "attachments": [{ "name": "trace", "path": "/work/shop/test-results/checkout-chromium/trace.zip" }, { "name": "screenshot", "path": "/work/shop/test-results/checkout-chromium/test-failed-1.png" }]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "title": "shows the summary",
+              "file": "e2e/checkout.spec.ts",
+              "line": 30,
+              "tests": [
+                { "projectName": "webkit", "status": "flaky", "results": [ { "status": "failed", "error": { "message": "Timeout 5000ms exceeded." }, "attachments": [] }, { "status": "passed", "attachments": [] } ] }
+              ]
+            },
+            {
+              "title": "renders",
+              "file": "e2e/checkout.spec.ts",
+              "line": 40,
+              "tests": [ { "projectName": "chromium", "status": "expected", "results": [ { "status": "passed" } ] } ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

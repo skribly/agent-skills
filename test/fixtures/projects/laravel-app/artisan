@@ -1,0 +1,5 @@
+#!/usr/bin/env php
+<?php
+/*
+ * Laravel shop fixture: the artisan entry point.
+ */

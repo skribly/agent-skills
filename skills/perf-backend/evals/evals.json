@@ -1,0 +1,41 @@
+{
+  "skill_name": "perf-backend",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "This endpoint is slow: GET /api/orders takes 3 seconds and the debug toolbar shows 400 queries.",
+      "expected_output": "The N+1 is found with evidence, fixed with eager loading, and a before and after measurement proves the gain.",
+      "assertions": [
+        "The query count is measured before and after",
+        "A test pins the query count"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "This endpoint is slow: GET /api/orders takes 3 seconds and the debug toolbar shows 400 queries.",
+      "too many queries on the dashboard view in Django, fix the N+1 and prove it",
+      "Read the EXPLAIN of this query and add the right index, then measure before and after.",
+      "profile the backend, the report generation burns CPU for a minute"
+    ],
+    "should_not_trigger": [
+      "Load test the orders API up to 500 users.",
+      "Improve the Core Web Vitals of the dashboard page.",
+      "Review this migration that adds an index to a big table.",
+      "Make the test suite run faster on CI."
+    ]
+  },
+  "checks": [
+    {
+      "file": "scripts/query-log.mjs"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/query-log.mjs"
+      ],
+      "exit": 0,
+      "output": "queries: 0"
+    }
+  ]
+}

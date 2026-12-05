@@ -1,0 +1,1961 @@
+{
+  "version": 1,
+  "count": 122,
+  "technologies": {
+    "angular": [
+      {
+        "id": "angular/control-flow",
+        "title": "Templates use `@if`, `@for` with `track` and `@switch`, not `*ngIf`, `*ngFor` and `ngSwitch`.",
+        "severity": "medium",
+        "versions": "17+",
+        "applies": [
+          "*.ts",
+          "*.html"
+        ],
+        "skill": "framework-guide",
+        "check": "\\*ng(If|For|Switch\\w*)\\b|\\[ngSwitch\\]",
+        "source": "Angular, control flow migration",
+        "url": "https://angular.dev/reference/migrations/control-flow",
+        "file": "rules/angular/control-flow/rule.md"
+      },
+      {
+        "id": "angular/signal-inputs",
+        "title": "New components take `input()`, `output()` and `model()` instead of `@Input` and `@Output`, one style per component.",
+        "severity": "low",
+        "versions": "17.1+",
+        "applies": [
+          "*.ts",
+          "*.html"
+        ],
+        "skill": "framework-guide",
+        "reviewOnly": "`@Input` and `@Output` still work; only new code is asked to use the new one, which a line cannot tell apart.",
+        "source": "Angular, components",
+        "url": "https://angular.dev/guide/components",
+        "file": "rules/angular/signal-inputs/rule.md"
+      },
+      {
+        "id": "angular/standalone-default",
+        "title": "Angular 19 components are standalone without `standalone: true`; an NgModule-declared one says `standalone: false`.",
+        "severity": "medium",
+        "versions": "19+",
+        "applies": [
+          "*.ts",
+          "*.html"
+        ],
+        "skill": "framework-guide",
+        "check": "\\bstandalone:\\s*true\\b",
+        "source": "Angular, components",
+        "url": "https://angular.dev/guide/components",
+        "file": "rules/angular/standalone-default/rule.md"
+      }
+    ],
+    "astro": [
+      {
+        "id": "astro/close-tags",
+        "title": "Astro 7 templates close every non-void element and nest elements as HTML allows.",
+        "severity": "medium",
+        "versions": "7+",
+        "applies": [
+          "*.astro"
+        ],
+        "skill": "framework-guide",
+        "reviewOnly": "An unclosed tag spans lines; the build with the Rust compiler finds it, a line pattern cannot.",
+        "source": "Astro, upgrade to v7",
+        "url": "https://docs.astro.build/en/guides/upgrade-to/v7/",
+        "file": "rules/astro/close-tags/rule.md"
+      },
+      {
+        "id": "astro/inline-whitespace",
+        "title": "Astro 7 templates write an explicit `{\" \"}` where a space between inline elements must survive.",
+        "severity": "low",
+        "versions": "7+",
+        "applies": [
+          "*.astro"
+        ],
+        "skill": "framework-guide",
+        "reviewOnly": "A missing space shows only in the rendered page; the source lines look the same.",
+        "source": "Astro, upgrade to v7",
+        "url": "https://docs.astro.build/en/guides/upgrade-to/v7/",
+        "file": "rules/astro/inline-whitespace/rule.md"
+      },
+      {
+        "id": "astro/no-astro-db",
+        "title": "An Astro 7 project does not import `astro:db` or depend on `@astrojs/db`, which v7 removed.",
+        "severity": "high",
+        "versions": "7+",
+        "applies": [
+          "*.astro",
+          "*.ts",
+          "*.mts",
+          "*.js",
+          "*.mjs",
+          "package.json",
+          "astro.config.*"
+        ],
+        "skill": "framework-guide",
+        "check": "[\"']astro:db[\"']|@astrojs/db\\b",
+        "source": "Astro, upgrade to v7",
+        "url": "https://docs.astro.build/en/guides/upgrade-to/v7/",
+        "file": "rules/astro/no-astro-db/rule.md"
+      },
+      {
+        "id": "astro/transition-event-names",
+        "title": "Astro 7 code listens to view transition events by name, not through the removed `astro:transitions` constants and helpers.",
+        "severity": "medium",
+        "versions": "7+",
+        "applies": [
+          "*.astro",
+          "*.ts",
+          "*.js",
+          "*.mjs"
+        ],
+        "skill": "framework-guide",
+        "check": "\\bTRANSITION_(BEFORE|AFTER)_\\w+|\\bTRANSITION_PAGE_LOAD\\b|\\bisTransitionBefore\\w*Event\\b|\\bcreateAnimationScope\\b",
+        "source": "Astro, upgrade to v7",
+        "url": "https://docs.astro.build/en/guides/upgrade-to/v7/",
+        "file": "rules/astro/transition-event-names/rule.md"
+      }
+    ],
+    "ci": [
+      {
+        "id": "ci/least-token-permissions",
+        "title": "Every workflow sets `permissions:` to the least the jobs need.",
+        "severity": "high",
+        "applies": [
+          ".github/workflows/*.yml",
+          ".github/workflows/*.yaml"
+        ],
+        "skill": "ci-setup",
+        "reviewOnly": "The bad case is a missing `permissions:` key, which no single line shows.",
+        "source": "GitHub Docs, permissions for the GITHUB_TOKEN",
+        "url": "https://docs.github.com/en/actions/security-for-github-actions/security-guides/automatic-token-authentication#modifying-the-permissions-for-the-github_token",
+        "file": "rules/ci/least-token-permissions/rule.md"
+      },
+      {
+        "id": "ci/no-untrusted-input-in-run",
+        "title": "A `run:` step never puts `${{ github.event.* }}` text such as a title or branch name inline in the script.",
+        "severity": "critical",
+        "applies": [
+          ".github/workflows/*.yml",
+          ".github/workflows/*.yaml"
+        ],
+        "skill": "ci-setup",
+        "check": "\\brun:.*\\$\\{\\{\\s*github\\.(event\\.|head_ref\\b)",
+        "source": "GitHub Docs, script injections",
+        "url": "https://docs.github.com/en/actions/concepts/security/script-injections",
+        "file": "rules/ci/no-untrusted-input-in-run/rule.md"
+      },
+      {
+        "id": "ci/pin-actions-to-sha",
+        "title": "A third-party GitHub Action is pinned to a full commit SHA, not a tag or a branch.",
+        "severity": "high",
+        "applies": [
+          ".github/workflows/*.yml",
+          ".github/workflows/*.yaml"
+        ],
+        "skill": "ci-setup",
+        "check": "\\buses:\\s*[\"']?(?!actions/|github/)[\\w.-]+/[\\w./-]+@(?![0-9a-f]{40}\\b)",
+        "source": "GitHub Docs, security hardening, using third-party actions",
+        "url": "https://docs.github.com/en/actions/security-for-github-actions/security-guides/security-hardening-for-github-actions#using-third-party-actions",
+        "file": "rules/ci/pin-actions-to-sha/rule.md"
+      }
+    ],
+    "data": [
+      {
+        "id": "data/control-randomness",
+        "title": "Every random split, sampler and estimator gets an explicit `random_state` or seed.",
+        "severity": "low",
+        "applies": [
+          "*.py",
+          "*.ipynb"
+        ],
+        "skill": "review",
+        "reviewOnly": "A split or estimator call spans several lines, so a line cannot show that the seed is missing.",
+        "source": "scikit-learn, common pitfalls, controlling randomness",
+        "url": "https://scikit-learn.org/stable/common_pitfalls.html#controlling-randomness",
+        "file": "rules/data/control-randomness/rule.md"
+      },
+      {
+        "id": "data/split-before-fit",
+        "title": "Preprocessing is fitted on the training split only, inside a pipeline, never on the whole dataset.",
+        "severity": "high",
+        "applies": [
+          "*.py",
+          "*.ipynb"
+        ],
+        "skill": "review",
+        "reviewOnly": "Whether a fit sees the test rows depends on the data flow across the notebook or module.",
+        "source": "scikit-learn, common pitfalls, data leakage",
+        "url": "https://scikit-learn.org/stable/common_pitfalls.html#data-leakage",
+        "file": "rules/data/split-before-fit/rule.md"
+      }
+    ],
+    "database": [
+      {
+        "id": "database/index-concurrently",
+        "title": "On a live PostgreSQL table an index is built with `CREATE INDEX CONCURRENTLY`.",
+        "severity": "high",
+        "applies": [
+          "*.sql",
+          "**/migrations/**",
+          "**/migrate/**"
+        ],
+        "skill": "db-migrations",
+        "reviewOnly": "A plain index is right on a table created in the same migration; only the table's history tells.",
+        "source": "PostgreSQL docs, CREATE INDEX, building indexes concurrently",
+        "url": "https://www.postgresql.org/docs/current/sql-createindex.html#SQL-CREATEINDEX-CONCURRENTLY",
+        "file": "rules/database/index-concurrently/rule.md"
+      },
+      {
+        "id": "database/never-edit-applied-migration",
+        "title": "A migration that already ran anywhere is never edited; a new migration makes the change.",
+        "severity": "high",
+        "applies": [
+          "**/migrations/**",
+          "**/migrate/**",
+          "**/db/migrate/**"
+        ],
+        "skill": "db-migrations",
+        "reviewOnly": "Whether a migration already ran is in the git history and the database, not in the file.",
+        "source": "Rails Guides, changing existing migrations",
+        "url": "https://guides.rubyonrails.org/active_record_migrations.html#changing-existing-migrations",
+        "file": "rules/database/never-edit-applied-migration/rule.md"
+      }
+    ],
+    "django": [
+      {
+        "id": "django/no-index-together",
+        "title": "Django 5.1 models declare composite indexes in `Meta.indexes`.",
+        "severity": "medium",
+        "versions": "5.1+",
+        "applies": [
+          "*.py"
+        ],
+        "skill": "framework-guide",
+        "check": "\\bindex_together\\s*=",
+        "checkIf": "\\bdjango\\b",
+        "source": "Django 5.1 release notes",
+        "url": "https://docs.djangoproject.com/en/5.1/releases/5.1/",
+        "file": "rules/django/no-index-together/rule.md"
+      },
+      {
+        "id": "django/no-timezone-utc",
+        "title": "Code uses `datetime.timezone.utc`, not `django.utils.timezone.utc`.",
+        "severity": "high",
+        "versions": "5.0+",
+        "applies": [
+          "*.py"
+        ],
+        "skill": "framework-guide",
+        "check": "from django\\.utils\\.timezone import[^#]*\\butc\\b|\\bdjango\\.utils\\.timezone\\.utc\\b",
+        "source": "Django 5.0 release notes",
+        "url": "https://docs.djangoproject.com/en/5.0/releases/5.0/",
+        "file": "rules/django/no-timezone-utc/rule.md"
+      },
+      {
+        "id": "django/no-use-l10n",
+        "title": "Django 5 settings do not set `USE_L10N`.",
+        "severity": "low",
+        "versions": "5.0+",
+        "applies": [
+          "settings.py",
+          "**/settings/*.py"
+        ],
+        "skill": "framework-guide",
+        "check": "^\\s*USE_L10N\\s*=",
+        "source": "Django 5.0 release notes",
+        "url": "https://docs.djangoproject.com/en/5.0/releases/5.0/",
+        "file": "rules/django/no-use-l10n/rule.md"
+      },
+      {
+        "id": "django/storages-setting",
+        "title": "Django 5.1 configures file storage in `STORAGES`.",
+        "severity": "high",
+        "versions": "5.1+",
+        "applies": [
+          "settings.py",
+          "**/settings/*.py"
+        ],
+        "skill": "framework-guide",
+        "check": "^\\s*(DEFAULT_FILE_STORAGE|STATICFILES_STORAGE)\\s*=",
+        "source": "Django 5.1 release notes",
+        "url": "https://docs.djangoproject.com/en/5.1/releases/5.1/",
+        "file": "rules/django/storages-setting/rule.md"
+      },
+      {
+        "id": "django/use-tz-default",
+        "title": "Django 5 code stores aware datetimes from `django.utils.timezone.now()`.",
+        "severity": "medium",
+        "versions": "5.0+",
+        "applies": [
+          "*.py"
+        ],
+        "skill": "framework-guide",
+        "check": "\\bdatetime\\.(utcnow|now)\\(\\)",
+        "checkIf": "\\bdjango\\b",
+        "source": "Django 5.0 release notes",
+        "url": "https://docs.djangoproject.com/en/5.0/releases/5.0/",
+        "file": "rules/django/use-tz-default/rule.md"
+      }
+    ],
+    "docker": [
+      {
+        "id": "docker/non-root-user",
+        "title": "The final image stage switches to a non-root `USER`.",
+        "severity": "high",
+        "applies": [
+          "Dockerfile",
+          "*.dockerfile",
+          "Containerfile"
+        ],
+        "skill": "docker",
+        "reviewOnly": "The bad case is a missing `USER` in the final stage, and earlier stages may run as root on purpose.",
+        "source": "Docker docs, building best practices, USER",
+        "url": "https://docs.docker.com/build/building/best-practices/#user",
+        "file": "rules/docker/non-root-user/rule.md"
+      },
+      {
+        "id": "docker/pin-base-image",
+        "title": "A base image is pinned to a version tag or digest, never `latest`.",
+        "severity": "medium",
+        "applies": [
+          "Dockerfile",
+          "*.dockerfile",
+          "Containerfile",
+          "compose.yaml",
+          "docker-compose.yml"
+        ],
+        "skill": "docker",
+        "check": "^\\s*FROM\\s+(--platform=\\S+\\s+)?\\S+:latest\\b|^\\s*image:\\s*[\"']?\\S+:latest\\b",
+        "source": "Docker docs, building best practices, pin base image versions",
+        "url": "https://docs.docker.com/build/building/best-practices/#pin-base-image-versions",
+        "file": "rules/docker/pin-base-image/rule.md"
+      },
+      {
+        "id": "docker/secrets-not-in-build-args",
+        "title": "A secret reaches a build through a secret mount, never through `ARG`, `ENV` or `COPY`.",
+        "severity": "critical",
+        "applies": [
+          "Dockerfile",
+          "*.dockerfile",
+          "Containerfile"
+        ],
+        "skill": "docker",
+        "check": "^\\s*(ARG|ENV)\\s+[A-Z_]*(PASSWORD|SECRET|TOKEN|API_KEY)[A-Z_]*\\b",
+        "source": "Docker docs, build secrets",
+        "url": "https://docs.docker.com/build/building/secrets/",
+        "file": "rules/docker/secrets-not-in-build-args/rule.md"
+      }
+    ],
+    "docs": [
+      {
+        "id": "docs/changelog-for-people",
+        "title": "The changelog lists notable changes per version for people, not a dump of commit messages.",
+        "severity": "low",
+        "applies": [
+          "CHANGELOG.md"
+        ],
+        "skill": "release-notes",
+        "reviewOnly": "Whether an entry speaks to people or repeats a commit message is a judgement.",
+        "source": "Keep a Changelog 1.1.0",
+        "url": "https://keepachangelog.com/en/1.1.0/",
+        "file": "rules/docs/changelog-for-people/rule.md"
+      },
+      {
+        "id": "docs/runnable-code-samples",
+        "title": "A code sample in the docs can be copied and run as shown, with every placeholder named.",
+        "severity": "medium",
+        "applies": [
+          "*.md",
+          "*.mdx"
+        ],
+        "skill": "docs-sync",
+        "reviewOnly": "Whether a sample runs as shown can only be found by running it.",
+        "source": "Google developer documentation style guide, code samples",
+        "url": "https://developers.google.com/style/code-samples",
+        "file": "rules/docs/runnable-code-samples/rule.md"
+      }
+    ],
+    "dotnet": [
+      {
+        "id": "dotnet/async-void",
+        "title": "Return Task from async methods; use async void only for event handlers.",
+        "severity": "medium",
+        "versions": "6+",
+        "applies": [
+          "*.cs"
+        ],
+        "skill": "framework-guide",
+        "check": "\\basync\\s+void\\s+\\w+\\s*\\((?!\\s*object\\s)",
+        "source": "C# asynchronous programming scenarios",
+        "url": "https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/async-scenarios",
+        "file": "rules/dotnet/async-void/rule.md"
+      },
+      {
+        "id": "dotnet/httpclient-factory",
+        "title": "Do not create a new HttpClient per request; use IHttpClientFactory or one long-lived client.",
+        "severity": "high",
+        "versions": "6+",
+        "applies": [
+          "*.cs"
+        ],
+        "skill": "framework-guide",
+        "check": "\\busing\\s+(var\\s+\\w+\\s*=\\s*)?new\\s+HttpClient\\(",
+        "source": ".NET HttpClient guidelines",
+        "url": "https://learn.microsoft.com/en-us/dotnet/fundamentals/networking/http/httpclient-guidelines",
+        "file": "rules/dotnet/httpclient-factory/rule.md"
+      },
+      {
+        "id": "dotnet/no-blocking-async",
+        "title": "Await tasks; never block on them with .Result, .Wait() or GetAwaiter().GetResult().",
+        "severity": "high",
+        "versions": "6+",
+        "applies": [
+          "*.cs"
+        ],
+        "skill": "framework-guide",
+        "check": "Async\\([^()]*\\)\\.(Result\\b|Wait\\(\\)|GetAwaiter\\(\\)\\.GetResult\\(\\))",
+        "source": "ASP.NET Core best practices",
+        "url": "https://learn.microsoft.com/en-us/aspnet/core/fundamentals/best-practices",
+        "file": "rules/dotnet/no-blocking-async/rule.md"
+      },
+      {
+        "id": "dotnet/nullable-enable",
+        "title": "Turn on nullable reference types with <Nullable>enable</Nullable> in the project.",
+        "severity": "medium",
+        "versions": "6+",
+        "applies": [
+          "*.csproj",
+          "Directory.Build.props"
+        ],
+        "skill": "framework-guide",
+        "reviewOnly": "The bad case is a missing `<Nullable>` element, which can also come from `Directory.Build.props`.",
+        "source": "C# nullable reference types",
+        "url": "https://learn.microsoft.com/en-us/dotnet/csharp/nullable-references",
+        "file": "rules/dotnet/nullable-enable/rule.md"
+      }
+    ],
+    "drizzle": [
+      {
+        "id": "drizzle/custom-migrations",
+        "title": "Hand-written SQL for a Drizzle project goes into a file made by `drizzle-kit generate --custom`.",
+        "severity": "medium",
+        "applies": [
+          "*.sql",
+          "drizzle.config.*",
+          "**/drizzle/**",
+          "**/migrations/**"
+        ],
+        "skill": "db-migrations",
+        "reviewOnly": "A hand-made file and a generated one look the same line by line; only the migration history tells.",
+        "source": "Drizzle ORM, custom migrations",
+        "url": "https://orm.drizzle.team/docs/kit-custom-migrations",
+        "file": "rules/drizzle/custom-migrations/rule.md"
+      },
+      {
+        "id": "drizzle/sql-raw-values",
+        "title": "Values reach a Drizzle query through the `sql` template, never interpolated into `sql.raw()`.",
+        "severity": "high",
+        "applies": [
+          "*.ts",
+          "*.tsx",
+          "*.js",
+          "*.mjs",
+          "*.cjs"
+        ],
+        "skill": "security-audit",
+        "check": "\\bsql\\.raw\\(\\s*`[^`]*\\$\\{",
+        "checkIf": "drizzle-orm",
+        "source": "Drizzle ORM, magic sql operator",
+        "url": "https://orm.drizzle.team/docs/sql",
+        "file": "rules/drizzle/sql-raw-values/rule.md"
+      }
+    ],
+    "electron": [
+      {
+        "id": "electron/one-method-per-message",
+        "title": "An Electron preload exposes one function per IPC message, never `ipcRenderer` or its methods themselves.",
+        "severity": "high",
+        "versions": "12+",
+        "applies": [
+          "*.js",
+          "*.mjs",
+          "*.cjs",
+          "*.ts",
+          "*.mts"
+        ],
+        "skill": "framework-guide",
+        "check": "^\\s*\\w+\\s*:\\s*ipcRenderer(\\.\\w+)?\\s*,?\\s*$|exposeInMainWorld\\([^)]*,\\s*ipcRenderer\\s*\\)",
+        "checkIf": "contextBridge",
+        "source": "Electron, context isolation",
+        "url": "https://www.electronjs.org/docs/latest/tutorial/context-isolation",
+        "file": "rules/electron/one-method-per-message/rule.md"
+      },
+      {
+        "id": "electron/open-external-trusted",
+        "title": "Electron passes only trusted, checked URLs to `shell.openExternal`.",
+        "severity": "high",
+        "versions": "12+",
+        "applies": [
+          "*.js",
+          "*.mjs",
+          "*.cjs",
+          "*.ts",
+          "*.mts"
+        ],
+        "skill": "framework-guide",
+        "reviewOnly": "A variable may already be checked against an allowlist a few lines up; only reading the code tells.",
+        "source": "Electron, security checklist",
+        "url": "https://www.electronjs.org/docs/latest/tutorial/security",
+        "file": "rules/electron/open-external-trusted/rule.md"
+      },
+      {
+        "id": "electron/renderer-isolation",
+        "title": "No Electron window turns on `nodeIntegration` or turns off `contextIsolation`, `sandbox` or `webSecurity`.",
+        "severity": "critical",
+        "versions": "12+",
+        "applies": [
+          "*.js",
+          "*.mjs",
+          "*.cjs",
+          "*.ts",
+          "*.mts",
+          "*.html"
+        ],
+        "skill": "framework-guide",
+        "check": "\\b(nodeIntegration|nodeIntegrationInWorker)\\s*:\\s*true\\b|\\b(contextIsolation|sandbox|webSecurity)\\s*:\\s*false\\b|<webview[^>]*\\snodeintegration\\b",
+        "source": "Electron, security checklist",
+        "url": "https://www.electronjs.org/docs/latest/tutorial/security",
+        "file": "rules/electron/renderer-isolation/rule.md"
+      },
+      {
+        "id": "electron/validate-ipc-sender",
+        "title": "Every Electron IPC handler in the main process checks the origin of the sending frame before it acts.",
+        "severity": "high",
+        "versions": "12+",
+        "applies": [
+          "*.js",
+          "*.mjs",
+          "*.cjs",
+          "*.ts",
+          "*.mts"
+        ],
+        "skill": "framework-guide",
+        "reviewOnly": "The check usually sits in the lines after the handler starts, which no single line shows.",
+        "source": "Electron, security checklist",
+        "url": "https://www.electronjs.org/docs/latest/tutorial/security",
+        "file": "rules/electron/validate-ipc-sender/rule.md"
+      }
+    ],
+    "express": [
+      {
+        "id": "express/async-errors",
+        "title": "Express 5 handlers let a rejected promise reach the error middleware without wrappers.",
+        "severity": "medium",
+        "versions": "5+",
+        "applies": [
+          "*.js",
+          "*.mjs",
+          "*.cjs",
+          "*.ts"
+        ],
+        "skill": "framework-guide",
+        "check": "\\bcatch\\s*\\(\\s*\\w+\\s*\\)\\s*\\{\\s*next\\(\\s*\\w+\\s*\\)\\s*;?\\s*\\}",
+        "checkIf": "\\bfrom\\s+[\"']express[\"']|\\brequire\\(\\s*[\"']express[\"']\\s*\\)",
+        "source": "Express, migrating to Express 5",
+        "url": "https://expressjs.com/en/guide/migrating-5.html",
+        "file": "rules/express/async-errors/rule.md"
+      },
+      {
+        "id": "express/body-undefined",
+        "title": "A route that reads `req.body` has a body parser registered before it.",
+        "severity": "medium",
+        "versions": "5+",
+        "applies": [
+          "*.js",
+          "*.mjs",
+          "*.cjs",
+          "*.ts"
+        ],
+        "skill": "framework-guide",
+        "reviewOnly": "Whether a parser is registered before a route depends on the order of calls across files.",
+        "source": "Express, migrating to Express 5",
+        "url": "https://expressjs.com/en/guide/migrating-5.html",
+        "file": "rules/express/body-undefined/rule.md"
+      },
+      {
+        "id": "express/named-wildcard",
+        "title": "An Express 5 route names its wildcard and writes an optional part in braces.",
+        "severity": "high",
+        "versions": "5+",
+        "applies": [
+          "*.js",
+          "*.mjs",
+          "*.cjs",
+          "*.ts"
+        ],
+        "skill": "framework-guide",
+        "check": "\\.(get|post|put|patch|delete|all|use)\\(\\s*[\"'][^\"']*(/\\*|\\*)[\"']",
+        "checkIf": "\\bfrom\\s+[\"']express[\"']|\\brequire\\(\\s*[\"']express[\"']\\s*\\)",
+        "source": "Express, migrating to Express 5",
+        "url": "https://expressjs.com/en/guide/migrating-5.html",
+        "file": "rules/express/named-wildcard/rule.md"
+      },
+      {
+        "id": "express/removed-methods",
+        "title": "Express 5 code uses `app.delete()`, `req.params`, `res.sendStatus()` and `res.status().json()`.",
+        "severity": "high",
+        "versions": "5+",
+        "applies": [
+          "*.js",
+          "*.mjs",
+          "*.cjs",
+          "*.ts"
+        ],
+        "skill": "framework-guide",
+        "check": "\\bapp\\.del\\(|\\breq\\.param\\(|\\bres\\.send\\(\\s*\\d{3}\\s*\\)|\\bres\\.(json|send)\\(\\s*\\d{3}\\s*,|\\bres\\.(json|send)\\([^()]*,\\s*\\d{3}\\s*\\)",
+        "checkIf": "\\bfrom\\s+[\"']express[\"']|\\brequire\\(\\s*[\"']express[\"']\\s*\\)",
+        "source": "Express, migrating to Express 5",
+        "url": "https://expressjs.com/en/guide/migrating-5.html",
+        "file": "rules/express/removed-methods/rule.md"
+      }
+    ],
+    "flutter": [
+      {
+        "id": "flutter/color-with-values",
+        "title": "Use Color.withValues(alpha: ...), not the deprecated withOpacity and opacity.",
+        "severity": "low",
+        "versions": "3.27+",
+        "applies": [
+          "lib/**/*.dart"
+        ],
+        "skill": "framework-guide",
+        "check": "\\.withOpacity\\(",
+        "source": "Flutter breaking changes: wide gamut Color",
+        "url": "https://docs.flutter.dev/release/breaking-changes/wide-gamut-framework",
+        "file": "rules/flutter/color-with-values/rule.md"
+      },
+      {
+        "id": "flutter/context-after-await",
+        "title": "Check mounted before using a BuildContext after an await.",
+        "severity": "high",
+        "versions": "3.7+",
+        "applies": [
+          "lib/**/*.dart"
+        ],
+        "skill": "framework-guide",
+        "reviewOnly": "The `await` and the later use of `context` are on different lines.",
+        "source": "Dart lint: use_build_context_synchronously",
+        "url": "https://dart.dev/tools/linter-rules/use_build_context_synchronously",
+        "file": "rules/flutter/context-after-await/rule.md"
+      },
+      {
+        "id": "flutter/pop-scope",
+        "title": "Use PopScope with canPop, not the deprecated WillPopScope.",
+        "severity": "medium",
+        "versions": "3.16+",
+        "applies": [
+          "lib/**/*.dart"
+        ],
+        "skill": "framework-guide",
+        "check": "\\bWillPopScope\\(",
+        "source": "Flutter breaking changes: Android predictive back",
+        "url": "https://docs.flutter.dev/release/breaking-changes/android-predictive-back",
+        "file": "rules/flutter/pop-scope/rule.md"
+      },
+      {
+        "id": "flutter/text-scaler",
+        "title": "Use TextScaler (textScaler, MediaQuery.textScalerOf), not the deprecated textScaleFactor.",
+        "severity": "medium",
+        "versions": "3.16+",
+        "applies": [
+          "lib/**/*.dart"
+        ],
+        "skill": "framework-guide",
+        "check": "\\btextScaleFactor\\b",
+        "source": "Flutter breaking changes: textScaleFactor deprecated",
+        "url": "https://docs.flutter.dev/release/breaking-changes/deprecate-textscalefactor",
+        "file": "rules/flutter/text-scaler/rule.md"
+      },
+      {
+        "id": "flutter/widget-state",
+        "title": "Use WidgetState and WidgetStateProperty, not the deprecated MaterialState names.",
+        "severity": "low",
+        "versions": "3.22+",
+        "applies": [
+          "lib/**/*.dart"
+        ],
+        "skill": "framework-guide",
+        "check": "\\bMaterialState(Property|Color|MouseCursor|BorderSide|OutlinedBorder|TextStyle)?\\b",
+        "source": "Flutter breaking changes: MaterialState renamed to WidgetState",
+        "url": "https://docs.flutter.dev/release/breaking-changes/material-state",
+        "file": "rules/flutter/widget-state/rule.md"
+      }
+    ],
+    "go": [
+      {
+        "id": "go/context-first-parameter",
+        "title": "A `context.Context` is the first parameter of the function that needs it and is never stored in a struct.",
+        "severity": "medium",
+        "applies": [
+          "*.go"
+        ],
+        "check": "\\bstruct\\s*\\{.*\\bcontext\\.Context\\b|\\([^()]*,\\s*\\w+\\s+context\\.Context\\b",
+        "source": "Go standard library, package context",
+        "url": "https://pkg.go.dev/context",
+        "file": "rules/go/context-first-parameter/rule.md"
+      },
+      {
+        "id": "go/wrap-errors",
+        "title": "Errors are wrapped with `%w` and compared with `errors.Is` or `errors.As`, never by their text.",
+        "severity": "medium",
+        "applies": [
+          "*.go"
+        ],
+        "skill": "backend-tests",
+        "check": "\\bfmt\\.Errorf\\(.*%v.*\\berr\\)|\\berr\\.Error\\(\\)\\s*[!=]=",
+        "source": "The Go Blog, working with errors in Go 1.13",
+        "url": "https://go.dev/blog/go1.13-errors",
+        "file": "rules/go/wrap-errors/rule.md"
+      }
+    ],
+    "hono": [
+      {
+        "id": "hono/handlers-after-path",
+        "title": "Hono handlers are written right after the route path, not as separate controller functions typed with `Context`.",
+        "severity": "low",
+        "versions": "4+",
+        "applies": [
+          "*.ts",
+          "*.tsx",
+          "*.js",
+          "*.mjs"
+        ],
+        "skill": "framework-guide",
+        "check": "^\\s*(export\\s+)?const\\s+\\w+\\s*=\\s*(async\\s*)?\\(\\s*c\\s*:\\s*Context\\s*\\)",
+        "checkIf": "\\bfrom\\s+[\"']hono",
+        "source": "Hono, best practices",
+        "url": "https://hono.dev/docs/guides/best-practices",
+        "file": "rules/hono/handlers-after-path/rule.md"
+      },
+      {
+        "id": "hono/http-exception",
+        "title": "Expected HTTP errors are thrown as `HTTPException` and turned into responses in one `app.onError` handler.",
+        "severity": "medium",
+        "versions": "4+",
+        "applies": [
+          "*.ts",
+          "*.tsx",
+          "*.js",
+          "*.mjs"
+        ],
+        "skill": "framework-guide",
+        "reviewOnly": "Whether an error is expected or a bug is a judgement about the code path, not a line pattern.",
+        "source": "Hono, HTTPException",
+        "url": "https://hono.dev/docs/api/exception",
+        "file": "rules/hono/http-exception/rule.md"
+      },
+      {
+        "id": "hono/validated-input",
+        "title": "A Hono route reads request data through a validator middleware and `c.req.valid()`, not by parsing the raw body.",
+        "severity": "medium",
+        "versions": "4+",
+        "applies": [
+          "*.ts",
+          "*.tsx",
+          "*.js",
+          "*.mjs"
+        ],
+        "skill": "framework-guide",
+        "reviewOnly": "Reading the raw body is right in a webhook that checks a signature first; only the route tells.",
+        "source": "Hono, validation",
+        "url": "https://hono.dev/docs/guides/validation",
+        "file": "rules/hono/validated-input/rule.md"
+      }
+    ],
+    "infra": [
+      {
+        "id": "infra/terraform-lock-providers",
+        "title": "Provider versions are constrained in `required_providers` and `.terraform.lock.hcl` is committed.",
+        "severity": "medium",
+        "applies": [
+          "*.tf",
+          ".terraform.lock.hcl"
+        ],
+        "skill": "review",
+        "reviewOnly": "The bad case is a missing constraint or an ignored lock file, which no line shows.",
+        "source": "Terraform docs, dependency lock file",
+        "url": "https://developer.hashicorp.com/terraform/language/files/dependency-lock",
+        "file": "rules/infra/terraform-lock-providers/rule.md"
+      },
+      {
+        "id": "infra/terraform-remote-state-lock",
+        "title": "Shared Terraform state lives in a remote backend that supports locking.",
+        "severity": "high",
+        "applies": [
+          "*.tf"
+        ],
+        "skill": "review",
+        "reviewOnly": "The bad case is a missing `backend` block, which no line shows.",
+        "source": "Terraform docs, state locking",
+        "url": "https://developer.hashicorp.com/terraform/language/state/locking",
+        "file": "rules/infra/terraform-remote-state-lock/rule.md"
+      }
+    ],
+    "java": [
+      {
+        "id": "java/optional-return-only",
+        "title": "`Optional` is a return type only, never a field, a parameter or a collection element.",
+        "severity": "low",
+        "applies": [
+          "*.java"
+        ],
+        "check": "^\\s*(private|protected|public)\\s+(final\\s+)?Optional<[^>]+>\\s+\\w+\\s*[;=]",
+        "source": "Java SE 21 API, java.util.Optional",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Optional.html",
+        "file": "rules/java/optional-return-only/rule.md"
+      },
+      {
+        "id": "java/try-with-resources",
+        "title": "Every stream, reader, connection or statement is opened in a try-with-resources block.",
+        "severity": "high",
+        "applies": [
+          "*.java",
+          "*.kt"
+        ],
+        "skill": "backend-tests",
+        "reviewOnly": "Whether a resource is closed on every path depends on the block around it.",
+        "source": "The Java Tutorials, the try-with-resources statement",
+        "url": "https://docs.oracle.com/javase/tutorial/essential/exceptions/tryResourceClose.html",
+        "file": "rules/java/try-with-resources/rule.md"
+      }
+    ],
+    "kubernetes": [
+      {
+        "id": "kubernetes/no-latest-tag",
+        "title": "Pin container images to a version tag or digest, never :latest or no tag.",
+        "severity": "high",
+        "versions": "1.25+",
+        "applies": [
+          "*.yaml",
+          "*.yml"
+        ],
+        "skill": "framework-guide",
+        "check": "^\\s*(-\\s*)?image:\\s*[\"']?[^\\s\"']+:latest[\"']?\\s*$",
+        "source": "Kubernetes docs: images",
+        "url": "https://kubernetes.io/docs/concepts/containers/images/",
+        "file": "rules/kubernetes/no-latest-tag/rule.md"
+      },
+      {
+        "id": "kubernetes/readiness-probe",
+        "title": "Give serving containers a readiness probe, and a liveness probe that checks only the process itself.",
+        "severity": "medium",
+        "versions": "1.25+",
+        "applies": [
+          "*.yaml",
+          "*.yml"
+        ],
+        "skill": "framework-guide",
+        "reviewOnly": "The bad case is a missing probe, and only serving containers need one.",
+        "source": "Kubernetes docs: liveness, readiness and startup probes",
+        "url": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/",
+        "file": "rules/kubernetes/readiness-probe/rule.md"
+      },
+      {
+        "id": "kubernetes/removed-apis",
+        "title": "Use the served API versions: policy/v1 for PodDisruptionBudget, autoscaling/v2 for HorizontalPodAutoscaler, apps/v1 for workloads.",
+        "severity": "critical",
+        "versions": "1.25+",
+        "applies": [
+          "*.yaml",
+          "*.yml"
+        ],
+        "skill": "framework-guide",
+        "check": "^\\s*apiVersion:\\s*(policy/v1beta1|autoscaling/v2beta[12]|extensions/v1beta1|apps/v1beta[12])\\s*$",
+        "source": "Kubernetes deprecated API migration guide",
+        "url": "https://kubernetes.io/docs/reference/using-api/deprecation-guide/",
+        "file": "rules/kubernetes/removed-apis/rule.md"
+      },
+      {
+        "id": "kubernetes/resource-requests",
+        "title": "Give every container CPU and memory requests and a memory limit.",
+        "severity": "high",
+        "versions": "1.25+",
+        "applies": [
+          "*.yaml",
+          "*.yml"
+        ],
+        "skill": "framework-guide",
+        "reviewOnly": "The bad case is a missing `resources` block, which no line shows.",
+        "source": "Kubernetes docs: resource management for pods and containers",
+        "url": "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
+        "file": "rules/kubernetes/resource-requests/rule.md"
+      },
+      {
+        "id": "kubernetes/run-as-non-root",
+        "title": "Run containers as non-root with allowPrivilegeEscalation set to false.",
+        "severity": "high",
+        "versions": "1.25+",
+        "applies": [
+          "*.yaml",
+          "*.yml"
+        ],
+        "skill": "framework-guide",
+        "reviewOnly": "The bad case is a missing `securityContext`, which may also be set for the whole pod.",
+        "source": "Kubernetes Pod Security Standards",
+        "url": "https://kubernetes.io/docs/concepts/security/pod-security-standards/",
+        "file": "rules/kubernetes/run-as-non-root/rule.md"
+      }
+    ],
+    "laravel": [
+      {
+        "id": "laravel/bootstrap-app",
+        "title": "A new Laravel 11 application sets middleware, exceptions and routing in `bootstrap/app.php`.",
+        "severity": "high",
+        "versions": "11+",
+        "applies": [
+          "*.php"
+        ],
+        "skill": "framework-guide",
+        "reviewOnly": "An upgraded application may keep the Laravel 10 structure; only new applications change.",
+        "source": "Laravel 11.x, directory structure",
+        "url": "https://laravel.com/docs/11.x/structure",
+        "file": "rules/laravel/bootstrap-app/rule.md"
+      },
+      {
+        "id": "laravel/casts-method",
+        "title": "New Laravel 11 models declare casts in a `casts()` method, one style per model.",
+        "severity": "low",
+        "versions": "11+",
+        "applies": [
+          "*.php"
+        ],
+        "skill": "framework-guide",
+        "reviewOnly": "The `$casts` property still works; only new code is asked to use the new one, which a line cannot tell apart.",
+        "source": "Laravel 11.x, upgrade guide",
+        "url": "https://laravel.com/docs/11.x/upgrade",
+        "file": "rules/laravel/casts-method/rule.md"
+      },
+      {
+        "id": "laravel/image-rule-svg",
+        "title": "Laravel 12 code does not count on the `image` rule accepting SVG; an upload that must take SVG says so explicitly.",
+        "severity": "medium",
+        "versions": "12+",
+        "applies": [
+          "*.php"
+        ],
+        "skill": "framework-guide",
+        "reviewOnly": "Whether an upload must take SVG is a product decision no line shows.",
+        "source": "Laravel 12, upgrade guide",
+        "url": "https://laravel.com/docs/12.x/upgrade",
+        "file": "rules/laravel/image-rule-svg/rule.md"
+      },
+      {
+        "id": "laravel/install-api",
+        "title": "An API in Laravel 11 is added with `php artisan install:api`, not a hand-made `routes/api.php`.",
+        "severity": "medium",
+        "versions": "11+",
+        "applies": [
+          "*.php"
+        ],
+        "skill": "framework-guide",
+        "reviewOnly": "The bad case is a hand-made `routes/api.php`, which looks the same as a generated one.",
+        "source": "Laravel 11.x, upgrade guide",
+        "url": "https://laravel.com/docs/11.x/upgrade",
+        "file": "rules/laravel/install-api/rule.md"
+      },
+      {
+        "id": "laravel/providers-file",
+        "title": "Laravel 11 lists extra service providers in `bootstrap/providers.php`, not `config/app.php`.",
+        "severity": "medium",
+        "versions": "11+",
+        "applies": [
+          "*.php"
+        ],
+        "skill": "framework-guide",
+        "reviewOnly": "An upgraded application may keep its providers in `config/app.php`; only new applications change.",
+        "source": "Laravel 11.x, directory structure",
+        "url": "https://laravel.com/docs/11.x/structure",
+        "file": "rules/laravel/providers-file/rule.md"
+      },
+      {
+        "id": "laravel/schedule-in-routes",
+        "title": "Laravel 11 schedules live in `routes/console.php`.",
+        "severity": "medium",
+        "versions": "11+",
+        "applies": [
+          "*.php"
+        ],
+        "skill": "framework-guide",
+        "reviewOnly": "An upgraded application may keep its console kernel; only new applications change.",
+        "source": "Laravel 11.x, upgrade guide",
+        "url": "https://laravel.com/docs/11.x/upgrade",
+        "file": "rules/laravel/schedule-in-routes/rule.md"
+      },
+      {
+        "id": "laravel/uuid-version",
+        "title": "Laravel 12 models use `HasUuids` for ordered UUIDv7 keys and `HasVersion4Uuids` to keep version 4, never the removed `HasVersion7Uuids`.",
+        "severity": "medium",
+        "versions": "12+",
+        "applies": [
+          "*.php"
+        ],
+        "skill": "framework-guide",
+        "check": "\\bHasVersion7Uuids\\b",
+        "source": "Laravel 12, upgrade guide",
+        "url": "https://laravel.com/docs/12.x/upgrade",
+        "file": "rules/laravel/uuid-version/rule.md"
+      }
+    ],
+    "mobile": [
+      {
+        "id": "mobile/android-exported",
+        "title": "Every Android activity, service or receiver with an intent filter sets `android:exported` explicitly.",
+        "severity": "high",
+        "applies": [
+          "AndroidManifest.xml"
+        ],
+        "skill": "security-audit",
+        "reviewOnly": "The bad case is a missing attribute on an element that spans several lines.",
+        "source": "Android 12 behavior changes, safer component exporting",
+        "url": "https://developer.android.com/about/versions/12/behavior-changes-12#exported",
+        "file": "rules/mobile/android-exported/rule.md"
+      },
+      {
+        "id": "mobile/ios-usage-description",
+        "title": "An iOS app that reads the camera, microphone, photos or location has the matching purpose string in Info.plist.",
+        "severity": "critical",
+        "applies": [
+          "Info.plist",
+          "app.json",
+          "app.config.*"
+        ],
+        "skill": "security-audit",
+        "reviewOnly": "The bad case is a missing purpose string, and the use of the camera or location is in the code.",
+        "source": "Apple Developer, NSCameraUsageDescription",
+        "url": "https://developer.apple.com/documentation/bundleresources/information-property-list/nscamerausagedescription",
+        "file": "rules/mobile/ios-usage-description/rule.md"
+      }
+    ],
+    "nextjs": [
+      {
+        "id": "nextjs/async-request-apis",
+        "title": "`params`, `searchParams`, `cookies()`, `headers()` and `draftMode()` are awaited before use.",
+        "severity": "high",
+        "versions": "15+",
+        "applies": [
+          "**/app/**",
+          "**/pages/**",
+          "middleware.*",
+          "proxy.*",
+          "next.config.*"
+        ],
+        "skill": "framework-guide",
+        "reviewOnly": "`params.x` in a page cannot be told apart on one line from other objects named `params`.",
+        "source": "Next.js, upgrading to version 15",
+        "url": "https://nextjs.org/docs/app/guides/upgrading/version-15",
+        "file": "rules/nextjs/async-request-apis/rule.md"
+      },
+      {
+        "id": "nextjs/fetch-not-cached",
+        "title": "Code does not assume `fetch` or a `GET` route handler is cached; it opts in when it needs a cache.",
+        "severity": "medium",
+        "versions": "15+",
+        "applies": [
+          "**/app/**",
+          "**/pages/**",
+          "middleware.*",
+          "proxy.*",
+          "next.config.*"
+        ],
+        "skill": "framework-guide",
+        "reviewOnly": "Whether code relies on a cache is a reading of the code, not a pattern.",
+        "source": "Next.js, upgrading to version 15",
+        "url": "https://nextjs.org/docs/app/guides/upgrading/version-15",
+        "file": "rules/nextjs/fetch-not-cached/rule.md"
+      },
+      {
+        "id": "nextjs/no-next-lint",
+        "title": "A Next.js 16 project runs the ESLint CLI, not `next lint`.",
+        "severity": "low",
+        "versions": "16+",
+        "applies": [
+          "package.json"
+        ],
+        "skill": "framework-guide",
+        "check": "\"\\w[\\w:-]*\"\\s*:\\s*\"next lint\\b",
+        "source": "Next.js, upgrading to version 16",
+        "url": "https://nextjs.org/docs/app/guides/upgrading/version-16",
+        "file": "rules/nextjs/no-next-lint/rule.md"
+      },
+      {
+        "id": "nextjs/node-version",
+        "title": "Next.js 16 runs on Node.js 20.9 or newer with TypeScript 5.1 or newer.",
+        "severity": "medium",
+        "versions": "16+",
+        "applies": [
+          "package.json",
+          ".nvmrc",
+          "Dockerfile",
+          ".github/workflows/*.yml"
+        ],
+        "skill": "framework-guide",
+        "reviewOnly": "The Node.js version comes from several files and the CI image together.",
+        "source": "Next.js, upgrading to version 16",
+        "url": "https://nextjs.org/docs/app/guides/upgrading/version-16",
+        "file": "rules/nextjs/node-version/rule.md"
+      },
+      {
+        "id": "nextjs/proxy-file",
+        "title": "A Next.js 16 project writes `proxy.ts` exporting `proxy`, not a new `middleware.ts`.",
+        "severity": "high",
+        "versions": "16+",
+        "applies": [
+          "**/app/**",
+          "**/pages/**",
+          "middleware.*",
+          "proxy.*",
+          "next.config.*"
+        ],
+        "skill": "framework-guide",
+        "check": "\\bexport\\s+(async\\s+)?function\\s+middleware\\b|\\bexport\\s+const\\s+middleware\\b",
+        "source": "Next.js, upgrading to version 16",
+        "url": "https://nextjs.org/docs/app/guides/upgrading/version-16",
+        "file": "rules/nextjs/proxy-file/rule.md"
+      },
+      {
+        "id": "nextjs/remote-images",
+        "title": "Remote images are allowed with `images.remotePatterns`, not `images.domains`.",
+        "severity": "low",
+        "versions": "14+",
+        "applies": [
+          "next.config.*"
+        ],
+        "skill": "framework-guide",
+        "check": "\\bdomains\\s*:\\s*\\[",
+        "source": "Next.js, upgrading to version 15",
+        "url": "https://nextjs.org/docs/app/guides/upgrading/version-15",
+        "file": "rules/nextjs/remote-images/rule.md"
+      }
+    ],
+    "node": [
+      {
+        "id": "node/handle-rejections",
+        "title": "Every promise is awaited or has a `.catch()`, because an unhandled rejection ends the process.",
+        "severity": "high",
+        "applies": [
+          "*.js",
+          "*.mjs",
+          "*.cjs",
+          "*.ts"
+        ],
+        "skill": "backend-tests",
+        "reviewOnly": "Whether a promise is awaited or caught depends on the code around the call.",
+        "source": "Node.js, the --unhandled-rejections flag",
+        "url": "https://nodejs.org/api/cli.html#--unhandled-rejectionsmode",
+        "file": "rules/node/handle-rejections/rule.md"
+      },
+      {
+        "id": "node/no-sync-io-in-handlers",
+        "title": "A request handler never calls a `*Sync` file, crypto or zlib function.",
+        "severity": "high",
+        "applies": [
+          "*.js",
+          "*.mjs",
+          "*.cjs",
+          "*.ts"
+        ],
+        "skill": "perf-backend",
+        "reviewOnly": "`*Sync` calls are fine at start-up; only those inside a request handler count.",
+        "source": "Node.js, Don't block the event loop",
+        "url": "https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop",
+        "file": "rules/node/no-sync-io-in-handlers/rule.md"
+      }
+    ],
+    "pg-boss": [
+      {
+        "id": "pg-boss/create-queue",
+        "title": "A pg-boss 10+ queue is created with `createQueue()` before anything is sent to it or worked from it.",
+        "severity": "high",
+        "versions": "10+",
+        "applies": [
+          "*.ts",
+          "*.js",
+          "*.mjs",
+          "*.cjs"
+        ],
+        "skill": "framework-guide",
+        "reviewOnly": "Queues are often created in another file or a deploy step, so a send without a nearby createQueue proves nothing.",
+        "source": "pg-boss 10.0.0 release notes",
+        "url": "https://github.com/timgit/pg-boss/releases/tag/10.0.0",
+        "file": "rules/pg-boss/create-queue/rule.md"
+      },
+      {
+        "id": "pg-boss/error-listener",
+        "title": "A pg-boss instance has an `error` listener before `start()`.",
+        "severity": "high",
+        "versions": "10+",
+        "applies": [
+          "*.ts",
+          "*.js",
+          "*.mjs",
+          "*.cjs"
+        ],
+        "skill": "framework-guide",
+        "reviewOnly": "The bad case is a missing listener, which no line shows.",
+        "source": "pg-boss, events",
+        "url": "https://pgboss.io/api/events",
+        "file": "rules/pg-boss/error-listener/rule.md"
+      },
+      {
+        "id": "pg-boss/handler-array",
+        "title": "A pg-boss 10+ `work()` handler takes an array of jobs, destructured as `([job])` for one at a time.",
+        "severity": "high",
+        "versions": "10+",
+        "applies": [
+          "*.ts",
+          "*.js",
+          "*.mjs",
+          "*.cjs"
+        ],
+        "skill": "framework-guide",
+        "check": "\\.work\\([^)]*,\\s*(async\\s*)?\\(?\\s*job\\s*\\)?\\s*=>",
+        "checkIf": "pg-boss",
+        "source": "pg-boss 10.0.0 release notes",
+        "url": "https://github.com/timgit/pg-boss/releases/tag/10.0.0",
+        "file": "rules/pg-boss/handler-array/rule.md"
+      },
+      {
+        "id": "pg-boss/idempotent-handlers",
+        "title": "Every pg-boss 10+ job handler is safe to run twice for the same job.",
+        "severity": "high",
+        "versions": "10+",
+        "applies": [
+          "*.ts",
+          "*.js",
+          "*.mjs",
+          "*.cjs"
+        ],
+        "skill": "framework-guide",
+        "reviewOnly": "Whether a side effect is guarded depends on the code it calls, which no line of the handler shows.",
+        "source": "pg-boss 10.0.0 release notes",
+        "url": "https://github.com/timgit/pg-boss/releases/tag/10.0.0",
+        "file": "rules/pg-boss/idempotent-handlers/rule.md"
+      }
+    ],
+    "php": [
+      {
+        "id": "php/explicit-nullable",
+        "title": "A PHP 8.4 parameter with a `null` default declares its type as nullable (`?T` or `T|null`).",
+        "severity": "medium",
+        "versions": "8.4+",
+        "applies": [
+          "*.php"
+        ],
+        "skill": "framework-guide",
+        "check": "[(,]\\s*(?!mixed\\s)[A-Za-z_\\\\][\\w\\\\]*\\s+\\$\\w+\\s*=\\s*null\\b",
+        "source": "PHP manual, deprecated features in PHP 8.4",
+        "url": "https://www.php.net/manual/en/migration84.deprecated.php",
+        "file": "rules/php/explicit-nullable/rule.md"
+      },
+      {
+        "id": "php/no-user-error",
+        "title": "PHP 8.4 code throws an exception instead of calling `trigger_error()` with `E_USER_ERROR`.",
+        "severity": "low",
+        "versions": "8.4+",
+        "applies": [
+          "*.php"
+        ],
+        "skill": "framework-guide",
+        "check": "\\bE_USER_ERROR\\b",
+        "source": "PHP manual, deprecated features in PHP 8.4",
+        "url": "https://www.php.net/manual/en/migration84.deprecated.php",
+        "file": "rules/php/no-user-error/rule.md"
+      },
+      {
+        "id": "php/prepared-statements",
+        "title": "SQL never concatenates request values; it binds them with prepared statements.",
+        "severity": "critical",
+        "applies": [
+          "*.php"
+        ],
+        "skill": "security-audit",
+        "check": "(->query|->exec|\\bmysqli_query)\\(.*[\"']\\s*\\.\\s*\\$",
+        "source": "PHP manual, prepared statements and stored procedures",
+        "url": "https://www.php.net/manual/en/pdo.prepared-statements.php",
+        "file": "rules/php/prepared-statements/rule.md"
+      },
+      {
+        "id": "php/strict-types",
+        "title": "Every PHP file starts with `declare(strict_types=1);`.",
+        "severity": "medium",
+        "applies": [
+          "*.php"
+        ],
+        "skill": "backend-tests",
+        "reviewOnly": "The bad case is a missing declaration, which no line shows.",
+        "source": "PHP manual, strict typing",
+        "url": "https://www.php.net/manual/en/language.types.declarations.php#language.types.declarations.strict",
+        "file": "rules/php/strict-types/rule.md"
+      }
+    ],
+    "postgres": [
+      {
+        "id": "postgres/generated-column-kind",
+        "title": "A PostgreSQL 18 generated column says `STORED` or `VIRTUAL` instead of relying on the default.",
+        "severity": "medium",
+        "versions": "18+",
+        "applies": [
+          "*.sql",
+          "**/migrations/**"
+        ],
+        "skill": "framework-guide",
+        "check": "GENERATED\\s+ALWAYS\\s+AS\\s*\\(.*\\)\\s*,?\\s*$",
+        "source": "PostgreSQL 18, generated columns",
+        "url": "https://www.postgresql.org/docs/18/ddl-generated-columns.html",
+        "file": "rules/postgres/generated-column-kind/rule.md"
+      },
+      {
+        "id": "postgres/scram-not-md5",
+        "title": "PostgreSQL 18 passwords and `pg_hba.conf` entries use `scram-sha-256`, not the deprecated `md5`.",
+        "severity": "high",
+        "versions": "18+",
+        "applies": [
+          "pg_hba.conf",
+          "postgresql.conf",
+          "*.conf",
+          "*.sql",
+          "compose*.yml",
+          "compose*.yaml",
+          "docker-compose*.yml",
+          "docker-compose*.yaml"
+        ],
+        "skill": "framework-guide",
+        "check": "^\\s*(host\\w*|local)\\s.*\\smd5\\s*$|password_encryption\\s*=\\s*'?md5|AUTH_METHOD\\s*[=:]\\s*[\"']?md5",
+        "source": "PostgreSQL 18, password authentication",
+        "url": "https://www.postgresql.org/docs/18/auth-password.html",
+        "file": "rules/postgres/scram-not-md5/rule.md"
+      },
+      {
+        "id": "postgres/uuidv7-keys",
+        "title": "A UUID key that PostgreSQL 18 generates uses `uuidv7()` unless its creation time must stay hidden.",
+        "severity": "low",
+        "versions": "18+",
+        "applies": [
+          "*.sql",
+          "**/migrations/**"
+        ],
+        "skill": "framework-guide",
+        "reviewOnly": "A random key is right when the creation time must stay hidden; only the design tells.",
+        "source": "PostgreSQL 18, UUID functions",
+        "url": "https://www.postgresql.org/docs/18/functions-uuid.html",
+        "file": "rules/postgres/uuidv7-keys/rule.md"
+      }
+    ],
+    "pydantic": [
+      {
+        "id": "pydantic/field-validator",
+        "title": "Pydantic 2 validators use `@field_validator` and `@model_validator`.",
+        "severity": "high",
+        "versions": "2+",
+        "applies": [
+          "*.py"
+        ],
+        "skill": "framework-guide",
+        "check": "^\\s*@(root_validator|validator)\\b",
+        "checkIf": "\\bpydantic\\b",
+        "source": "Pydantic, migration guide to v2",
+        "url": "https://docs.pydantic.dev/latest/migration/",
+        "file": "rules/pydantic/field-validator/rule.md"
+      },
+      {
+        "id": "pydantic/model-config",
+        "title": "Pydantic 2 models configure with `model_config = ConfigDict(...)`.",
+        "severity": "high",
+        "versions": "2+",
+        "applies": [
+          "*.py"
+        ],
+        "skill": "framework-guide",
+        "check": "^\\s*class\\s+Config\\s*:",
+        "checkIf": "\\bpydantic\\b",
+        "source": "Pydantic, migration guide to v2",
+        "url": "https://docs.pydantic.dev/latest/migration/",
+        "file": "rules/pydantic/model-config/rule.md"
+      },
+      {
+        "id": "pydantic/model-dump",
+        "title": "Pydantic 2 code calls `model_dump`, `model_dump_json`, `model_validate` and `model_validate_json`.",
+        "severity": "high",
+        "versions": "2+",
+        "applies": [
+          "*.py"
+        ],
+        "skill": "framework-guide",
+        "check": "\\.(parse_obj|parse_raw|parse_file)\\(",
+        "checkIf": "\\bpydantic\\b",
+        "source": "Pydantic, migration guide to v2",
+        "url": "https://docs.pydantic.dev/latest/migration/",
+        "file": "rules/pydantic/model-dump/rule.md"
+      },
+      {
+        "id": "pydantic/settings-package",
+        "title": "Pydantic 2 settings import `BaseSettings` from `pydantic_settings`.",
+        "severity": "medium",
+        "versions": "2+",
+        "applies": [
+          "*.py"
+        ],
+        "skill": "framework-guide",
+        "check": "from pydantic import[^#]*\\bBaseSettings\\b",
+        "source": "Pydantic, migration guide to v2",
+        "url": "https://docs.pydantic.dev/latest/migration/",
+        "file": "rules/pydantic/settings-package/rule.md"
+      }
+    ],
+    "python": [
+      {
+        "id": "python/mutable-default-argument",
+        "title": "A function never uses a list, dict or set literal as a default argument value.",
+        "severity": "high",
+        "applies": [
+          "*.py"
+        ],
+        "skill": "backend-tests",
+        "check": "\\bdef \\w+\\([^)]*=\\s*(\\[\\]|\\{\\}|set\\(\\))",
+        "source": "Python reference, function definitions",
+        "url": "https://docs.python.org/3/reference/compound_stmts.html#function-definitions",
+        "file": "rules/python/mutable-default-argument/rule.md"
+      },
+      {
+        "id": "python/subprocess-no-shell",
+        "title": "`subprocess` runs commands as an argument list, never with `shell=True` around outside input.",
+        "severity": "critical",
+        "applies": [
+          "*.py"
+        ],
+        "skill": "security-audit",
+        "check": "\\bshell\\s*=\\s*True\\b",
+        "checkIf": "\\bsubprocess\\b",
+        "source": "Python docs, subprocess security considerations",
+        "url": "https://docs.python.org/3/library/subprocess.html#security-considerations",
+        "file": "rules/python/subprocess-no-shell/rule.md"
+      }
+    ],
+    "rails": [
+      {
+        "id": "rails/enum-positional",
+        "title": "Define enums with the positional form, enum :status, [...], not keyword arguments.",
+        "severity": "high",
+        "versions": "7.0+",
+        "applies": [
+          "app/**/*.rb",
+          "config/**/*.rb",
+          "lib/**/*.rb"
+        ],
+        "skill": "framework-guide",
+        "check": "^\\s*enum\\s+\\w+:\\s",
+        "source": "Rails 8.0 release notes",
+        "url": "https://guides.rubyonrails.org/8_0_release_notes.html",
+        "file": "rules/rails/enum-positional/rule.md"
+      },
+      {
+        "id": "rails/no-string-sql",
+        "title": "Never put request values into an SQL string; pass them as hash or placeholder conditions.",
+        "severity": "critical",
+        "versions": "7.0+",
+        "applies": [
+          "app/**/*.rb",
+          "config/**/*.rb",
+          "lib/**/*.rb"
+        ],
+        "skill": "framework-guide",
+        "check": "\\.(where|order|find_by_sql|pluck|joins|group|having)\\(\\s*\"[^\"]*#\\{",
+        "source": "Rails guides: Active Record query interface",
+        "url": "https://guides.rubyonrails.org/active_record_querying.html",
+        "file": "rules/rails/no-string-sql/rule.md"
+      },
+      {
+        "id": "rails/params-expect",
+        "title": "Read strong parameters with params.expect, not params.require(...).permit(...).",
+        "severity": "medium",
+        "versions": "8.0+",
+        "applies": [
+          "app/**/*.rb",
+          "config/**/*.rb",
+          "lib/**/*.rb"
+        ],
+        "skill": "framework-guide",
+        "check": "\\bparams\\.require\\(",
+        "source": "Rails 8.0 release notes",
+        "url": "https://guides.rubyonrails.org/8_0_release_notes.html",
+        "file": "rules/rails/params-expect/rule.md"
+      }
+    ],
+    "react": [
+      {
+        "id": "react/act-import",
+        "title": "Tests import `act` from `react`, not `react-dom/test-utils`.",
+        "severity": "low",
+        "versions": "19+",
+        "applies": [
+          "*.test.*",
+          "*.spec.*"
+        ],
+        "skill": "framework-guide",
+        "check": "from\\s+[\"']react-dom/test-utils[\"']",
+        "source": "React 19 upgrade guide",
+        "url": "https://react.dev/blog/2024/04/25/react-19-upgrade-guide",
+        "file": "rules/react/act-import/rule.md"
+      },
+      {
+        "id": "react/create-root",
+        "title": "The app mounts with `createRoot` or `hydrateRoot` from `react-dom/client`.",
+        "severity": "high",
+        "versions": "19+",
+        "applies": [
+          "*.jsx",
+          "*.tsx"
+        ],
+        "skill": "framework-guide",
+        "check": "\\bReactDOM\\.(render|hydrate)\\(",
+        "source": "React 19 upgrade guide",
+        "url": "https://react.dev/blog/2024/04/25/react-19-upgrade-guide",
+        "file": "rules/react/create-root/rule.md"
+      },
+      {
+        "id": "react/no-proptypes",
+        "title": "Function components do not rely on `propTypes` or `defaultProps`.",
+        "severity": "medium",
+        "versions": "19+",
+        "applies": [
+          "*.jsx",
+          "*.tsx"
+        ],
+        "skill": "framework-guide",
+        "check": "\\.(propTypes|defaultProps)\\s*=",
+        "source": "React 19 upgrade guide",
+        "url": "https://react.dev/blog/2024/04/25/react-19-upgrade-guide",
+        "file": "rules/react/no-proptypes/rule.md"
+      },
+      {
+        "id": "react/ref-prop",
+        "title": "A new React 19 function component takes `ref` as a prop instead of using `forwardRef`.",
+        "severity": "medium",
+        "versions": "19+",
+        "applies": [
+          "*.jsx",
+          "*.tsx"
+        ],
+        "skill": "framework-guide",
+        "reviewOnly": "`forwardRef` still works in React 19; only new code is asked to use the new one, which a line cannot tell apart.",
+        "source": "React 19 upgrade guide",
+        "url": "https://react.dev/blog/2024/04/25/react-19-upgrade-guide",
+        "file": "rules/react/ref-prop/rule.md"
+      },
+      {
+        "id": "react/removed-legacy",
+        "title": "Code uses `useRef` or callback refs and `createContext`, never string refs or `contextTypes`.",
+        "severity": "high",
+        "versions": "19+",
+        "applies": [
+          "*.jsx",
+          "*.tsx"
+        ],
+        "skill": "framework-guide",
+        "check": "\\bref=[\"']\\w+[\"']|\\bcontextTypes\\s*=",
+        "source": "React 19 upgrade guide",
+        "url": "https://react.dev/blog/2024/04/25/react-19-upgrade-guide",
+        "file": "rules/react/removed-legacy/rule.md"
+      },
+      {
+        "id": "react/use-action-state",
+        "title": "Form action state uses `useActionState` from `react`, not `useFormState` from `react-dom`.",
+        "severity": "high",
+        "versions": "19+",
+        "applies": [
+          "*.jsx",
+          "*.tsx"
+        ],
+        "skill": "framework-guide",
+        "check": "\\buseFormState\\b",
+        "source": "React 19",
+        "url": "https://react.dev/blog/2024/12/05/react-19",
+        "file": "rules/react/use-action-state/rule.md"
+      }
+    ],
+    "security": [
+      {
+        "id": "security/no-secrets-in-repo",
+        "title": "No password, token, key or connection string is committed, in code, config or examples.",
+        "severity": "critical",
+        "applies": [
+          "*"
+        ],
+        "skill": "security-audit",
+        "reviewOnly": "A line pattern either misses real keys or flags placeholders; use a secret scanner with provider formats.",
+        "source": "OWASP Secrets Management Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html",
+        "file": "rules/security/no-secrets-in-repo/rule.md"
+      },
+      {
+        "id": "security/password-hashing",
+        "title": "Passwords are stored with Argon2id, scrypt or bcrypt, never with a plain or fast hash.",
+        "severity": "critical",
+        "applies": [
+          "*.php",
+          "*.py",
+          "*.js",
+          "*.mjs",
+          "*.cjs",
+          "*.ts",
+          "*.jsx",
+          "*.tsx",
+          "*.rb",
+          "*.java",
+          "*.kt",
+          "*.cs",
+          "*.go"
+        ],
+        "skill": "security-audit",
+        "check": "\\bhash\\(\\s*[\"']\\s*(md5|sha1|sha256|sha512)[\"'].*\\bpass(word|wd)?\\b|\\b(md5|sha1)\\(.*\\bpass(word|wd)?\\b|\\bhashlib\\.(md5|sha1|sha224|sha256|sha384|sha512|new)\\(.*\\bpass(word|wd)?\\b",
+        "source": "OWASP Password Storage Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html",
+        "file": "rules/security/password-hashing/rule.md"
+      }
+    ],
+    "spring": [
+      {
+        "id": "spring/constructor-injection",
+        "title": "Inject required dependencies through the constructor, not with @Autowired on fields.",
+        "severity": "medium",
+        "versions": "3.0+",
+        "applies": [
+          "*.java",
+          "*.kt"
+        ],
+        "skill": "framework-guide",
+        "reviewOnly": "`@Autowired` sits on the line above the field, and on a constructor it is fine.",
+        "source": "Spring Framework reference: dependency injection",
+        "url": "https://docs.spring.io/spring-framework/reference/core/beans/dependencies/factory-collaborators.html",
+        "file": "rules/spring/constructor-injection/rule.md"
+      },
+      {
+        "id": "spring/jakarta-namespace",
+        "title": "Import jakarta.* (servlet, persistence, validation), not javax.*, on Spring Boot 3.",
+        "severity": "critical",
+        "versions": "3.0+",
+        "applies": [
+          "*.java",
+          "*.kt",
+          "pom.xml",
+          "build.gradle*"
+        ],
+        "skill": "framework-guide",
+        "check": "^\\s*import\\s+javax\\.(servlet|persistence|validation|ws\\.rs|inject)\\.|^\\s*import\\s+javax\\.transaction\\.(?!xa\\.)",
+        "source": "Spring Boot 3.0 migration guide",
+        "url": "https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-3.0-Migration-Guide",
+        "file": "rules/spring/jakarta-namespace/rule.md"
+      },
+      {
+        "id": "spring/security-filter-chain",
+        "title": "Configure Spring Security with a SecurityFilterChain bean, not by extending WebSecurityConfigurerAdapter.",
+        "severity": "high",
+        "versions": "3.0+",
+        "applies": [
+          "*.java",
+          "*.kt"
+        ],
+        "skill": "framework-guide",
+        "check": "\\bextends\\s+WebSecurityConfigurerAdapter\\b",
+        "source": "Spring Security reference: Configuration Migrations",
+        "url": "https://docs.enterprise.spring.io/spring-security/reference/5.8/migration/servlet/config.html",
+        "file": "rules/spring/security-filter-chain/rule.md"
+      }
+    ],
+    "sqlalchemy": [
+      {
+        "id": "sqlalchemy/no-engine-execute",
+        "title": "SQLAlchemy 2 code runs statements on a connection and commits explicitly.",
+        "severity": "high",
+        "versions": "2.0+",
+        "applies": [
+          "*.py"
+        ],
+        "skill": "framework-guide",
+        "check": "\\bengine\\.execute\\(",
+        "checkIf": "\\bsqlalchemy\\b",
+        "source": "SQLAlchemy, migrating to 2.0",
+        "url": "https://docs.sqlalchemy.org/en/20/changelog/migration_20.html",
+        "file": "rules/sqlalchemy/no-engine-execute/rule.md"
+      },
+      {
+        "id": "sqlalchemy/select",
+        "title": "SQLAlchemy 2 queries use `select()` with `session.execute()` or `session.scalars()`.",
+        "severity": "medium",
+        "versions": "2.0+",
+        "applies": [
+          "*.py"
+        ],
+        "skill": "framework-guide",
+        "check": "\\bsession\\.query\\(",
+        "checkIf": "\\bsqlalchemy\\b",
+        "source": "SQLAlchemy, migrating to 2.0",
+        "url": "https://docs.sqlalchemy.org/en/20/changelog/migration_20.html",
+        "file": "rules/sqlalchemy/select/rule.md"
+      },
+      {
+        "id": "sqlalchemy/text",
+        "title": "Raw SQL strings are wrapped in `text()`.",
+        "severity": "high",
+        "versions": "2.0+",
+        "applies": [
+          "*.py"
+        ],
+        "skill": "framework-guide",
+        "check": "\\.execute\\(\\s*f?(\"|')(SELECT|INSERT|UPDATE|DELETE|select|insert|update|delete)\\b",
+        "checkIf": "\\bsqlalchemy\\b",
+        "source": "SQLAlchemy, migrating to 2.0",
+        "url": "https://docs.sqlalchemy.org/en/20/changelog/migration_20.html",
+        "file": "rules/sqlalchemy/text/rule.md"
+      },
+      {
+        "id": "sqlalchemy/typed-mapping",
+        "title": "New SQLAlchemy 2 models use `Mapped[...]` with `mapped_column()` in a `DeclarativeBase` subclass, one style per module.",
+        "severity": "low",
+        "versions": "2.0+",
+        "applies": [
+          "*.py"
+        ],
+        "skill": "framework-guide",
+        "reviewOnly": "`Column()` models still work in SQLAlchemy 2; only new code is asked to use the new one, which a line cannot tell apart.",
+        "source": "SQLAlchemy, migrating to 2.0",
+        "url": "https://docs.sqlalchemy.org/en/20/changelog/migration_20.html",
+        "file": "rules/sqlalchemy/typed-mapping/rule.md"
+      }
+    ],
+    "tailwind": [
+      {
+        "id": "tailwind/border-ring-defaults",
+        "title": "Tailwind 4 markup sets the border colour and the ring width it means.",
+        "severity": "low",
+        "versions": "4+",
+        "applies": [
+          "*.css",
+          "tailwind.config.*",
+          "postcss.config.*",
+          "vite.config.*",
+          "*.html",
+          "*.jsx",
+          "*.tsx",
+          "*.vue",
+          "*.svelte"
+        ],
+        "skill": "framework-guide",
+        "reviewOnly": "Whether markup relies on the old default colour or width is a reading of the design.",
+        "source": "Tailwind CSS, upgrade guide",
+        "url": "https://tailwindcss.com/docs/upgrade-guide",
+        "file": "rules/tailwind/border-ring-defaults/rule.md"
+      },
+      {
+        "id": "tailwind/css-import",
+        "title": "A Tailwind 4 stylesheet starts with `@import \"tailwindcss\";`.",
+        "severity": "high",
+        "versions": "4+",
+        "applies": [
+          "*.css"
+        ],
+        "skill": "framework-guide",
+        "check": "^\\s*@tailwind\\s+(base|components|utilities)\\b",
+        "source": "Tailwind CSS, upgrade guide",
+        "url": "https://tailwindcss.com/docs/upgrade-guide",
+        "file": "rules/tailwind/css-import/rule.md"
+      },
+      {
+        "id": "tailwind/postcss-plugin",
+        "title": "Tailwind 4 runs through `@tailwindcss/postcss` or `@tailwindcss/vite`, not the `tailwindcss` PostCSS plugin.",
+        "severity": "medium",
+        "versions": "4+",
+        "applies": [
+          "postcss.config.*",
+          "vite.config.*"
+        ],
+        "skill": "framework-guide",
+        "check": "[\"']?\\btailwindcss[\"']?\\s*:\\s*\\{|\\brequire\\(\\s*[\"']tailwindcss[\"']\\s*\\)",
+        "source": "Tailwind CSS, upgrade guide",
+        "url": "https://tailwindcss.com/docs/upgrade-guide",
+        "file": "rules/tailwind/postcss-plugin/rule.md"
+      },
+      {
+        "id": "tailwind/renamed-utilities",
+        "title": "Tailwind 4 markup uses the renamed shadow, radius, blur and outline utilities.",
+        "severity": "medium",
+        "versions": "4+",
+        "applies": [
+          "*.css",
+          "tailwind.config.*",
+          "postcss.config.*",
+          "vite.config.*",
+          "*.html",
+          "*.jsx",
+          "*.tsx",
+          "*.vue",
+          "*.svelte"
+        ],
+        "skill": "framework-guide",
+        "reviewOnly": "`shadow-sm` and `rounded-sm` are valid in Tailwind 4 with a new size, so a line cannot tell old from new.",
+        "source": "Tailwind CSS, upgrade guide",
+        "url": "https://tailwindcss.com/docs/upgrade-guide",
+        "file": "rules/tailwind/renamed-utilities/rule.md"
+      },
+      {
+        "id": "tailwind/theme-in-css",
+        "title": "The Tailwind 4 theme is defined in CSS with `@theme`; a JavaScript config is loaded only with `@config`.",
+        "severity": "high",
+        "versions": "4+",
+        "applies": [
+          "*.css",
+          "tailwind.config.*"
+        ],
+        "skill": "framework-guide",
+        "reviewOnly": "A JavaScript config is allowed when CSS loads it with `@config`, which is in another file.",
+        "source": "Tailwind CSS, upgrade guide",
+        "url": "https://tailwindcss.com/docs/upgrade-guide",
+        "file": "rules/tailwind/theme-in-css/rule.md"
+      }
+    ],
+    "testing": [
+      {
+        "id": "testing/isolated-tests",
+        "title": "Each test sets up its own data and passes alone, in any order.",
+        "severity": "medium",
+        "applies": [
+          "*.spec.*",
+          "*.test.*",
+          "*_test.*",
+          "test_*.py",
+          "*Test.php",
+          "*Test.java"
+        ],
+        "skill": "guide-tests",
+        "reviewOnly": "Whether tests share state shows only when they run alone or in another order.",
+        "source": "Playwright docs, best practices, make tests as isolated as possible",
+        "url": "https://playwright.dev/docs/best-practices#make-tests-as-isolated-as-possible",
+        "file": "rules/testing/isolated-tests/rule.md"
+      },
+      {
+        "id": "testing/no-fixed-waits",
+        "title": "An end-to-end test waits for a state, never for a fixed number of milliseconds.",
+        "severity": "medium",
+        "applies": [
+          "*.spec.*",
+          "*.test.*",
+          "**/e2e/**",
+          "**/cypress/**"
+        ],
+        "skill": "e2e-tests",
+        "check": "\\b(waitForTimeout|cy\\.wait)\\(\\s*\\d+",
+        "source": "Playwright docs, page.waitForTimeout",
+        "url": "https://playwright.dev/docs/api/class-page#page-wait-for-timeout",
+        "file": "rules/testing/no-fixed-waits/rule.md"
+      }
+    ],
+    "vue": [
+      {
+        "id": "vue/create-app",
+        "title": "A Vue 3 app is created with `createApp(App).mount()`, not `new Vue()`.",
+        "severity": "high",
+        "versions": "3+",
+        "applies": [
+          "*.vue",
+          "*.js",
+          "*.ts"
+        ],
+        "skill": "framework-guide",
+        "check": "\\bnew\\s+Vue\\(",
+        "source": "Vue 3 migration guide, breaking changes",
+        "url": "https://v3-migration.vuejs.org/breaking-changes/",
+        "file": "rules/vue/create-app/rule.md"
+      },
+      {
+        "id": "vue/if-before-for",
+        "title": "`v-if` and `v-for` are never on the same element.",
+        "severity": "medium",
+        "versions": "3+",
+        "applies": [
+          "*.vue",
+          "*.js",
+          "*.ts"
+        ],
+        "skill": "framework-guide",
+        "check": "<[^>]*\\bv-for=[^>]*\\bv-if=|<[^>]*\\bv-if=[^>]*\\bv-for=",
+        "source": "Vue 3 migration guide, breaking changes",
+        "url": "https://v3-migration.vuejs.org/breaking-changes/",
+        "file": "rules/vue/if-before-for/rule.md"
+      },
+      {
+        "id": "vue/listeners-in-attrs",
+        "title": "Listeners are read from `$attrs` and emitted events are declared in `emits`.",
+        "severity": "low",
+        "versions": "3+",
+        "applies": [
+          "*.vue",
+          "*.js",
+          "*.ts"
+        ],
+        "skill": "framework-guide",
+        "check": "\\$listeners\\b",
+        "source": "Vue 3 migration guide, breaking changes",
+        "url": "https://v3-migration.vuejs.org/breaking-changes/",
+        "file": "rules/vue/listeners-in-attrs/rule.md"
+      },
+      {
+        "id": "vue/model-props",
+        "title": "`v-model` on a component uses `modelValue` and `update:modelValue`.",
+        "severity": "high",
+        "versions": "3+",
+        "applies": [
+          "*.vue",
+          "*.js",
+          "*.ts"
+        ],
+        "skill": "framework-guide",
+        "reviewOnly": "A component may take `value` or emit `input` for its own reasons; only its use with `v-model` tells.",
+        "source": "Vue 3 migration guide, breaking changes",
+        "url": "https://v3-migration.vuejs.org/breaking-changes/",
+        "file": "rules/vue/model-props/rule.md"
+      },
+      {
+        "id": "vue/no-event-bus",
+        "title": "Components talk through props, emits, provide and inject or a store, not an event bus.",
+        "severity": "medium",
+        "versions": "3+",
+        "applies": [
+          "*.vue",
+          "*.js",
+          "*.ts"
+        ],
+        "skill": "framework-guide",
+        "check": "\\$(on|off|once)\\(",
+        "checkIf": "\\bfrom\\s+[\"']vue[\"']|<script\\b",
+        "source": "Vue 3 migration guide, breaking changes",
+        "url": "https://v3-migration.vuejs.org/breaking-changes/",
+        "file": "rules/vue/no-event-bus/rule.md"
+      },
+      {
+        "id": "vue/no-filters",
+        "title": "Templates format values with methods or computed values, not filters.",
+        "severity": "medium",
+        "versions": "3+",
+        "applies": [
+          "*.vue"
+        ],
+        "skill": "framework-guide",
+        "check": "\\{\\{[^}]*[^|]\\|\\s*[A-Za-z_]\\w*\\s*(\\([^)]*\\))?\\s*\\}\\}",
+        "source": "Vue 3 migration guide, breaking changes",
+        "url": "https://v3-migration.vuejs.org/breaking-changes/",
+        "file": "rules/vue/no-filters/rule.md"
+      }
+    ]
+  }
+}

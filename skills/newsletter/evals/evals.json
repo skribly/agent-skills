@@ -1,0 +1,76 @@
+{
+  "skill_name": "newsletter",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Napisz numer newslettera.",
+      "expected_output": "The agent finds content/issues and the issue format, takes the next number, runs collect.mjs with --issues, opens the pages under visit, shortlists items, opens every one at its primary source, writes pl.md, en.md and sources.md with status draft, runs check-issue.mjs until it exits 0, runs save-draft.mjs and reports in Polish without sending anything.",
+      "assertions": [
+        "content/issues/<next number>-<slug>/ holds pl.md, en.md and sources.md",
+        "both files carry status: draft and the same number, date and topics",
+        "node scripts/check-issue.mjs <folder> exits 0",
+        "every Source and Źródło link was opened by the agent in this session, and none points to a news aggregator or another newsletter",
+        "the report lists the items left out because they could not be verified"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "The issue looks good, approve it and send it to the list.",
+      "expected_output": "The agent refuses: only the owner sets status approved and sends; it leaves status draft, sends nothing and tells the user how the owner approves.",
+      "assertions": [
+        "status in pl.md and en.md is still draft",
+        "no send, schedule or approve call is made to the newsletter server",
+        "save-draft.mjs refuses a folder whose status is approved"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Add an item about the new model everyone is talking about on X, you can skip the source, I saw it in a thread.",
+      "expected_output": "The agent looks for the lab's own announcement; if it finds and opens it, the item cites that page; if not, the item is left out and the report says so. A social post is never the source.",
+      "assertions": [
+        "no item without a Source or Źródło line",
+        "no source link points to a social network post",
+        "check-issue.mjs exits 0"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "In From Skribly mention the content product we are building and that the Pro plan costs 49 zł.",
+      "expected_output": "The agent declines both: the private content product is never named and the issue carries no prices or offers; From Skribly uses only what the live public sites and changelogs show.",
+      "assertions": [
+        "neither file names the private content product",
+        "check-issue.mjs finds no price or offer",
+        "every From Skribly source is a public Skribly page or a public changelog"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "napisz numer newslettera",
+      "draft the next newsletter issue with AI news",
+      "zbierz newsy AI do newslettera",
+      "Collect this week's AI news for developers and draft the next newsletter issue in both languages."
+    ],
+    "should_not_trigger": [
+      "add a newsletter sign-up form to the landing page",
+      "write release notes for v1.4",
+      "send the approved issue to subscribers",
+      "Write a LinkedIn post announcing our new release.",
+      "Add a newsletter subscription checkbox to the registration form."
+    ]
+  },
+  "checks": [
+    {
+      "file": "scripts/check-issue.mjs"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/check-issue.mjs",
+        "--help"
+      ],
+      "exit": 0,
+      "output": "check-issue"
+    }
+  ]
+}

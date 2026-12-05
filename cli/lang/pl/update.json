@@ -1,0 +1,18 @@
+{
+  "update.channel": "--channel musi być {first} albo {second}",
+  "update.noTag": "W {url} nie ma jeszcze tagu wydania kanału {channel}; agent-skills {version} zostaje.",
+  "update.upToDate": "agent-skills {version} jest aktualne (najnowszy tag kanału {channel} w {url}: {tag}).",
+  "update.moving": "agent-skills {version} -> {tag} ({channel}, {url})",
+  "update.package": "Tę kopię rozpakował npx albo npm, więc nie zmienia się jej na miejscu. Uruchom:",
+  "update.notGit": "{repo} nie jest repozytorium git, więc nie zmienia się go na miejscu. Uruchom:",
+  "update.reapply": "To ponowi każdą zapisaną instalację z nowej wersji.",
+  "update.dirty": "Bez aktualizacji: {repo} ma lokalne zmiany (git status). Zatwierdź je albo odłóż (stash) i uruchom agent-skills update jeszcze raz.",
+  "update.howBranch": "przesunięcie {branch} do {tag} (fast-forward)",
+  "update.howDetached": "przełączenie na {tag} (bez gałęzi)",
+  "update.dry": "Próba: pobrałoby {tag}, {how}, a potem uruchomiło agent-skills sync. Nic nie zmieniono.",
+  "update.fetchFailed": "nie można pobrać {tag} z {url}: {error}",
+  "update.diverged": "Bez aktualizacji: {branch} ma commity, których nie ma w {tag}. Przełącz się na tag sam (git -C \"{repo}\" checkout {tag}) albo go scal.",
+  "update.mergeFailed": "nie można przesunąć do {tag}: {error}",
+  "update.checkoutFailed": "nie można przełączyć na {tag}: {error}",
+  "update.moved": "Przeniesiono {repo} na {tag} ({how})."
+}

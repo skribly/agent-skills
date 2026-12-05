@@ -1,0 +1,28 @@
+{
+  "skill_name": "record-docs",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "The payment retry feature works now. Document this feature: what it does, how it is built and its limits.",
+      "expected_output": "One short factual page in the documentation folder: what it does, modules, data and flow, decisions and reasons, how to run and test it, limits.",
+      "assertions": [
+        "The page names the modules it describes",
+        "The page has a limits section"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "The payment retry feature works now. Document this feature: what it does, how it is built and its limits.",
+      "write down how this works, the webhook signature check, so the next person does not have to read the code",
+      "Write the as-built documentation of the new search indexing after this merge.",
+      "We finished the multi-tenant export. Record the decisions and how to test it on one page."
+    ],
+    "should_not_trigger": [
+      "Generate a whole .docs folder for this repository.",
+      "Write the ADR for choosing Meilisearch before we build it.",
+      "Write the delivery report for the project manager.",
+      "Write the release notes for version 2.3."
+    ]
+  }
+}

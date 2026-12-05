@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Findings of one skill run",
+  "description": "Written by scripts/findings.mjs as .skribly/findings/<skill>.json; read by people, CI and Skribly Agent.",
+  "type": "object",
+  "required": ["version", "skill", "createdAt", "base", "verdict", "findings"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "const": 1 },
+    "skill": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "base": { "type": ["string", "null"], "description": "The git ref the diff was taken against, if any." },
+    "verdict": { "type": ["string", "null"] },
+    "findings": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "type": "object",
+        "required": ["severity", "file", "line", "message", "fix"],
+        "additionalProperties": false,
+        "properties": {
+          "severity": { "enum": ["critical", "high", "medium", "low", "info"] },
+          "file": { "type": "string", "description": "A path relative to the project, never absolute, never with .." },
+          "line": { "type": ["integer", "null"], "minimum": 1 },
+          "message": { "type": "string", "minLength": 1, "maxLength": 500 },
+          "fix": { "type": ["string", "null"], "maxLength": 500 }
+        }
+      }
+    }
+  }
+}

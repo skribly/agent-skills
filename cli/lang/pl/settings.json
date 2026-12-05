@@ -1,0 +1,19 @@
+{
+  "perm.noProfile": "brak .skribly/project.json: najpierw uruchom agent-skills project",
+  "perm.wouldAdd": "dodałoby {count}",
+  "perm.added": "dodano {count}",
+  "perm.upToDate": "aktualne",
+  "perm.skipped": "pominięto  {what}",
+  "perm.unknownAgents": "nie znam pliku listy dozwolonych poleceń dla: {list} (znane: {known})",
+  "status.own": "{file} ma już własną statusLine; zachowano (użyj --force, żeby ją zastąpić)",
+  "status.already": "{file}: statusLine już ustawiona",
+  "status.wouldSet": "ustawiłoby statusLine w {file}",
+  "status.set": "ustawiono statusLine w {file}",
+  "config.usage": "użycie: agent-skills config attribution off|on|status [--project <dir>]",
+  "config.statusOn": "{file}: przypisanie autorstwa włączone",
+  "config.statusOff": "{file}: przypisanie autorstwa wyłączone",
+  "config.wouldUpdate": "zaktualizowałoby {file}: przypisanie Claude Code w commitach/PR {value}",
+  "config.updated": "zaktualizowano {file}: przypisanie Claude Code w commitach/PR {value}",
+  "config.already": "{file} ma już przypisanie {value}",
+  "config.otherAgents": "Inni agenci: agent-skills hooks install usuwa stopki z każdego narzędzia przy commicie."
+}

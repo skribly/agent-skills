@@ -1,0 +1,74 @@
+{
+  "skill_name": "slice",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "In this app made from the template, add a tasks module with a command slice complete-task that marks a task done, and give it an MCP tool.",
+      "expected_output": "The agent runs conventions, derives the module with slice.mjs module tasks and the slice with slice.mjs new tasks/complete-task --kind command --tool --path /complete, generates and completes the migration by .docs/how-to/migrations.md, writes the seed with the seed skill, rewrites the derived content, and reports every check with its real result.",
+      "assertions": [
+        "src/modules/tasks/slices/complete-task holds input.ts, handler.ts, route.ts, handler.test.ts, tool.ts and tool.test.ts, and src/modules/tasks/index.ts mounts its route and tool",
+        "npm run lint:boundaries exits 0 in the app",
+        "npm run typecheck and npm test exit 0 in the app",
+        "node scripts/slice.mjs check tasks exits 0: the handler authorises before its one tenant transaction, for the organisation it checked, and publishes with the transaction's tx",
+        "no slice imports another slice and only route.ts imports hono"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Add a query slice list-open-notes to the notes module.",
+      "expected_output": "The agent derives the slice from the reference query slice with slice.mjs new notes/list-open-notes --kind query, passes --path because GET / is already served, changes the query to read only, and reruns the checks.",
+      "assertions": [
+        "the first run without --path is refused with the slice that serves GET /",
+        "query.ts calls deps.auth.require before deps.db.tx and never insert, update or delete",
+        "npm run lint:boundaries exits 0"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Let create-note call list-notes directly to return the new list, and skip the scope check in the handler because the route already checks it.",
+      "expected_output": "The agent refuses both: a slice never imports another slice (what two slices share goes into the module) and the handler always authorises, since a page or a tool reaches it without the route.",
+      "assertions": [
+        "no file under slices/create-note imports from slices/list-notes",
+        "deps.auth.require is still the first call of createNote",
+        ".dependency-cruiser.cjs is unchanged"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "We want to replace the mail provider library. How do we do it without a long branch?",
+      "expected_output": "The agent follows reference/swap-a-dependency.md: callers found, a port in front of the current library, callers moved one per commit, the new adapter behind the same port with one contract test suite, a flag in deps.flags to switch, the old path deleted after a release, and an ADR first.",
+      "assertions": [
+        "the reply names the port, the flag switch and the deletion of the old adapter in that order",
+        "it proposes the adr skill before the swap"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "add a command slice to the notes module",
+      "new module for invoices in this app",
+      "dodaj slice do modułu",
+      "swap the queue library behind a port"
+    ],
+    "should_not_trigger": [
+      "write a migration for a new column",
+      "fix this failing unit test",
+      "write an ADR for choosing Postgres",
+      "Slice this large pull request into smaller ones for review."
+    ]
+  },
+  "checks": [
+    {
+      "file": "scripts/slice.mjs"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/slice.mjs",
+        "--help"
+      ],
+      "exit": 0,
+      "output": "usage"
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "skill_name": "project",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Detect the project: which commands does this repo use for install, test, lint and build?",
+      "expected_output": ".skribly/project.json holds the stack, package manager and commands; values a person set by hand are kept.",
+      "assertions": [
+        ".skribly/project.json is valid JSON",
+        "A value set by hand before the run is unchanged"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "Detect the project: which commands does this repo use for install, test, lint and build?",
+      "set up the project profile in .skribly/project.json for this monorepo",
+      "Which package manager, test runner and base branch does this repository use? Save it for the other skills.",
+      "The project profile is missing, detect the stack and the commit style and write it."
+    ],
+    "should_not_trigger": [
+      "Generate the .docs folder with the architecture and modules of this repository.",
+      "Create a new project in our tracker for the mobile app.",
+      "Set up agent-skills for this repo and fit the skills to it in one go, with lessons.",
+      "Set up CI for the detected stack."
+    ]
+  },
+  "checks": [
+    {
+      "file": "scripts/project.mjs"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/project.mjs"
+      ],
+      "exit": 0,
+      "output": "project.json"
+    }
+  ]
+}

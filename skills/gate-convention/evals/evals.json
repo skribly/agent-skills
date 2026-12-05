@@ -1,0 +1,41 @@
+{
+  "skill_name": "gate-convention",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "does this follow AGENTS.md? list every rule it breaks with the source",
+      "expected_output": "A numbered checklist of rules from AGENTS.md, CLAUDE.md and the profile, then findings first, each with file line, the rule, its source and a fix.",
+      "assertions": [
+        "Each finding cites the rule's source file",
+        "No file changes"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "Check the conventions: does my diff follow the rules in AGENTS.md and the nested AGENTS.md in packages/api?",
+      "does this follow AGENTS.md? list every rule it breaks with the source",
+      "Run the convention gate on this phase of the spec before I commit.",
+      "We have house rules in CLAUDE.md and the project profile. Check my change against them, not for bugs."
+    ],
+    "should_not_trigger": [
+      "Review my changes for bugs and missed edge cases.",
+      "Write an AGENTS.md for this repository.",
+      "Check this repository against the Skribly standard.",
+      "Add a lint rule so agents stop importing the db module directly."
+    ]
+  },
+  "checks": [
+    {
+      "file": "scripts/rules.mjs"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/rules.mjs"
+      ],
+      "exit": 0,
+      "output": "no conventions found"
+    }
+  ]
+}

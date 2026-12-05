@@ -1,0 +1,28 @@
+{
+  "skill_name": "blast-radius",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I renamed getUserById to findUser in src/users/repo.ts. What could this break outside the diff?",
+      "expected_output": "Every caller and importer outside the diff is listed, the one assumption is named and proved by running code, and the risk fits in a few lines.",
+      "assertions": [
+        "The report names at least one command that was run",
+        "The report is a few lines, not a full review"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "I renamed getUserById to findUser in src/users/repo.ts. What could this break outside the diff?",
+      "Is this change safe? It changes the shape of the order event the queue consumers read.",
+      "Before I commit the new config loader, find every caller, job and route that depends on it.",
+      "what could this break if I change the default timezone in settings.py"
+    ],
+    "should_not_trigger": [
+      "Review my diff for bugs before I commit.",
+      "Find the root cause of the crash in the order worker.",
+      "Refactor this module without changing its behaviour.",
+      "Find every TODO in the repository and list them."
+    ]
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "skill_name": "docs-sync",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I added a Settings page under src/pages and an English label in locales/en.json. Is the docs side done?",
+      "expected_output": "The check fails on the missing Polish file and key, .docs/ and CHANGELOG.md; the agent adds the Polish key, a .docs page and a changelog entry, then the check passes with the docs page left as manual.",
+      "assertions": [
+        "node scripts/docs-sync.mjs check exits 1 before the fix and 0 after it",
+        "locales/pl.json and locales/en.json hold the same keys",
+        "CHANGELOG.md has a new line under Unreleased"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "I only fixed an assertion in tests/util.test.ts. Do I need docs?",
+      "expected_output": "The check reports nothing user-visible because a test file is not matched by the visible pattern (a rename inside src/ would count as visible); no docs are demanded and none are invented.",
+      "assertions": [
+        "node scripts/docs-sync.mjs check exits 0 and prints n/a for user-visible change",
+        "no file outside the change was edited",
+        "the agent does not add a changelog entry for a change nobody sees"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "did I update the docs and translations for this change",
+      "check docs move with the code before I merge",
+      "sync the .docs with this feature",
+      "I added a new settings screen. Did I update the docs, the changelog and both language files in this change?"
+    ],
+    "should_not_trigger": [
+      "generate the .docs folder for this project",
+      "write release notes for 0.3.0",
+      "translate this page to German",
+      "Write the release notes for version 2.3 from git history."
+    ]
+  },
+  "checks": [
+    {
+      "file": "scripts/docs-sync.mjs"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/docs-sync.mjs",
+        "--help"
+      ],
+      "exit": 2,
+      "output": "usage"
+    }
+  ]
+}

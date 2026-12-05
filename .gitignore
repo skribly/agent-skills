@@ -1,0 +1,18 @@
+node_modules/
+.DS_Store
+*.log
+.tasks/
+coverage/
+
+# agent-skills: copies installed by skribly/start for every coding agent (not part of this repository)
+/.agents/
+/.claude/skills/*
+/.gemini/commands/
+/.opencode/commands/
+/.kiro/
+/.trae/
+/.skribly/ecosystem.md
+/.skribly/project.detected.json
+/.skribly/project.json
+/skills-lock.json
+# end of agent-skills copies

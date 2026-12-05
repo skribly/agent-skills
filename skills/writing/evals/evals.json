@@ -1,0 +1,42 @@
+{
+  "skill_name": "writing",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Rewrite this plainly, it sounds like a robot wrote it: \"We are thrilled to leverage robust synergies.\"",
+      "expected_output": "A short plain rewrite with the concrete fact first and no filler or hype.",
+      "assertions": [
+        "The rewrite does not contain leverage, robust or synergy"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "Rewrite this plainly, it sounds like a robot wrote it: \"We are thrilled to leverage robust synergies.\"",
+      "make this sound human, it is the body of my PR description",
+      "Check the release announcement text for filler, hype and machine-sounding phrases.",
+      "Edit this tracker comment so it is short, concrete and in plain English."
+    ],
+    "should_not_trigger": [
+      "Translate the new UI strings into Polish in the locale files.",
+      "Write the release notes from git history.",
+      "Write a blog post about our new feature for SEO.",
+      "Fix the spelling of the variable names in this file."
+    ]
+  },
+  "checks": [
+    {
+      "file": "scripts/check.mjs"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/check.mjs",
+        "-"
+      ],
+      "input": "We leverage robust synergy.\n",
+      "exit": 1,
+      "output": "leverage"
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "skill_name": "release-notes",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Write the changelog for everything since v2.2.0, grouped into features, fixes and breaking changes.",
+      "expected_output": "Entries from git history since the tag, grouped, written for users, in the existing changelog style, with issue and PR references and no AI attribution.",
+      "assertions": [
+        "The entries reference issues or PRs",
+        "No AI attribution appears"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "Write the changelog for everything since v2.2.0, grouped into features, fixes and breaking changes.",
+      "release notes for v2.3, for users not developers",
+      "What changed since the last release? Draft it in the style of our CHANGELOG.md.",
+      "update CHANGELOG.md from the git history since the last tag"
+    ],
+    "should_not_trigger": [
+      "Is this ready to release? Run the release checklist.",
+      "Write the commit message for these changes.",
+      "Write a newsletter issue about what is new.",
+      "Did I add a CHANGELOG entry and update the docs in this change?"
+    ]
+  },
+  "checks": [
+    {
+      "file": "scripts/changes.mjs"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/changes.mjs"
+      ],
+      "exit": 2,
+      "output": "not a git repository"
+    }
+  ]
+}

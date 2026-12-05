@@ -1,0 +1,9 @@
+{
+  "startAt": 0,
+  "maxResults": 100,
+  "total": 2,
+  "comments": [
+    { "id": "5001", "author": { "displayName": "Ola Kowalska" }, "created": "2026-10-06T08:00:00.000+0000", "body": "Reproduced on _Safari_ only." },
+    { "id": "5002", "author": { "displayName": "Jan Zieliński" }, "created": "2026-10-07T09:00:00.000+0000", "body": "" }
+  ]
+}

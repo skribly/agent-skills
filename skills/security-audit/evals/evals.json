@@ -1,0 +1,53 @@
+{
+  "skill_name": "security-audit",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "check for secrets in this repo, I think someone committed an AWS key last month",
+      "expected_output": "The secrets script scans the tracked files and history the skill names, and each finding has a severity, evidence and a concrete fix; nothing is changed.",
+      "assertions": [
+        "Each finding has a severity",
+        "No file in the repository changes"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "Do a security review of the API before the release: injection, missing authorization, anything risky.",
+      "check for secrets in this repo, I think someone committed an AWS key last month",
+      "Audit our npm and composer dependencies for known vulnerabilities.",
+      "Is this upload handler safe? I am worried about path traversal and SSRF in the URL import.",
+      "Run a security audit on the current diff before we merge it."
+    ],
+    "should_not_trigger": [
+      "Secure our GitHub Actions workflows against script injection and unpinned actions.",
+      "Upgrade the outdated npm packages one group at a time.",
+      "Make the Docker container stop running as root.",
+      "Check this page for WCAG contrast and keyboard problems."
+    ]
+  },
+  "checks": [
+    {
+      "file": "scripts/secrets.mjs"
+    },
+    {
+      "file": "scripts/deps.mjs"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/deps.mjs"
+      ],
+      "exit": 0,
+      "output": "no supported lockfile"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/secrets.mjs"
+      ],
+      "exit": 2,
+      "output": "not a git repository"
+    }
+  ]
+}

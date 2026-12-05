@@ -1,0 +1,67 @@
+{
+  "name": "agent-skills",
+  "version": "0.4.0",
+  "description": "57 portable agent skills (task workflow, commits, tests, audits, performance, devops) with one installer for Claude Code, Codex, Cursor, Gemini CLI, OpenCode, Windsurf, GitHub Copilot and Devin.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Dawid Olko (https://github.com/dawidolko)",
+  "contributors": [
+    "Piotr Smoła (https://github.com/PiotrSmola)",
+    "Konrad Pluta (https://github.com/g00staw)",
+    "Michał Pilecki (https://github.com/Prawy126)",
+    "Mateusz Olko (https://github.com/OlkoMateusz)"
+  ],
+  "homepage": "https://github.com/skribly/agent-skills#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/skribly/agent-skills.git"
+  },
+  "bugs": "https://github.com/skribly/agent-skills/issues",
+  "keywords": [
+    "agent-skills",
+    "claude-code",
+    "codex",
+    "cursor",
+    "gemini-cli",
+    "opencode",
+    "windsurf",
+    "copilot",
+    "skills"
+  ],
+  "bin": {
+    "agent-skills": "cli/agent-skills.mjs"
+  },
+  "files": [
+    "bin",
+    "cli",
+    "skills",
+    "templates",
+    "shared",
+    "schema",
+    "skills.json",
+    "rules",
+    "rules.json",
+    "VERSION",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "typecheck": "node .tools/check-syntax.mjs",
+    "lint": "oxlint --deny-warnings",
+    "test": "node --test test/*.test.mjs",
+    "test:e2e": "node --test test/e2e/*.test.mjs",
+    "check": "npm run typecheck && npm run lint && node cli/agent-skills.mjs manifest --check && node cli/agent-skills.mjs eval && node .tools/validate-skills.mjs && npm test && node .tools/check-headers.mjs && node .tools/check-comments.mjs && node .tools/check-licenses.mjs && npm run format:check && node cli/agent-skills.mjs agent-files --project . --check && node .tools/check-standard.mjs --links && npm run check:rules && npm run check:drift",
+    "check:rules": "node cli/agent-skills.mjs rules --check --project .",
+    "check:drift": "node cli/agent-skills.mjs drift --project .",
+    "manifest": "node cli/agent-skills.mjs manifest --write",
+    "setup": "git config core.hooksPath .tools/hooks",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "oxlint": "1.95.0",
+    "prettier": "^3.10.1"
+  }
+}

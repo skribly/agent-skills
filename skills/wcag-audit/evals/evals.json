@@ -1,0 +1,42 @@
+{
+  "skill_name": "wcag-audit",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Accessibility check of the new signup form: contrast, keyboard and screen reader support.",
+      "expected_output": "axe-core results through Playwright, or the manual checklist, with a concrete code fix per issue naming the element and the success criterion.",
+      "assertions": [
+        "Every issue names a WCAG success criterion",
+        "Every issue has a code fix"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "Accessibility check of the new signup form: contrast, keyboard and screen reader support.",
+      "is this WCAG compliant? the modal in components/Dialog.vue",
+      "a11y review of the changed checkout templates, level AA",
+      "Run axe on the settings page and give me code fixes per issue with the success criterion."
+    ],
+    "should_not_trigger": [
+      "Review the design of this page against the fails-review list.",
+      "Audit the meta tags, headings and sitemap for SEO.",
+      "Screenshot the signup form at mobile width.",
+      "Add a dark mode toggle to the settings page."
+    ]
+  },
+  "checks": [
+    {
+      "file": "scripts/axe.mjs"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/axe.mjs",
+        "--help"
+      ],
+      "exit": 2,
+      "output": "usage"
+    }
+  ]
+}

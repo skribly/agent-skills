@@ -1,0 +1,28 @@
+{
+  "skill_name": "improve",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "small fixes on the settings page: the label is wrong, the spacing under the header is off",
+      "expected_output": "One item at a time with the smallest change, shown and checked before the next; nothing outside the named items changes.",
+      "assertions": [
+        "Each item is one small change",
+        "No file outside the named items changes"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "The feature works. Let us polish this: I will name small things one by one and you fix each.",
+      "small fixes on the settings page: the label is wrong, the spacing under the header is off",
+      "tweak it live with me, one change at a time, and wait for my next note",
+      "Now that the export works, a quick round of small improvements: the button text and a slow step."
+    ],
+    "should_not_trigger": [
+      "Refactor the export module into smaller files.",
+      "Improve the LCP of the home page.",
+      "Clean up the AI leftovers in my diff.",
+      "Review the whole branch before the pull request."
+    ]
+  }
+}

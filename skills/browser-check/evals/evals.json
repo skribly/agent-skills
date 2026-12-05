@@ -1,0 +1,42 @@
+{
+  "skill_name": "browser-check",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I changed the header nav, check it in the browser and screenshot it at desktop and mobile widths.",
+      "expected_output": "The agent asks before taking images, then screenshots only the changed element at both widths and reports console errors and failed requests.",
+      "assertions": [
+        "The user is asked before any screenshot",
+        "Two screenshots exist, desktop and mobile"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "I changed the header nav, check it in the browser and screenshot it at desktop and mobile widths.",
+      "does the new pricing card look right on mobile? take a screenshot of just that element",
+      "Load localhost:5173/settings in a headless browser and tell me about console errors and failed requests.",
+      "screenshot the modal after my CSS change"
+    ],
+    "should_not_trigger": [
+      "Write a Playwright end-to-end test for the login flow.",
+      "Run Lighthouse and improve the LCP of the home page.",
+      "Walk the finished signup feature through every acceptance criterion in the browser.",
+      "Check the page for WCAG 2.2 AA problems."
+    ]
+  },
+  "checks": [
+    {
+      "file": "scripts/shot.mjs"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/shot.mjs",
+        "--help"
+      ],
+      "exit": 2,
+      "output": "usage"
+    }
+  ]
+}

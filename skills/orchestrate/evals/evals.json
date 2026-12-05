@@ -1,0 +1,33 @@
+{
+  "skill_name": "orchestrate",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Migrate all 12 modules from the old logger to the new one. Parallelize this with subagents.",
+      "expected_output": "Self-contained briefs with explicit file ownership, parallel subagents that never edit the same files, then a merge and a verification of the whole.",
+      "assertions": [
+        "No two briefs own the same file",
+        "The merged result passes the project's checks"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "Migrate all 12 modules from the old logger to the new one. Parallelize this with subagents.",
+      "split it into subtasks and use subagents, each one owns its own folder",
+      "Audit all 40 pages of the site for SEO and accessibility in parallel and merge the results.",
+      "This bulk refactor touches many independent packages, run the parts in parallel and verify the result."
+    ],
+    "should_not_trigger": [
+      "Break the epic into an ordered plan of small tasks for later.",
+      "Run the next task of work package F5.",
+      "Refactor this one function without changing behaviour.",
+      "Run the tests in parallel to make CI faster."
+    ]
+  },
+  "checks": [
+    {
+      "file": "reference/brief.md"
+    }
+  ]
+}

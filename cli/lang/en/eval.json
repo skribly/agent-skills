@@ -1,0 +1,15 @@
+{
+  "eval.statusOk": "ok  ",
+  "eval.statusFail": "FAIL",
+  "eval.row": "{status} {name} prompts {passed}/{prompts}, checks {checks}/{total}{skipped}",
+  "eval.rowSkipped": ", {count} skipped",
+  "eval.mustTrigger": "must trigger",
+  "eval.mustNotTrigger": "must not trigger",
+  "eval.routed": "routed to {top} ({score}), {name} {own}",
+  "eval.noRoute": "no route",
+  "eval.pass": "pass",
+  "eval.fail": "fail",
+  "eval.skip": "skip",
+  "eval.summary": "static eval: {skills} skills, {failed} failing; prompts {passed}/{prompts}, checks {checks}/{total}{skipped}",
+  "eval.summarySkipped": ", {count} skipped (outside this repository; --allow-checks runs them)"
+}

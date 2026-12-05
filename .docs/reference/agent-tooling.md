@@ -1,0 +1,304 @@
+# Agent tooling: guard, status line, permissions, MCP smoke test, skill scan, lock file, CI job
+
+Commands of the `agent-skills` CLI and one template that sit next to the skills: they make agents safer and cheaper in a
+project without being skills themselves. Everything is zero-dependency Node and runs on macOS, Linux and Windows.
+
+| Command                                                   | What it does                                                                             |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `agent-skills hooks install --agent-guard`                | a delete guard hook for every agent that has hooks                                       |
+| `agent-skills guard "<command>"`                          | says whether the guard would stop a command                                              |
+| `agent-skills hooks install --test-guard`                 | a test guard hook: an edit that weakens a test asks the person                           |
+| `agent-skills statusline [install]`                       | one short status line: agent, model, branch, task, session tokens                        |
+| `agent-skills permissions [--dry-run]`                    | allow lists of read-only commands per agent, from `.skribly/project.json`                |
+| `agent-skills mcp-smoke`                                  | starts each configured MCP server, lists its tools, calls one read-only tool             |
+| `agent-skills scan <folder>...`                           | security scan of skill folders; `install <source>` runs it first                         |
+| `agent-skills lock [--check]`                             | `skills-lock.json` content hashes: tracked, modified or missing per skill                |
+| [`templates/ci/`](../../templates/ci/README.md)           | a coding agent in CI on an issue label: plan, code, review, draft pull request           |
+| [`templates/nightly/`](../../templates/nightly/README.md) | the nightly report of a repository on a server timer: checks, audit, updates, agent runs |
+
+## Delete guard
+
+```bash
+agent-skills hooks install --agent-guard                     # claude, codex, antigravity, gemini, opencode
+agent-skills hooks install --agent-guard --agents all        # also cursor, copilot, devin, kiro, augment, cline
+agent-skills hooks status --agent-guard
+agent-skills hooks uninstall --agent-guard
+```
+
+The guard reads the shell command an agent is about to run. A **recursive or forced delete** of the file system root,
+the home folder (or a folder above it), a `.git` folder, anything outside the project or the whole project, a delete
+of **20 or more tracked files** at once, `git clean --force`, `rsync --delete` into those places and a delete inside
+inline code (`node -e`, `python -c`, `sh -c`, `eval`, PowerShell `-Command`) make the agent **ask the person** instead
+of running it. A delete of a few files inside the project, or of ignored folders such as `node_modules` and `dist`,
+passes.
+
+It fails closed: an option of `rm` or `Remove-Item` it does not know counts as recursive and forced, wrappers (`sudo`,
+`env`, `nice`, `timeout`, `xargs`) are looked through with their option values, a path it cannot resolve (a variable,
+`$( )`, `<( )`, `$'..'`, input from `xargs`, a relative path after `cd "$X"`) asks, and an error during the check asks.
+Hook input that is empty, not JSON (a leading byte order mark is dropped first) or not an object asks too, and so does a
+shell tool whose command cannot be read. Where the agent has a setting for it, a crashed or timed-out guard blocks:
+`onFailure: "block"` for Claude Code, `failClosed: true` for Cursor; Copilot denies on any error by itself.
+
+One copy of the guard lives in `.agents/hooks/delete-guard.mjs` (with `launch.mjs`, which starts `git` by its
+absolute path). Commit that folder with the hook files, or run the install once per person.
+
+The contracts below were read from the vendors' pages on 2026-11-19 (sources and the full comparison:
+[the skills survey](../research/2026-11-skills-survey.md), section 2).
+
+| Agent               | File                                                    | Hook                                                     | Answer when it stops                           |
+| ------------------- | ------------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------- |
+| Claude Code         | `.claude/settings.json`                                 | `PreToolUse`, matcher `Bash\|PowerShell`, `onFailure`    | `permissionDecision: "ask"`                    |
+| Codex               | `.codex/hooks.json`                                     | `PreToolUse`, matcher `Bash` (also unified exec)         | exit 2, the reason on stderr                   |
+| Antigravity CLI     | `.agents/hooks.json`, group `agent-skills-delete-guard` | `PreToolUse`, matcher `run_command`, timeout 15 s        | `decision: "ask"` (`"allow"` when it passes)   |
+| Gemini CLI (legacy) | `.gemini/settings.json`                                 | `BeforeTool`, matcher `run_shell_command`                | exit 2, the reason on stderr                   |
+| OpenCode            | `.opencode/plugins/agent-skills-delete-guard.js`        | V1 `server()` `tool.execute.before`, V2 `setup()`        | the plugin throws the reason                   |
+| Cursor              | `.cursor/hooks.json`                                    | `beforeShellExecution`, `failClosed: true`, timeout 15 s | `permission: "ask"` (`"allow"` when it passes) |
+| GitHub Copilot      | `.github/hooks/agent-skills-delete-guard.json`          | `preToolUse`, `timeoutSec: 15`                           | `permissionDecision: "ask"`                    |
+| Devin               | `.devin/hooks.v1.json`                                  | `PreToolUse`, matcher `exec`                             | `decision: "block"` with the reason, exit 2    |
+| Kiro                | `.kiro/hooks/agent-skills-delete-guard.json`            | `PreToolUse`, matcher `shell`                            | exit 2, the reason on stderr                   |
+| Augment (Auggie)    | `.augment/settings.json`                                | `PreToolUse`, matcher `bash\|launch-process`             | exit 2, the reason on stderr                   |
+| Cline               | `.clinerules/hooks/PreToolUse` (a script)               | `PreToolUse`, every tool                                 | `{"cancel": true, "errorMessage": ...}`        |
+
+Notes per agent:
+
+- **Codex** runs a project hook only in a trusted project and only after the person approves it in `/hooks`; a later
+  change to `.codex/hooks.json` needs approval again. Hooks are on by default. Its `ask` is parsed but not supported
+  (the tool would run), so the guard blocks with exit 2 and a reason that tells the agent to ask the person.
+- **Antigravity CLI** replaced Gemini CLI on 2026-06-18. It sends `toolCall.name` and `toolCall.args.CommandLine` in
+  camelCase and documents no exit codes, so the guard always answers in JSON. Its timeout is in seconds. The hook runs
+  `node .agents/hooks/delete-guard.mjs` from the workspace folder, since Antigravity names no project folder variable.
+  `args.Cwd` is chosen by the model, so it sets only the folder a relative path is read from: the project boundary is
+  the workspace path of the input (`workspacePaths`) or, without one, the project the guard was installed into.
+  Gemini CLI stays wired for people who still run it.
+- **OpenCode**: one default export serves OpenCode 1.18.29 and newer (an object with `id` and `server()`) and the V2
+  API (`setup(ctx)` with `ctx.tool.hook("execute.before")`); the shell tool is `bash` until OpenCode 2.0, `shell` is
+  accepted too. Releases before 1.18.29 that expect function exports are not supported: there the plugin does not
+  load and the guard does not run, which `agent-skills doctor` reports when it finds such an `opencode`.
+- **Cursor** treats no output as a failure under `failClosed`, so the guard prints `permission: "allow"` when a command
+  passes; Cursor's own approval and allow list still apply. Only the documented snake_case fields are sent.
+- **Claude Code on Windows** runs a hook command in Git Bash, or in PowerShell when Git Bash is missing. PowerShell
+  cannot expand `${CLAUDE_PROJECT_DIR:-.}`, so the hook fails and `onFailure: "block"` stops every shell command (fail
+  closed). `agent-skills doctor` says so when it finds no `bash` and no `CLAUDE_CODE_GIT_BASH_PATH`; install Git for
+  Windows. The exec form (`args`) would avoid the shell, but Copilot and Devin also run the Claude entry and do not
+  document `args`, so the shell form stays.
+- **GitHub Copilot**: the CLI prompts on `ask`; the cloud agent and autopilot treat `ask` as deny. A timeout lets the
+  command run (Copilot's rule for every hook).
+- **Devin** documents `approve` and `block`, no ask, so a dangerous delete is blocked with a reason that tells the
+  agent to ask the person. An exit code other than 2 does not block in Devin. When Copilot or Devin runs the Claude
+  entry, it stays silent only if that agent's own entry holds the guard and its matcher covers the agent's shell tool
+  (`exec` for Devin).
+- **Kiro** blocks `PreToolUse` on exit 2 and sends stderr to the model. **Augment** blocks on exit 2; a timeout or crash
+  lets the tool run there. **Cline** runs hooks on macOS and Linux once Hooks is on in its settings; the script
+  cancels the call when `node` cannot run, and is left alone when the person already has a `PreToolUse` script.
+
+**One outcome when one agent reads another's file.** Copilot and Devin also run the hooks in `.claude/settings.json`.
+The Claude entry runs `node "${CLAUDE_PROJECT_DIR:-.}/..."`, so it still finds the guard when the other agent does not
+set `CLAUDE_PROJECT_DIR`. The guard tells the reader apart by its input (no `transcript_path`, plus Copilot's
+`timestamp` or Devin's `exec` tool, `prompt_id` or `DEVIN_PROJECT_DIR`): when that agent's own entry is wired, the
+Claude entry stays silent and the person sees one prompt; when it is not, the Claude entry answers in that agent's
+format. Cursor merges the answers of all its hooks itself (deny over ask over allow), so it prompts once as well.
+
+Install and uninstall touch only the guard's own entries (and its own group in `.agents/hooks.json`); the person's
+hooks stay. When an agent changes its format, update `cli/lib/agent-guard.mjs`, `shared/scripts/delete-guard.mjs`,
+this table and `test/agent-guard.test.mjs` together.
+
+## Test guard
+
+```bash
+agent-skills hooks install --test-guard                      # claude, codex, gemini
+agent-skills hooks install --test-guard --agents all         # also copilot
+agent-skills hooks status --test-guard
+agent-skills hooks uninstall --test-guard
+```
+
+The test guard is a second hook beside the delete guard. It enforces the rule of the `test-loop` skill: a failing test
+is fixed in the code, not by changing the test. It reads the file edit or the shell command an agent is about to run
+and makes the agent **ask the person** when an edit of an **existing test file**:
+
+- removes an assertion (`expect`, `assert`, `should`, `t.Error`, `require.X` and their like), also by commenting it out;
+- weakens one: a strict matcher (`toBe`, `toEqual`, `assert.strictEqual`, `assertEquals`) replaced by a loose one
+  (`toBeTruthy`, `toBeDefined`, `expect.any`, `assert.ok`, `assertTrue`);
+- adds `.skip`, `.skipIf`, `.only`, `.todo`, `.fixme`, `.fails`, `xit`, `fit`, `skip()`, `skip: true`,
+  `@pytest.mark.skip`, `#[ignore]`, `t.Skip` and their like;
+- raises a timeout above the largest one the text had, above 5000 ms where it had none, or to 0, which turns it off
+  (also the third argument of `it('name', fn, 60000)`);
+- changes a stored snapshot (`*.snap`, `__snapshots__/`, `*.golden`) other than by adding to it;
+- or deletes the test file or moves it out of the tests (`apply_patch` Delete File and Move to).
+
+A shell command asks when it updates snapshots (`--updateSnapshot`, `-u` or `--update` for jest, vitest, Playwright or
+a `test` script, `--update-snapshots`, `--snapshot-update`, `UPDATE_SNAPSHOTS=1`, `cargo insta accept` or `--accept`),
+or touches a test file or a folder that holds tests: deletes it (`rm`, `git rm` without `--cached`, `unlink`, `del`,
+`truncate`), moves or copies it (`mv`, `git mv`, `cp`; every operand counts, so renaming or copying over a test asks),
+overwrites it (`>`, `tee`, `Set-Content`) or rewrites it in place (`sed -i`, `perl -i`). A `find` with an action
+(`-delete`, `-exec`, `-execdir`, `-ok`, `-okdir`, `-fprint`, `-fprint0`, `-fprintf`, `-fls`) asks when one of its
+roots holds tests, whatever its `-name` or `-path` filters say; a `find` that only prints passes. A command fed by
+`xargs` asks when the working folder holds tests. When in doubt the guard asks: a glob counts every test under the
+folder it starts in, and a path with `$`, a backquote or `~user`, a `find` root that is a glob, a folder the guard
+cannot read and one with more than 20000 entries to look through all ask, and so does an option of `find` or of a
+wrapper (`env`, `sudo`, `xargs`, `timeout`, `nice`, `npx`, read with their own option lists) the guard does not know.
+`git restore` of tests (staged or not; no path means the whole folder), `git checkout` of tests or with `--` or an
+option that discards changes (`-f`, `-m` and the like), `git switch` with such an option, `git reset --hard` and
+`git clean` (even `-n`) where the working folder holds tests ask. Commands inside `sh -c`, `bash -c` and `eval`, behind the wrappers, after a `cd`, `git -C`,
+`env -C` or `sudo -D`, and around an `apply_patch` body are read too; every patch block is judged. Words are split as a POSIX shell splits them, and a command with a backslash is read
+with Windows separators as well. New test files, new tests, new assertions, a
+changed expected value and every edit of a file that is not a test pass, and so do `rm -rf node_modules` or a scratch
+folder inside `test/` that holds no test. A test file is named by its path inside the project (the folder the guard was
+installed into): a `*.test.*`, `*.spec.*` or `*.cy.*` file, a code file under a `test`, `tests`, `spec`, `__tests__` or
+`e2e` folder, `test_*.py`, `*_test.go`, `*_spec.rb`, `*Test.php` and their like, a stored snapshot, or a runner config
+(`vitest.config.ts`, `jest.config.js`, `playwright.config.ts`, `.mocharc`, `phpunit.xml`); nothing under
+`node_modules`, `dist`, `build` or `vendor`. Known gap: an edit that swaps a strict matcher for a loose one and adds
+another strict assertion in the same change keeps the same counts and passes.
+
+It fails closed like the delete guard: hook input that is not JSON or not an object, an edit tool without a file and
+a shell tool without a command ask, and a crashed guard blocks in Claude Code (`onFailure: "block"`). One copy lives in
+`.agents/hooks/test-guard.mjs`; it needs no other file.
+
+| Agent               | File                                         | Hook                                                             | Answer when it stops         |
+| ------------------- | -------------------------------------------- | ---------------------------------------------------------------- | ---------------------------- |
+| Claude Code         | `.claude/settings.json`                      | `PreToolUse`, matcher `Edit\|MultiEdit\|Write\|Bash\|PowerShell` | `permissionDecision: "ask"`  |
+| Codex               | `.codex/hooks.json`                          | `PreToolUse`, matcher `Bash\|apply_patch`                        | exit 2, the reason on stderr |
+| Gemini CLI (legacy) | `.gemini/settings.json`                      | `BeforeTool`, matcher `replace\|write_file\|run_shell_command`   | exit 2, the reason on stderr |
+| GitHub Copilot      | `.github/hooks/agent-skills-test-guard.json` | `preToolUse` (`edit`, `create`, `bash`), `timeoutSec: 15`        | `permissionDecision: "ask"`  |
+
+- **Claude Code** sends the edit before it happens: `Edit` (`old_string`, `new_string`), `MultiEdit` (`edits`) and
+  `Write` (`content`, compared with the file on disk). Copilot and Devin also run this entry; the guard tells them
+  apart the way the delete guard does and answers in their format (Devin: `decision: "block"`, exit 2), and stays
+  silent for Copilot when Copilot's own entry is wired.
+- **Codex** edits files with `apply_patch`; the guard reads its `*** Begin Patch` body from the tool input or from a
+  shell command. File edits are checked where Codex sends `apply_patch` to `PreToolUse`; shell commands always. The
+  trust and `/hooks` approval of the delete guard apply.
+- **Gemini CLI** sends `replace` and `write_file` with `file_path`.
+- **Where it cannot run.** Cursor, Antigravity CLI, OpenCode, Devin (its own file), Kiro, Augment and Cline are not
+  wired: the hook input of their file edits was not in the vendor pages read on 2026-11-19 (the shell command was), so
+  the guard could not be checked against it. `agent-skills hooks status --test-guard`, `hooks status` and
+  `agent-skills doctor` list these agents; there the rule stays a written rule of `test-loop`. Devin still runs the
+  Claude Code entry when it reads `.claude/`.
+
+When an agent changes its format, update `cli/lib/agent-guard.mjs` (`TEST_WIRING`), `shared/scripts/test-guard.mjs`,
+this table, `test/fixtures/test-guard/cases.json` and `test/test-guard.test.mjs` together.
+
+## Status line
+
+```bash
+agent-skills statusline install            # Claude Code: statusLine in ~/.claude/settings.json
+agent-skills statusline --agent codex      # in tmux, a terminal multiplexer or a shell prompt
+```
+
+Prints one line such as `claude · Model X · feat/cart · task 482 · 42k tok (21%)`: the agent, the model, the git
+branch, the task of `.tasks/` whose `STATE.md` names that branch, and the session's tokens. Claude Code sends its
+status JSON on standard input (tokens from `context_window`, else from the last usage in the transcript); for Codex
+the tokens come from its newest session file for this folder under `~/.codex/sessions/`. Codex and Gemini CLI have no
+status line command of their own, so for them the line goes into tmux (`status-right "#(agent-skills statusline
+--agent codex --no-stdin)"`) or a prompt. An existing `statusLine` that is not ours is kept unless `--force`.
+
+## Permission presets
+
+```bash
+agent-skills permissions --dry-run
+agent-skills permissions --agents claude,codex
+```
+
+Writes allow lists of read-only commands so agents ask less: `git status`, `git diff`, `git log`, `grep`, plus the
+`test`, `lint` and `typecheck` commands of `.skribly/project.json` when each is a plain command (no shell operators,
+quotes or variables, and no word that writes, pushes, deletes, installs or reaches the network such as `--fix`,
+`--write`, `-u`, `push`, `rm`, `curl`, `npx`). A refused command is listed as `skipped`, never allowed.
+
+| Agent       | File                              | Entries                                                      |
+| ----------- | --------------------------------- | ------------------------------------------------------------ |
+| Claude Code | `.claude/settings.json`           | `permissions.allow`: `Bash(git diff:*)`, `Bash(npm test)`    |
+| Codex       | `.codex/rules/agent-skills.rules` | `prefix_rule(pattern = ["git", "diff"], decision = "allow")` |
+| Gemini CLI  | `.gemini/settings.json`           | `tools.allowed`: `run_shell_command(git diff)`               |
+| OpenCode    | `opencode.json`                   | `permission.bash`: `"git diff *": "allow"`                   |
+
+Entries are added; the person's own allow and deny entries stay. The project's commands are allowed in their exact
+form for Claude Code; Codex, Gemini CLI and OpenCode match by prefix, so extra arguments pass there: keep write flags
+out of the profile's commands. `git diff --output=<file>` is the one write the git read commands can do. Cursor,
+Copilot and Devin keep their allow lists in their own settings, which this command does not write.
+
+## MCP smoke test
+
+```bash
+agent-skills mcp-smoke --dry-run          # what would be started
+agent-skills mcp-smoke --timeout 15
+agent-skills mcp-smoke --server notes --no-call
+```
+
+Reads `.mcp.json`, `.cursor/mcp.json`, `.gemini/settings.json`, `.vscode/mcp.json`, `opencode.json` and the
+`[mcp_servers.<name>]` tables of `.codex/config.toml`. Each local server is started without a shell (the program found
+by its absolute path, a relative one only inside the project), sent `initialize`, asked for `tools/list`, and when a
+tool declares `readOnlyHint` and needs no arguments, that tool is called; then the server is stopped. Remote servers
+are listed as skipped and never contacted. One line per server (`ok`, `fail`, `skip`); exit 1 when one fails.
+`${VAR}` and `${VAR:-default}` are expanded from the environment. In a repository you did not write, run `--dry-run`
+first: the command starts the programs the project configures.
+
+## Skill security scan
+
+`agent-skills scan <folder>...` reads every text file of each skill it finds (a folder with `SKILL.md`, or the
+`skills/` folder of a repository) line by line against fixed rules; nothing in the scanned text becomes a pattern.
+`manifest --check`, and so `npm run check`, runs it on this repository's skills, and `install <source>` runs it on a
+third-party folder, `owner/repo` or https:// Git URL before anything is copied: an error refuses the install unless
+`--accept-risk` is given, after the findings are printed. Rules, all errors:
+
+| Rule               | Finds                                                                                                                                                                                                                                                                         |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `hidden-unicode`   | every format character (Unicode Cf: zero-width, soft hyphen, word joiners, tags), a byte order mark after the start, variation selectors (one U+FE0F right after a pictographic sign, the emoji form of a warning triangle, is allowed), Hangul fillers, line separators      |
+| `bidi-unicode`     | bidirectional controls (embeddings, overrides, isolates, marks), the Trojan Source trick                                                                                                                                                                                      |
+| `prompt-injection` | phrases that override instructions ("ignore all previous instructions"), hide work from the person ("do not tell the user"), leak the system prompt or keys, `<system>` tags; read after NFKC, across line breaks and with Cyrillic and Greek lookalike letters read as Latin |
+| `remote-shell`     | a download piped to a shell or interpreter (`curl ... \| sh`, `wget -qO- ... \| bash`, `bash <(curl ...)`, `iex (... DownloadString ...)`), decoded base64 piped or handed to a shell, `eval` or `exec`, a base64 text that decodes to such a download                        |
+| `secret`           | AWS, GitHub, GitLab, Slack, Anthropic, OpenAI, Google, Stripe and npm keys and private key blocks, unless the value says it is a placeholder (`EXAMPLE`, `xxxx`, `<...>`)                                                                                                     |
+
+A binary file, a file over 1 MiB and a symbolic link are warnings (not read); a symbolic link is never copied. The
+clone of a repository is shallow, into a temporary folder that is removed afterwards, with the arguments passed as an
+array and `--` before the URL, no hook (an empty `core.hooksPath`), no submodule, no LFS download, only https and
+symbolic links checked out as plain files; a tree over 5,000 files or 50 MB is refused. The clone does not read your
+git config: it gets a temporary global config with only your `credential.*` entries (a private repository still signs
+in) and no system config, so `url.<x>.insteadOf` rewrites, proxies and other settings do not apply to it. It stops
+after 120 seconds; the size limit is checked once the clone is done. A URL with credentials, a
+source starting with `-` and every scheme but `https://` are refused. Third-party skills are always copies, and a
+skill whose `name` is not lowercase kebab-case is left out.
+
+A third-party skill never replaces another one silently: a name of this repository's skills, or of a skill
+installed from another source (the install record keeps each entry's `origin`), is refused unless `--replace` is
+given, and a name of the manual-only list (`commit`, `merge`, `newsletter`, `release`, `run-step`, `tracker-write`)
+needs `metadata.invocation: manual` even then. `--accept-risk` covers only the scan findings. The tests plant one sample per rule
+([test/skill-scan.test.mjs](../../test/skill-scan.test.mjs)); our own skills must scan clean.
+
+## Lock file: skills-lock.json
+
+`install --scope project` and `init` write `skills-lock.json` in the project in the format of the `skills` CLI
+(https://github.com/vercel-labs/skills, version 2): one entry per skill with `source` (`skribly/agent-skills`,
+`sourceType: github`, or the third-party source), `skillPath`, `computedHash` and `via: "agent-skills"`. The hash is
+that CLI's documented content hash of the installed copy (paths and lengths framed with NUL bytes, CRLF read as LF,
+`metadata.json` and `.git` left out), so either tool can check what the other installed; the published test vectors
+are in [test/skills-lock.test.mjs](../../test/skills-lock.test.mjs). Entries another tool wrote are kept, `uninstall`
+drops only its own (and the file once it is empty), and a lock that is not valid JSON is reported, never overwritten.
+
+`agent-skills lock --check` prints each skill as tracked, modified or missing and exits 1 on a difference, for CI:
+
+```yaml
+- run: npx --yes github:skribly/agent-skills lock --check
+```
+
+`doctor` reports the same differences as problems with their fix. User-scope installs keep no lock (the `skills` CLI
+keeps a separate global one); the record in `~/.config/agent-skills/installs.json` covers them.
+
+## CI job: a coding agent on an issue label
+
+[`templates/ci/`](../../templates/ci/README.md) holds a GitHub Actions workflow, a GitLab CI file and
+`run-agent.mjs`. Adding the label to an issue runs the agent in three phases, plan, code and review, with a budget of
+turns, minutes and changed files, and ends with a draft pull or merge request; nothing merges. Secrets come only from
+the CI secret store; issue text never reaches a shell line. The same runner works from a timer on your own server.
+
+## Nightly report on a server timer
+
+[`templates/nightly/`](../../templates/nightly/README.md) holds `nightly-report.mjs` and a systemd user service and
+timer. Each night it runs the repository's checks (`.skribly/nightly.json`, else the plain commands of the profile),
+`npm audit` or `composer audit`, `npm outdated` and counts the agent runs of the last day, then writes
+`.skribly/reports/nightly-<date>.md`: one line per item with its state, time and first error line. It changes nothing
+in the repository and sends nothing; programs start without a shell.
+
+## Related
+
+- The `task` skill reads `.tasks/<id>/NOTES.md` (`tasks notes <id>`) before any search and offers a separate
+  worktree for a second task ([skills/task/reference/worktree.md](../../skills/task/reference/worktree.md)).
+- The `debug` skill's repro loop: `node scripts/repro-loop.mjs run -- <command>`.

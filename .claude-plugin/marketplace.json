@@ -1,0 +1,30 @@
+{
+  "name": "skribly",
+  "description": "Skribly plugins for coding agents: agent-skills (install with claude plugin install agent-skills@skribly)",
+  "owner": {
+    "name": "Dawid Olko",
+    "url": "https://github.com/dawidolko"
+  },
+  "plugins": [
+    {
+      "name": "agent-skills",
+      "source": "./",
+      "description": "57 portable agent skills (task workflow, commits, tests, audits, performance, devops) with one installer for Claude Code, Codex, Cursor, Gemini CLI, OpenCode, Windsurf, GitHub Copilot and Devin.",
+      "author": {
+        "name": "Dawid Olko",
+        "url": "https://github.com/dawidolko"
+      },
+      "homepage": "https://github.com/skribly/agent-skills#readme",
+      "repository": "https://github.com/skribly/agent-skills",
+      "license": "MIT",
+      "category": "development",
+      "tags": [
+        "docs",
+        "quality",
+        "workflow",
+        "audit",
+        "meta"
+      ]
+    }
+  ]
+}

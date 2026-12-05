@@ -1,0 +1,41 @@
+{
+  "skill_name": "ci-setup",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Set up CI for this Laravel app with GitHub Actions: lint, tests against a real MySQL service and caching.",
+      "expected_output": "A workflow with lint, tests against a MySQL service container, dependency caching, concurrency and timeouts, and pinned actions.",
+      "assertions": [
+        "The workflow file is valid YAML",
+        "Every action is pinned to a version or SHA"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "Set up CI for this Laravel app with GitHub Actions: lint, tests against a real MySQL service and caching.",
+      "our pipeline takes 25 minutes, CI is slow, can you fix it",
+      "Add GitLab CI to this Python project with pytest and a Postgres service.",
+      "Secure our workflows: I heard pull_request_target and unpinned actions are dangerous."
+    ],
+    "should_not_trigger": [
+      "Make the Docker image smaller and stop it running as root.",
+      "Fix the failing unit tests locally.",
+      "Prepare the release and check the CHANGELOG entry.",
+      "Upgrade the outdated dependencies Dependabot keeps flagging."
+    ]
+  },
+  "checks": [
+    {
+      "file": "scripts/ci-lint.mjs"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/ci-lint.mjs"
+      ],
+      "exit": 0,
+      "output": "no CI config found"
+    }
+  ]
+}

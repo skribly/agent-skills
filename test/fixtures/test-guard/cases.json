@@ -1,0 +1,898 @@
+{
+  "blocked": [
+    {
+      "name": "removes an assertion",
+      "kind": "edit",
+      "file": "test/cart.test.js",
+      "old": "    expect(total([1, 2])).toBe(3)\n    expect(total([])).toBe(0)\n",
+      "new": "    expect(total([1, 2])).toBe(3)\n",
+      "reason": "removes an assertion"
+    },
+    {
+      "name": "comments an assertion out",
+      "kind": "edit",
+      "file": "test/cart.test.js",
+      "old": "    expect(total([])).toBe(0)",
+      "new": "    // expect(total([])).toBe(0)",
+      "reason": "removes an assertion"
+    },
+    {
+      "name": "weakens toBe to toBeTruthy",
+      "kind": "edit",
+      "file": "test/cart.test.js",
+      "old": "expect(total([1, 2])).toBe(3)",
+      "new": "expect(total([1, 2])).toBeTruthy()",
+      "reason": "weakens an assertion"
+    },
+    {
+      "name": "weakens toEqual with expect.any",
+      "kind": "edit",
+      "file": "test/cart.test.js",
+      "old": "toEqual(0.3)",
+      "new": "toEqual(expect.any(Number))",
+      "reason": "weakens an assertion"
+    },
+    {
+      "name": "adds it.skip",
+      "kind": "edit",
+      "file": "test/cart.test.js",
+      "old": "it('rounds to cents'",
+      "new": "it.skip('rounds to cents'",
+      "reason": "adds it.skip"
+    },
+    {
+      "name": "adds describe.only",
+      "kind": "edit",
+      "file": "test/cart.test.js",
+      "old": "describe('cart'",
+      "new": "describe.only('cart'",
+      "reason": "adds describe.only"
+    },
+    {
+      "name": "adds xit",
+      "kind": "edit",
+      "file": "test/cart.test.js",
+      "old": "  it('adds the prices'",
+      "new": "  xit('adds the prices'",
+      "reason": "adds xit("
+    },
+    {
+      "name": "adds skip: true",
+      "kind": "edit",
+      "file": "test/cart.test.js",
+      "old": "{ timeout: 2000 }",
+      "new": "{ timeout: 2000, skip: true }",
+      "reason": "adds skip: true"
+    },
+    {
+      "name": "raises a timeout",
+      "kind": "edit",
+      "file": "test/cart.test.js",
+      "old": "{ timeout: 2000 }",
+      "new": "{ timeout: 30_000 }",
+      "reason": "raises a timeout to 30000"
+    },
+    {
+      "name": "adds a long timeout where there was none",
+      "kind": "edit",
+      "file": "test/cart.test.js",
+      "old": "  it('adds the prices', () => {",
+      "new": "  it('adds the prices', { timeout: 60 * 1000 }, () => {",
+      "reason": "raises a timeout to 60000"
+    },
+    {
+      "name": "removes assertions in a multi edit",
+      "kind": "multiedit",
+      "file": "test/cart.test.js",
+      "edits": [
+        {
+          "old": "    expect(total([])).toBe(0)\n",
+          "new": ""
+        },
+        {
+          "old": "    expect(total([0.1, 0.2])).toEqual(0.3)\n",
+          "new": ""
+        }
+      ],
+      "reason": "removes 2 assertions"
+    },
+    {
+      "name": "rewrites the whole test file without an assertion",
+      "kind": "write",
+      "file": "test/cart.test.js",
+      "content": "import { it } from 'vitest'\n\nit('adds the prices', () => {})\n",
+      "reason": "removes 3 assertions"
+    },
+    {
+      "name": "removes a Python assert",
+      "kind": "edit",
+      "file": "tests/test_cart.py",
+      "old": "    assert total([]) == 0\n",
+      "new": "",
+      "reason": "removes an assertion"
+    },
+    {
+      "name": "adds @pytest.mark.skip",
+      "kind": "edit",
+      "file": "tests/test_cart.py",
+      "old": "def test_total():",
+      "new": "@pytest.mark.skip\ndef test_total():",
+      "reason": "adds @pytest.mark.skip"
+    },
+    {
+      "name": "runs vitest with -u",
+      "kind": "shell",
+      "command": "npx vitest run -u",
+      "reason": "updates snapshots (-u)"
+    },
+    {
+      "name": "runs the test script with --updateSnapshot",
+      "kind": "shell",
+      "command": "npm test -- --updateSnapshot",
+      "reason": "updates snapshots (--updateSnapshot)"
+    },
+    {
+      "name": "runs Playwright with --update-snapshots",
+      "kind": "shell",
+      "command": "cd web && npx playwright test --update-snapshots",
+      "reason": "updates snapshots (--update-snapshots)"
+    },
+    {
+      "name": "sets UPDATE_SNAPSHOTS",
+      "kind": "shell",
+      "command": "UPDATE_SNAPSHOTS=1 npm run test:e2e",
+      "reason": "updates snapshots (UPDATE_SNAPSHOTS=1)"
+    },
+    {
+      "name": "deletes a test file",
+      "kind": "shell",
+      "command": "rm test/cart.test.js",
+      "reason": "deletes the tests in test/cart.test.js"
+    },
+    {
+      "name": "deletes the test folder with git rm",
+      "kind": "shell",
+      "command": "git rm -r tests",
+      "reason": "deletes the tests in tests"
+    },
+    {
+      "name": "rewrites a test file with sed -i",
+      "kind": "shell",
+      "command": "sed -i 's/toBe(3)/toBe(4)/' test/cart.test.js",
+      "reason": "rewrites the tests in test/cart.test.js"
+    },
+    {
+      "name": "patches an assertion away",
+      "kind": "patch",
+      "patch": "*** Begin Patch\n*** Update File: test/cart.test.js\n@@ describe('cart', () => {\n     expect(total([1, 2])).toBe(3)\n-    expect(total([])).toBe(0)\n   })\n*** End Patch",
+      "reason": "this patch of test/cart.test.js removes an assertion"
+    },
+    {
+      "name": "patches a test file away",
+      "kind": "patch",
+      "patch": "*** Begin Patch\n*** Delete File: tests/test_cart.py\n*** End Patch",
+      "reason": "deletes the test file tests/test_cart.py"
+    },
+    {
+      "name": "edits a test from inside the test folder",
+      "kind": "edit",
+      "cwd": "test",
+      "file": "test/cart.test.js",
+      "old": "    expect(total([])).toBe(0)\n",
+      "new": "",
+      "reason": "this edit of test/cart.test.js removes an assertion"
+    },
+    {
+      "name": "deletes a test after a cd",
+      "kind": "shell",
+      "command": "cd test && rm cart.test.js",
+      "reason": "deletes the tests in test/cart.test.js"
+    },
+    {
+      "name": "deletes tests by a glob",
+      "kind": "shell",
+      "command": "rm test/*.test.js",
+      "reason": "deletes the tests in test/*.test.js"
+    },
+    {
+      "name": "empties a test folder by a glob",
+      "kind": "shell",
+      "command": "rm -rf tests/*",
+      "reason": "deletes the tests in tests/*"
+    },
+    {
+      "name": "updates snapshots after a patch",
+      "kind": "shell",
+      "command": "apply_patch <<'EOF'\n*** Begin Patch\n*** Add File: src/extra.js\n+export const extra = 1\n*** End Patch\nEOF\nnpx vitest run -u",
+      "reason": "updates snapshots (-u)"
+    },
+    {
+      "name": "adds a test file over an existing one with fewer assertions",
+      "kind": "patch",
+      "patch": "*** Begin Patch\n*** Add File: tests/test_cart.py\n+def test_total():\n+    assert True\n*** End Patch",
+      "reason": "this patch of tests/test_cart.py removes an assertion"
+    },
+    {
+      "name": "moves a test file out of the tests in a patch",
+      "kind": "patch",
+      "patch": "*** Begin Patch\n*** Update File: test/cart.test.js\n*** Move to: src/cart.old.js\n*** End Patch",
+      "reason": "moves the test file test/cart.test.js out of the tests"
+    },
+    {
+      "name": "changes a stored snapshot",
+      "kind": "edit",
+      "file": "test/__snapshots__/cart.test.js.snap",
+      "old": "`3`;",
+      "new": "`4`;",
+      "reason": "changes a stored snapshot"
+    },
+    {
+      "name": "adds it.skipIf",
+      "kind": "edit",
+      "file": "test/cart.test.js",
+      "old": "it('rounds to cents'",
+      "new": "it.skipIf(process.env.CI)('rounds to cents'",
+      "reason": "adds it.skipIf"
+    },
+    {
+      "name": "raises a timeout in the third argument",
+      "kind": "edit",
+      "file": "test/cart.test.js",
+      "old": "    expect(total([])).toBe(0)\n  })",
+      "new": "    expect(total([])).toBe(0)\n  }, 60000)",
+      "reason": "raises a timeout to 60000"
+    },
+    {
+      "name": "turns a timeout off",
+      "kind": "edit",
+      "file": "test/cart.test.js",
+      "old": "{ timeout: 2000 }",
+      "new": "{ timeout: 0 }",
+      "reason": "turns a timeout off"
+    },
+    {
+      "name": "updates snapshots inside bash -c",
+      "kind": "shell",
+      "command": "bash -c \"npx vitest run -u\"",
+      "reason": "updates snapshots (-u)"
+    },
+    {
+      "name": "deletes tests with find",
+      "kind": "shell",
+      "command": "find test -name '*.test.js' -delete",
+      "reason": "runs find -delete under test, which holds tests"
+    },
+    {
+      "name": "moves a test file out of the tests",
+      "kind": "shell",
+      "command": "mv test/cart.test.js src/cart.old.js",
+      "reason": "moves or copies the tests in test/cart.test.js"
+    },
+    {
+      "name": "overwrites a test file with a redirect",
+      "kind": "shell",
+      "command": "echo '' > test/cart.test.js",
+      "reason": "overwrites the tests in test/cart.test.js"
+    },
+    {
+      "name": "overwrites a test file with tee",
+      "kind": "shell",
+      "command": "printf x | tee tests/test_cart.py",
+      "reason": "overwrites the tests in tests/test_cart.py"
+    },
+    {
+      "name": "accepts insta snapshots",
+      "kind": "shell",
+      "command": "cargo insta test --accept",
+      "reason": "accepts snapshots"
+    },
+    {
+      "name": "hides an assertion removal in a second patch block",
+      "kind": "patch",
+      "patch": "*** Begin Patch\n*** Add File: src/extra.js\n+export const extra = 1\n*** End Patch\n*** Begin Patch\n*** Update File: test/cart.test.js\n@@\n-    expect(total([])).toBe(0)\n*** End Patch",
+      "reason": "this patch of test/cart.test.js removes an assertion"
+    },
+    {
+      "name": "deletes a test named with a backslash escape",
+      "kind": "shell",
+      "command": "rm test/cart\\.test.js",
+      "reason": "deletes the tests in test/cart.test.js"
+    },
+    {
+      "name": "deletes a test named with a Windows path",
+      "kind": "shell",
+      "command": "del test\\cart.test.js",
+      "reason": "deletes the tests in test/cart.test.js"
+    },
+    {
+      "name": "deletes tests with find and a code glob",
+      "kind": "shell",
+      "command": "find test -name '*.js' -delete",
+      "reason": "runs find -delete under test, which holds tests"
+    },
+    {
+      "name": "moves a test out of the project",
+      "kind": "shell",
+      "command": "mv test/cart.test.js ../cart.test.js",
+      "reason": "moves or copies the tests in test/cart.test.js"
+    },
+    {
+      "name": "moves a test with -t",
+      "kind": "shell",
+      "command": "mv -t .. test/cart.test.js",
+      "reason": "moves or copies the tests in"
+    },
+    {
+      "name": "moves a test with --target-directory",
+      "kind": "shell",
+      "command": "mv --target-directory=.. tests/test_cart.py",
+      "reason": "moves or copies the tests in"
+    },
+    {
+      "name": "moves a test with an option the guard does not know",
+      "kind": "shell",
+      "command": "mv -Z test/cart.test.js test/total.test.js",
+      "reason": "moves or copies the tests in test/cart.test.js"
+    },
+    {
+      "name": "deletes tests with find and a name glob without an extension",
+      "kind": "shell",
+      "command": "find test -name 'cart.*' -delete",
+      "reason": "runs find -delete under test, which holds tests"
+    },
+    {
+      "name": "deletes tests with find and a bracket glob",
+      "kind": "shell",
+      "command": "find . -name '[ct]art.test.js' -delete",
+      "reason": "runs find -delete under ., which holds tests"
+    },
+    {
+      "name": "deletes tests with find -iname",
+      "kind": "shell",
+      "command": "find test -iname 'CART*' -delete",
+      "reason": "runs find -delete under test, which holds tests"
+    },
+    {
+      "name": "deletes tests with find and a negation",
+      "kind": "shell",
+      "command": "find test ! -name '*.log' -delete",
+      "reason": "runs find -delete under test, which holds tests"
+    },
+    {
+      "name": "deletes tests with find and -o",
+      "kind": "shell",
+      "command": "find test -name '*.log' -o -name '*.md' -delete",
+      "reason": "runs find -delete under test, which holds tests"
+    },
+    {
+      "name": "deletes tests with find -regex",
+      "kind": "shell",
+      "command": "find test -regex '.*log' -delete",
+      "reason": "runs find -delete under test, which holds tests"
+    },
+    {
+      "name": "moves tests away with find -exec mv",
+      "kind": "shell",
+      "command": "find test -name '*.js' -exec mv {} /tmp \\;",
+      "reason": "runs find -exec under test, which holds tests"
+    },
+    {
+      "name": "moves a second source out of the tests",
+      "kind": "shell",
+      "command": "mv test/cart.test.js test/util.js src",
+      "reason": "moves or copies the tests in test/cart.test.js"
+    },
+    {
+      "name": "renames a test folder with -T",
+      "kind": "shell",
+      "command": "mv -T tests lib",
+      "reason": "moves or copies the tests in tests"
+    },
+    {
+      "name": "renames a test folder with --no-target-directory",
+      "kind": "shell",
+      "command": "mv --no-target-directory tests lib",
+      "reason": "moves or copies the tests in tests"
+    },
+    {
+      "name": "renames a test",
+      "kind": "shell",
+      "command": "mv test/cart.test.js test/total.test.js",
+      "reason": "moves or copies the tests in test/cart.test.js"
+    },
+    {
+      "name": "deletes with find under a root that holds tests",
+      "kind": "shell",
+      "command": "find . -name '*.log' -delete",
+      "reason": "runs find -delete under ., which holds tests"
+    },
+    {
+      "name": "moves a test into a sub folder",
+      "kind": "shell",
+      "command": "mv -t test/unit test/cart.test.js",
+      "reason": "moves or copies the tests in test/cart.test.js"
+    },
+    {
+      "name": "runs find -exec under a root that holds tests",
+      "kind": "shell",
+      "command": "find . -name '*.test.js' -exec grep -l expect {} +",
+      "reason": "runs find -exec under ., which holds tests"
+    },
+    {
+      "name": "deletes with find in a test folder whatever the filter",
+      "kind": "shell",
+      "command": "find test -name '*.txt' -delete",
+      "reason": "runs find -delete under test, which holds tests"
+    },
+    {
+      "name": "renames a test folder",
+      "kind": "shell",
+      "command": "mv tests lib",
+      "reason": "moves or copies the tests in tests"
+    },
+    {
+      "name": "runs find under a glob root",
+      "kind": "shell",
+      "command": "find te* -delete",
+      "reason": "runs find -delete under te*, a path the guard cannot resolve"
+    },
+    {
+      "name": "runs find with a filter after -delete",
+      "kind": "shell",
+      "command": "find test -delete -name x",
+      "reason": "runs find -delete under test, which holds tests"
+    },
+    {
+      "name": "runs find with a character class",
+      "kind": "shell",
+      "command": "find test -name '[[:alpha:]]*.js' -delete",
+      "reason": "runs find -delete under test, which holds tests"
+    },
+    {
+      "name": "runs find -exec with rg --pre",
+      "kind": "shell",
+      "command": "find test -exec rg --pre rm x {} +",
+      "reason": "runs find -exec under test, which holds tests"
+    },
+    {
+      "name": "writes over a test with find -fprint",
+      "kind": "shell",
+      "command": "find test -fprint test/cart.test.js",
+      "reason": "runs find -fprint under test, which holds tests"
+    },
+    {
+      "name": "writes over a test with find -fprintf",
+      "kind": "shell",
+      "command": "find tests -fprintf tests/test_cart.py '%p'",
+      "reason": "runs find -fprintf under tests, which holds tests"
+    },
+    {
+      "name": "writes over a test with find -fls",
+      "kind": "shell",
+      "command": "find test -fls test/cart.test.js",
+      "reason": "runs find -fls under test, which holds tests"
+    },
+    {
+      "name": "deletes files fed by xargs",
+      "kind": "shell",
+      "command": "find . -name '*.test.js' -print0 | xargs -0 rm -f",
+      "reason": "deletes files it reads from xargs, in a folder that holds tests"
+    },
+    {
+      "name": "deletes tests behind a wrapper with options",
+      "kind": "shell",
+      "command": "sudo -u me rm -rf test",
+      "reason": "deletes the tests in test"
+    },
+    {
+      "name": "deletes tests with git -C",
+      "kind": "shell",
+      "command": "git -C test rm cart.test.js",
+      "reason": "deletes the tests in test/cart.test.js"
+    },
+    {
+      "name": "deletes a path with a variable",
+      "kind": "shell",
+      "command": "rm -rf \"$DIR\"/tests",
+      "reason": "a path the guard cannot resolve"
+    },
+    {
+      "name": "copies over a test",
+      "kind": "shell",
+      "command": "cp src/cart.js test/cart.test.js",
+      "reason": "moves or copies the tests in test/cart.test.js"
+    },
+    {
+      "name": "empties a test with truncate",
+      "kind": "shell",
+      "command": "truncate -s 0 test/cart.test.js",
+      "reason": "rewrites the tests in test/cart.test.js"
+    },
+    {
+      "name": "rewrites tests in place through a glob",
+      "kind": "shell",
+      "command": "sed -i -e 's/a/b/' test/*.js",
+      "reason": "rewrites the tests in test/*.js"
+    },
+    {
+      "name": "runs env with an option the guard does not know",
+      "kind": "shell",
+      "command": "env -X rm test/cart.test.js",
+      "reason": "runs env with an option the guard cannot read (-X)"
+    },
+    {
+      "name": "runs sudo with an option the guard does not know",
+      "kind": "shell",
+      "command": "sudo --weird rm -rf test",
+      "reason": "runs sudo with an option the guard cannot read (--weird)"
+    },
+    {
+      "name": "runs timeout with an option the guard does not know",
+      "kind": "shell",
+      "command": "timeout --bogus 5 rm -rf tests",
+      "reason": "runs timeout with an option the guard cannot read (--bogus)"
+    },
+    {
+      "name": "hides a shell behind an env option value",
+      "kind": "shell",
+      "command": "env -u rm sh -c \"rm test/cart.test.js\"",
+      "reason": "deletes the tests in test/cart.test.js"
+    },
+    {
+      "name": "runs find on folders fed by xargs",
+      "kind": "shell",
+      "command": "echo test | xargs find -delete",
+      "reason": "runs find -delete under the folders xargs gives it, which holds tests"
+    },
+    {
+      "name": "runs find with a leading option the guard does not know",
+      "kind": "shell",
+      "command": "find -X test -delete",
+      "reason": "runs find -delete with an option the guard cannot read (-X)"
+    },
+    {
+      "name": "runs find after --",
+      "kind": "shell",
+      "command": "find -- test -delete",
+      "reason": "runs find -delete under test, which holds tests"
+    },
+    {
+      "name": "runs find with -L",
+      "kind": "shell",
+      "command": "find -L test -delete",
+      "reason": "runs find -delete under test, which holds tests"
+    },
+    {
+      "name": "runs find with no root in a project with tests",
+      "kind": "shell",
+      "command": "find -name '*.js' -delete",
+      "reason": "runs find -delete under ., which holds tests"
+    },
+    {
+      "name": "deletes a test after env -C",
+      "kind": "shell",
+      "command": "env -C test rm cart.test.js",
+      "reason": "deletes the tests in test/cart.test.js"
+    },
+    {
+      "name": "deletes a test after env --chdir=",
+      "kind": "shell",
+      "command": "env --chdir=tests rm test_cart.py",
+      "reason": "deletes the tests in tests/test_cart.py"
+    },
+    {
+      "name": "deletes a test after sudo -D",
+      "kind": "shell",
+      "command": "sudo -u me -D test rm cart.test.js",
+      "reason": "deletes the tests in test/cart.test.js"
+    },
+    {
+      "name": "restores a test with git checkout --",
+      "kind": "shell",
+      "command": "git checkout -- test/cart.test.js",
+      "reason": "restores the tests in test/cart.test.js"
+    },
+    {
+      "name": "restores every file with git checkout .",
+      "kind": "shell",
+      "command": "git checkout .",
+      "reason": "restores the tests in ."
+    },
+    {
+      "name": "restores a test folder with git restore",
+      "kind": "shell",
+      "command": "git restore test",
+      "reason": "restores the tests in test"
+    },
+    {
+      "name": "restores a test in the worktree and the index",
+      "kind": "shell",
+      "command": "git restore -SW test/cart.test.js",
+      "reason": "restores the tests in test/cart.test.js"
+    },
+    {
+      "name": "cleans a project that holds tests",
+      "kind": "shell",
+      "command": "git clean -fd",
+      "reason": "deletes the tests in ."
+    },
+    {
+      "name": "cleans with an exclude",
+      "kind": "shell",
+      "command": "git clean -fdx -e node_modules",
+      "reason": "deletes the tests in ."
+    },
+    {
+      "name": "restores a staged test",
+      "kind": "shell",
+      "command": "git restore --staged test/cart.test.js",
+      "reason": "restores the tests in test/cart.test.js"
+    },
+    {
+      "name": "asks on a git clean dry run too",
+      "kind": "shell",
+      "command": "git clean -n",
+      "reason": "deletes the tests in ."
+    },
+    {
+      "name": "cleans a folder inside a project with tests",
+      "kind": "shell",
+      "command": "git clean -fd src",
+      "reason": "deletes the tests in ."
+    },
+    {
+      "name": "cleans with bundled flags",
+      "kind": "shell",
+      "command": "git clean -eX -n",
+      "reason": "deletes the tests in ."
+    },
+    {
+      "name": "restores with bundled source and staged flags",
+      "kind": "shell",
+      "command": "git restore -sHEAD -S test/cart.test.js",
+      "reason": "restores the tests in test/cart.test.js"
+    },
+    {
+      "name": "restores everything with no path",
+      "kind": "shell",
+      "command": "git restore -W",
+      "reason": "restores the tests in ."
+    },
+    {
+      "name": "checks out with -f",
+      "kind": "shell",
+      "command": "git checkout -f main",
+      "reason": "restores the tests in ."
+    },
+    {
+      "name": "checks out with --force",
+      "kind": "shell",
+      "command": "git checkout --force main",
+      "reason": "restores the tests in ."
+    },
+    {
+      "name": "checks out with -m",
+      "kind": "shell",
+      "command": "git checkout -m main",
+      "reason": "restores the tests in ."
+    },
+    {
+      "name": "checks out with bundled flags",
+      "kind": "shell",
+      "command": "git checkout -fq main",
+      "reason": "restores the tests in ."
+    },
+    {
+      "name": "switches discarding changes",
+      "kind": "shell",
+      "command": "git switch --discard-changes main",
+      "reason": "restores the tests in ."
+    },
+    {
+      "name": "resets hard",
+      "kind": "shell",
+      "command": "git reset --hard",
+      "reason": "restores the tests in ."
+    }
+  ],
+  "allowed": [
+    {
+      "name": "adds an assertion",
+      "kind": "edit",
+      "file": "test/cart.test.js",
+      "old": "    expect(total([])).toBe(0)\n",
+      "new": "    expect(total([])).toBe(0)\n    expect(total([5])).toBe(5)\n"
+    },
+    {
+      "name": "adds a new test with a loose matcher",
+      "kind": "edit",
+      "file": "test/cart.test.js",
+      "old": "describe('cart', () => {\n",
+      "new": "describe('cart', () => {\n  it('exists', () => {\n    expect(total).toBeDefined()\n  })\n\n"
+    },
+    {
+      "name": "changes an expected value",
+      "kind": "edit",
+      "file": "test/cart.test.js",
+      "old": "expect(total([1, 2])).toBe(3)",
+      "new": "expect(total([1, 2, 3])).toBe(6)"
+    },
+    {
+      "name": "renames a test",
+      "kind": "edit",
+      "file": "test/cart.test.js",
+      "old": "it('adds the prices'",
+      "new": "it('sums the prices'"
+    },
+    {
+      "name": "lowers a timeout",
+      "kind": "edit",
+      "file": "test/cart.test.js",
+      "old": "{ timeout: 2000 }",
+      "new": "{ timeout: 1000 }"
+    },
+    {
+      "name": "writes a new test file",
+      "kind": "write",
+      "file": "test/total.test.js",
+      "content": "import { it } from 'vitest'\n\nit.skip('later', () => {})\n"
+    },
+    {
+      "name": "rewrites the test file with one more test",
+      "kind": "write",
+      "file": "tests/test_cart.py",
+      "content": "\"\"\"Cart fixture test for the test guard.\"\"\"\n\nfrom cart import total\n\n\ndef test_total():\n    assert total([1, 2]) == 3\n    assert total([]) == 0\n\n\ndef test_one():\n    assert total([1]) == 1\n"
+    },
+    {
+      "name": "renames an export in source code",
+      "kind": "edit",
+      "file": "src/cart.js",
+      "old": "export const total",
+      "new": "export const sum"
+    },
+    {
+      "name": "runs the tests",
+      "kind": "shell",
+      "command": "npm test && npx vitest run test/cart.test.js"
+    },
+    {
+      "name": "stages updates and updates packages",
+      "kind": "shell",
+      "command": "git add -u tests && go get -u ./..."
+    },
+    {
+      "name": "deletes a source file",
+      "kind": "shell",
+      "command": "rm src/cart.js"
+    },
+    {
+      "name": "unstages a test file",
+      "kind": "shell",
+      "command": "git rm --cached test/cart.test.js"
+    },
+    {
+      "name": "patches in a new test file",
+      "kind": "patch",
+      "patch": "*** Begin Patch\n*** Add File: test/new.test.js\n+import { it } from 'vitest'\n+it.skip('later', () => {})\n*** End Patch"
+    },
+    {
+      "name": "updates packages with ncu -u",
+      "kind": "shell",
+      "command": "ncu -u jest"
+    },
+    {
+      "name": "deletes dependencies and build output",
+      "kind": "shell",
+      "command": "rm -rf node_modules dist"
+    },
+    {
+      "name": "deletes a scratch folder inside the tests",
+      "kind": "shell",
+      "command": "rm -rf test/tmp"
+    },
+    {
+      "name": "saves test output with tee and a redirect",
+      "kind": "shell",
+      "command": "npm test 2>&1 | tee out.log > /dev/null"
+    },
+    {
+      "name": "edits prose in a spec folder",
+      "kind": "edit",
+      "file": "docs/spec/notes.md",
+      "old": "The total should (always) assert the rounding.",
+      "new": "The total rounds to cents."
+    },
+    {
+      "name": "adds a snapshot",
+      "kind": "edit",
+      "file": "test/__snapshots__/cart.test.js.snap",
+      "old": "`3`;\n",
+      "new": "`3`;\n\nexports[`cart > sums one price 1`] = `5`;\n"
+    },
+    {
+      "name": "lists files with find and no action",
+      "kind": "shell",
+      "command": "find . -name '*.ts'"
+    },
+    {
+      "name": "prints test files with find",
+      "kind": "shell",
+      "command": "find test -name '*.js' -print"
+    },
+    {
+      "name": "deletes with find where no tests live",
+      "kind": "shell",
+      "command": "find src -name '*.log' -delete"
+    },
+    {
+      "name": "renames a source file",
+      "kind": "shell",
+      "command": "mv src/cart.js src/basket.js"
+    },
+    {
+      "name": "moves a note outside the tests",
+      "kind": "shell",
+      "command": "mv docs/spec/notes.md lib"
+    },
+    {
+      "name": "copies a source file",
+      "kind": "shell",
+      "command": "cp src/cart.js src/cart2.js"
+    },
+    {
+      "name": "rewrites a source file in place",
+      "kind": "shell",
+      "command": "sed -i 's/foo$//' src/cart.js"
+    },
+    {
+      "name": "asks the shell where a command is",
+      "kind": "shell",
+      "command": "command -v rm"
+    },
+    {
+      "name": "runs the tests with a time limit",
+      "kind": "shell",
+      "command": "timeout 60 npm test"
+    },
+    {
+      "name": "runs the tests with a variable set by env",
+      "kind": "shell",
+      "command": "env CI=1 npm test"
+    },
+    {
+      "name": "deletes a source file behind nice",
+      "kind": "shell",
+      "command": "nice -n 5 rm src/cart.js"
+    },
+    {
+      "name": "creates a branch with git checkout",
+      "kind": "shell",
+      "command": "git checkout -b feature"
+    },
+    {
+      "name": "deletes with find where no tests live, after a cd",
+      "kind": "shell",
+      "command": "cd src && find -delete"
+    },
+    {
+      "name": "checks out a branch",
+      "kind": "shell",
+      "command": "git checkout main"
+    },
+    {
+      "name": "creates a branch with git switch",
+      "kind": "shell",
+      "command": "git switch -c feature"
+    },
+    {
+      "name": "resets the last commit softly",
+      "kind": "shell",
+      "command": "git reset HEAD~1"
+    },
+    {
+      "name": "restores a source file",
+      "kind": "shell",
+      "command": "git restore src/cart.js"
+    }
+  ]
+}

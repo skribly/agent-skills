@@ -1,0 +1,28 @@
+{
+  "skill_name": "token-saver",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I'm close to the limit, save tokens for the rest of this session.",
+      "expected_output": "The agent switches to search before read, line ranges, condensed logs and scripts for mechanical work, and says when to /clear and resume.",
+      "assertions": [
+        "The next reads use line ranges",
+        "Logs are condensed"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "I'm close to the limit, save tokens for the rest of this session.",
+      "the context is too long and you keep re-reading files, be cheaper",
+      "How do I keep this long session small? Search first, read line ranges, condense logs.",
+      "Our agent burns through the plan quota every day. Apply the rules that keep context and usage small."
+    ],
+    "should_not_trigger": [
+      "Save state to STATE.md so I can continue after /clear.",
+      "Count the tokens of this prompt for the API.",
+      "Make the app's bundle smaller.",
+      "Generate an API token for the CI user."
+    ]
+  }
+}

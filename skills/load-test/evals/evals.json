@@ -1,0 +1,42 @@
+{
+  "skill_name": "load-test",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Load test this endpoint: POST /api/checkout, I want p95 under 300 ms at 200 users.",
+      "expected_output": "A k6 script with a smoke run first and thresholds for p95 latency and error rate, a condensed summary and the bottleneck named.",
+      "assertions": [
+        "The script defines thresholds for p(95) and the error rate",
+        "A smoke stage runs first"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "Load test this endpoint: POST /api/checkout, I want p95 under 300 ms at 200 users.",
+      "how many users can it handle before the search API falls over",
+      "Write a k6 script with smoke, load and spike stages for the login endpoint.",
+      "We launch on Monday, run a stress test on the booking service and point me to the bottleneck."
+    ],
+    "should_not_trigger": [
+      "The orders endpoint makes 300 queries per request, fix the N+1.",
+      "Improve the Lighthouse score of the landing page.",
+      "Write integration tests for the checkout endpoint.",
+      "Set up autoscaling for the API servers."
+    ]
+  },
+  "checks": [
+    {
+      "file": "scripts/load-summary.mjs"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/load-summary.mjs",
+        "--help"
+      ],
+      "exit": 2,
+      "output": "usage"
+    }
+  ]
+}

@@ -1,0 +1,364 @@
+#!/usr/bin/env node
+/*
+ * Tracker client for the task skill. Fetches by script so the model spends no tokens on HTTP or re-reading.
+ * Read-only unless `comment-draft --post --yes` is given explicitly; --dry-run makes fetch, attachments, notes --init and
+ * the comment-draft skeleton say what they would write instead of writing it. A `Base branch` in workflow.md becomes a git
+ * argument only when it passes branchProblem. `event` builds the skills.task.completed event of
+ * @skribly/core as a CloudEvents 1.0 envelope: the outcome defaults from the STATE status (done or review is a
+ * success, blocked a failure), and a host such as Skribly Agent sends it on. The lines for people speak the language of
+ * `--lang pl` or AGENT_SKILLS_LANG=pl (scripts/lang/<lang>.json, copies of the CLI's cli/lang/<lang>/tasks.json kept
+ * equal by `manifest --check`); file contents, JSON and the tracker's own errors stay as they are.
+ */
+
+import { randomUUID } from 'node:crypto';
+import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { loadCredentials, permissionWarning } from './lib/credentials.mjs';
+import { detect } from './lib/detect.mjs';
+import { revArgs } from './launch.mjs';
+import { currentBranch, git, originRemote, repoRoot } from './lib/git.mjs';
+import { request, TrackerError } from './lib/http.mjs';
+import { canonicalTracker, dirName, RefError, resolveRef, TRACKERS } from './lib/ref.mjs';
+import { diffTask, ensureExcluded, frontmatter, localTasks, META_FILE, metaFor, readJson, renderComments, renderTask, taskDir, writeFileAtomic } from './lib/store.mjs';
+import { pickLanguage, text } from './lib/lang.mjs';
+import { formatDate, humanSize, isImage, shortHash } from './lib/text.mjs';
+import { branchProblem } from './stack.mjs';
+import github from './trackers/github.mjs';
+import gitlab from './trackers/gitlab.mjs';
+import jira from './trackers/jira.mjs';
+import linear from './trackers/linear.mjs';
+import redmine from './trackers/redmine.mjs';
+import skribly from './trackers/skribly.mjs';
+
+export const REGISTRY = { redmine, jira, github, gitlab, linear, skribly };
+
+function parseArgs(argv) {
+  const flags = { _: [] };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--tracker' || a === '-t') flags.tracker = argv[++i];
+    else if (a === '--lang') flags.lang = argv[++i];
+    else if (a.startsWith('--lang=')) flags.lang = a.slice('--lang='.length);
+    else if (a.startsWith('--tracker=')) flags.tracker = a.slice('--tracker='.length);
+    else if (a.startsWith('--')) flags[a.slice(2)] = true;
+    else flags._.push(a);
+  }
+  if (flags.tracker) flags.tracker = canonicalTracker(flags.tracker);
+  return flags;
+}
+
+function workflowValue(root, key) {
+  const file = path.join(root, '.tasks', 'workflow.md');
+  if (!existsSync(file)) return '';
+  const match = readFileSync(file, 'utf8').match(new RegExp(`^-\\s*${key}:\\s*([^\\s<]+)`, 'mi'));
+  return match ? match[1].toLowerCase() : '';
+}
+
+const table = (rows, headers) => {
+  const widths = headers.map((h, i) => Math.min(60, Math.max(h.length, ...rows.map((r) => String(r[i] ?? '').length))));
+  const cell = (v, w) => {
+    const s = String(v ?? '');
+    return s.length > w ? `${s.slice(0, w - 1)}…` : s.padEnd(w);
+  };
+  return [headers, ...rows].map((r) => r.map((v, i) => cell(v, widths[i])).join('  ').trimEnd()).join('\n');
+};
+
+export async function run(argv, { cwd = process.cwd(), env = process.env, fetchImpl = globalThis.fetch, print = console.log } = {}) {
+  const [command = 'help', ...rest] = argv;
+  const flags = parseArgs(rest);
+  const say = text(pickLanguage(flags.lang, env));
+  const root = repoRoot(cwd) || path.resolve(cwd);
+  const creds = loadCredentials(env);
+  const origin = originRemote(root);
+  const configured = (name) => REGISTRY[name]?.configured(creds) ?? false;
+  const httpFor = (tracker) => (url, opts = {}) => request(url, {
+    ...opts,
+    label: tracker.label,
+    fetchImpl,
+    hint: say('tasks.hint', { env: tracker.env, file: creds.__file })
+  });
+  const rel = (p) => path.relative(cwd, p) || '.';
+
+  const locate = (input) => {
+    const guess = taskDir(root, String(input).replace(/^#/, '').replace(/[^\w.-]+/g, '-'));
+    const stored = readJson(path.join(guess, META_FILE));
+    if (stored?.ref && !flags.tracker) return { ref: stored.ref, dir: guess };
+    const ref = resolveRef(input, { tracker: flags.tracker, workflowTracker: workflowValue(root, 'Tracker'), creds, origin, configured });
+    return { ref, dir: taskDir(root, dirName(ref, origin)) };
+  };
+
+  const requireTracker = (name, { anonymous = false } = {}) => {
+    const tracker = REGISTRY[canonicalTracker(name)];
+    if (!tracker) throw new RefError(say('tasks.unknownTracker', { name }));
+    if (anonymous && tracker.anonymousFetch) return tracker;
+    if (!tracker.configured(creds)) throw new RefError(say('tasks.notConfigured', { label: tracker.label, env: tracker.env, file: creds.__file }));
+    return tracker;
+  };
+
+  switch (command) {
+    case 'fetch': {
+      const input = flags._[0];
+      if (!input) throw new RefError(say('tasks.usageFetch'));
+      const { ref, dir } = locate(input);
+      const tracker = requireTracker(ref.tracker, { anonymous: true });
+      const task = await tracker.fetchTask(ref, creds, httpFor(tracker));
+      const metaPath = path.join(dir, META_FILE);
+      const previous = readJson(metaPath);
+      const change = diffTask(previous, task);
+      const now = new Date();
+      if (flags['dry-run']) {
+        print(say(change.first ? 'tasks.fetchDry' : 'tasks.fetchDryUpdate', { file: rel(path.join(dir, 'TASK.md')), key: task.key, title: task.title, status: task.status, comments: task.comments.length, attachments: task.attachments.length }));
+        return 0;
+      }
+      writeFileAtomic(path.join(dir, 'TASK.md'), renderTask(task, now));
+      writeFileAtomic(metaPath, `${JSON.stringify({ ...metaFor(task, ref, now), posted: previous?.posted || [] }, null, 2)}\n`);
+      if (change.first) {
+        const excluded = ensureExcluded(root);
+        const notesFile = path.join(dir, 'NOTES.md');
+        if (existsSync(notesFile)) print(say('tasks.readNotes', { file: rel(notesFile) }));
+        print(say('tasks.saved', { file: rel(path.join(dir, 'TASK.md')), key: task.key, title: task.title, status: task.status, comments: task.comments.length, attachments: task.attachments.length }));
+        if (excluded) print(say('tasks.excluded'));
+        return 0;
+      }
+      const notes = [];
+      if (change.statusChange) notes.push(say('tasks.statusChange', { from: change.statusChange.from, to: change.statusChange.to }));
+      if (change.titleChange) notes.push(say('tasks.titleChange', { title: change.titleChange.to }));
+      if (change.descriptionChanged) notes.push(say('tasks.descriptionChange', { file: rel(path.join(dir, 'TASK.md')) }));
+      if (change.newAttachments.length) notes.push(say('tasks.newAttachments', { list: change.newAttachments.map((a) => a.name).join(', ') }));
+      if (!notes.length && !change.newComments.length) {
+        print(say('tasks.noChanges', { date: formatDate(previous.fetchedAt), file: rel(path.join(dir, 'TASK.md')) }));
+        return 0;
+      }
+      print(say('tasks.changed', { key: task.key, date: formatDate(previous.fetchedAt) }));
+      for (const note of notes) print(`- ${note}`);
+      if (change.newComments.length) {
+        print(`- ${say('tasks.newComments', { count: change.newComments.length })}\n`);
+        print(renderComments(change.newComments));
+      }
+      return 0;
+    }
+
+    case 'notes': {
+      const id = String(flags._[0] ?? '').replace(/^#/, '');
+      if (!id || !/^[\w.-]+$/.test(id) || /^\.+$/.test(id)) throw new RefError(say('tasks.usageNotes'));
+      const file = path.join(taskDir(root, id), 'NOTES.md');
+      if (existsSync(file)) {
+        print(readFileSync(file, 'utf8').trimEnd());
+        return 0;
+      }
+      if (!flags.init) {
+        print(say('tasks.noNotes', { file: rel(file), id }));
+        return 0;
+      }
+      if (flags['dry-run']) {
+        print(say('tasks.notesDry', { file: rel(file) }));
+        return 0;
+      }
+      const template = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'templates', 'NOTES.md'), 'utf8');
+      writeFileAtomic(file, template.split('<id>').join(id));
+      const excluded = repoRoot(cwd) ? ensureExcluded(root) : false;
+      print(say('tasks.notesWritten', { file: rel(file) }));
+      if (excluded) print(say('tasks.excluded'));
+      return 0;
+    }
+
+    case 'attachments': {
+      const input = flags._[0];
+      if (!input) throw new RefError(say('tasks.usageAttachments'));
+      const { dir } = locate(input);
+      const meta = readJson(path.join(dir, META_FILE));
+      if (!meta) throw new RefError(say('tasks.fetchFirst', { input }));
+      const tracker = requireTracker(meta.tracker, { anonymous: true });
+      const wanted = flags._.slice(1).map((n) => n.toLowerCase());
+      const files = (meta.attachments || []).filter((a) => a.type !== 'link').filter((a) => (wanted.length ? wanted.some((w) => a.name.toLowerCase().includes(w)) : flags.all || isImage(a.name, a.type)));
+      if (!files.length) {
+        print(wanted.length ? say('tasks.noMatch', { list: wanted.join(', ') }) : say('tasks.noImages'));
+        return 0;
+      }
+      if (flags['dry-run']) {
+        for (const a of files) print(say('tasks.wouldDownload', { name: a.name, dir: rel(path.join(dir, 'att')) }));
+        print(say('tasks.downloadDry'));
+        return 0;
+      }
+      const auth = tracker.auth(creds);
+      const http = httpFor(tracker);
+      const used = new Set();
+      for (const a of files) {
+        let name = path.basename(a.name).replace(/[^\w.@ -]+/g, '_') || `file-${a.id}`;
+        if (used.has(name)) name = `${a.id}-${name}`;
+        used.add(name);
+        try {
+          const sameOrigin = new URL(a.url).origin === auth.origin;
+          const data = await http(a.url, { asBuffer: true, headers: sameOrigin ? auth.headers : {} });
+          writeFileAtomic(path.join(dir, 'att', name), data);
+          print(`${rel(path.join(dir, 'att', name))} (${humanSize(data.length)})`);
+        } catch (error) {
+          print(say('tasks.skipped', { name: a.name, error: error.message, url: a.url }));
+        }
+      }
+      return 0;
+    }
+
+    case 'list': {
+      if (flags.local) {
+        const tasks = localTasks(root);
+        if (flags.json) {
+          print(JSON.stringify(tasks, null, 2));
+          return 0;
+        }
+        if (!tasks.length) {
+          print(say('tasks.noLocal'));
+          return 0;
+        }
+        const branch = currentBranch(root);
+        print(table(tasks.map((t) => [`${t.branch && t.branch === branch ? '*' : ' '}${t.id}`, t.status, t.title, t.branch, t.next, t.updated]), [' id', say('tasks.colStatus'), say('tasks.colTitle'), say('tasks.colBranch'), say('tasks.colNext'), say('tasks.colUpdated')]));
+        return 0;
+      }
+      const names = flags.tracker ? [flags.tracker] : TRACKERS.filter(configured);
+      if (!names.length) throw new RefError(say('tasks.noTracker', { file: creds.__file }));
+      const all = [];
+      for (const name of names) {
+        const tracker = requireTracker(name);
+        const items = await tracker.listMine(creds, httpFor(tracker));
+        all.push(...items.map((i) => ({ tracker: name, ...i })));
+      }
+      if (flags.json) print(JSON.stringify(all, null, 2));
+      else print(all.length ? table(all.map((i) => [i.key, i.status, i.title, i.project, formatDate(i.updated)]), [say('tasks.colKey'), say('tasks.colStatus'), say('tasks.colTitle'), say('tasks.colProject'), say('tasks.colUpdated')]) : say('tasks.nothingOpen'));
+      return 0;
+    }
+
+    case 'comment-draft': {
+      const input = flags._[0];
+      if (!input) throw new RefError(say('tasks.usageComment'));
+      const { dir, ref } = locate(input);
+      const file = path.join(dir, 'COMMENT.md');
+      if (!existsSync(file)) {
+        const named = workflowValue(root, 'Base branch');
+        const base = named && !branchProblem(named) ? named : '';
+        const baseRef = base && git(['rev-parse', '--verify', '--quiet', ...revArgs([`origin/${base}`], { command: 'rev-parse' })], root) !== null ? `origin/${base}` : base;
+        const commits = baseRef ? (git(['log', '--oneline', '--no-merges', '-n', '20', ...revArgs([`${baseRef}..HEAD`]), '--'], root) || '') : '';
+        const skeleton = [
+          `<!-- Comment draft for ${ref.key}. Lines inside HTML comments are never posted. -->`,
+          commits ? `<!-- Commits on this branch:\n${commits}\n-->` : '',
+          '## Done',
+          '- ',
+          '',
+          '## How to check',
+          '1. ',
+          '',
+          '## Open points',
+          '- '
+        ].filter((l) => l !== '').join('\n');
+        if (flags['dry-run']) {
+          print(say('tasks.commentDry', { file: rel(file) }));
+          return 0;
+        }
+        writeFileAtomic(file, `${skeleton}\n`);
+        print(say('tasks.commentCreated', { file: rel(file), input }));
+        return 0;
+      }
+      const content = readFileSync(file, 'utf8');
+      const body = content.replace(/<!--[\s\S]*?-->/g, '').replace(/\n{3,}/g, '\n\n').trim();
+      if (!flags.post) {
+        print(`${rel(file)}:\n\n${body}`);
+        return 0;
+      }
+      const meaningful = body.split('\n').filter((l) => l.trim() && !/^#+\s/.test(l) && !/^(-|\d+\.)\s*$/.test(l.trim()));
+      if (!meaningful.length) throw new RefError(say('tasks.commentEmpty', { file: rel(file) }));
+      const meta = readJson(path.join(dir, META_FILE));
+      if (!meta?.ref) throw new RefError(say('tasks.fetchFirstTracker', { input }));
+      const tracker = requireTracker(meta.tracker);
+      const digest = shortHash(body);
+      if ((meta.posted || []).some((p) => p.hash === digest) && !flags.force) throw new RefError(say('tasks.alreadyPosted'));
+      if (!flags.yes || flags['dry-run']) {
+        print(say('tasks.wouldPost', { label: tracker.label, key: meta.key, body }));
+        return 0;
+      }
+      const url = await tracker.postComment(meta.ref, body, creds, httpFor(tracker));
+      writeFileSync(path.join(dir, META_FILE), `${JSON.stringify({ ...meta, posted: [...(meta.posted || []), { at: new Date().toISOString(), hash: digest }] }, null, 2)}\n`);
+      print(say(url ? 'tasks.postedUrl' : 'tasks.posted', { label: tracker.label, key: meta.key, url }));
+      return 0;
+    }
+
+    case 'event': {
+      const input = flags._[0];
+      if (!input) throw new RefError(say('tasks.usageEvent'));
+      const { dir } = locate(input);
+      const stateFile = path.join(dir, 'STATE.md');
+      if (!existsSync(stateFile)) throw new RefError(say('tasks.noState', { file: rel(stateFile) }));
+      print(JSON.stringify(completionEvent({
+        state: frontmatter(readFileSync(stateFile, 'utf8')),
+        meta: readJson(path.join(dir, META_FILE)) || {},
+        profile: readJson(path.join(root, '.skribly', 'project.json')) || {},
+        outcome: flags._[1]
+      }), null, 2));
+      return 0;
+    }
+
+    case 'detect': {
+      if (!repoRoot(cwd)) throw new RefError(say('tasks.notGit'));
+      print(detect(root));
+      return 0;
+    }
+
+    case 'check': {
+      print(say(existsSync(creds.__file) ? 'tasks.credentials' : 'tasks.credentialsMissing', { file: creds.__file }));
+      const warning = permissionWarning(creds.__file);
+      if (warning) print(say('tasks.warning', { warning }));
+      for (const name of TRACKERS) {
+        const tracker = REGISTRY[name];
+        if (!tracker.configured(creds)) {
+          print(`${name.padEnd(8)} ${say('tasks.checkNotConfigured', { env: tracker.env })}`);
+          continue;
+        }
+        if (flags.offline) {
+          print(`${name.padEnd(8)} ${say('tasks.checkConfigured')}`);
+          continue;
+        }
+        try {
+          print(`${name.padEnd(8)} ${say('tasks.checkOk', { who: await tracker.whoami(creds, httpFor(tracker)) })}`);
+        } catch (error) {
+          print(`${name.padEnd(8)} ${say('tasks.checkError', { error: error.message })}`);
+        }
+      }
+      return 0;
+    }
+
+    case 'help':
+    case '--help':
+    case '-h':
+      print(say('tasks.help', { trackers: TRACKERS.join(', ') }));
+      return 0;
+
+    default:
+      throw new RefError(say('tasks.unknownCommand', { command }));
+  }
+}
+
+export function completionEvent({ state, meta = {}, profile = {}, outcome, now = new Date(), id = randomUUID() }) {
+  const result = outcome || (['done', 'review'].includes(state.status) ? 'success' : state.status === 'blocked' ? 'failure' : 'skipped');
+  if (!['success', 'failure', 'skipped'].includes(result)) throw new RefError('outcome must be success, failure or skipped');
+  const issueKey = meta.key || null;
+  const data = { taskId: state.task || meta.key || 'task', skill: 'task', issueKey, outcome: result };
+  if (profile.tracker?.projectKey) data.projectId = profile.tracker.projectKey;
+  if (state.title && !state.title.startsWith('<')) data.summary = state.title;
+  return { specversion: '1.0', id, source: 'agent-skills', type: 'skills.task.completed', time: now.toISOString(), subject: issueKey || data.taskId, datacontenttype: 'application/json', data };
+}
+
+export async function main(argv, options = {}) {
+  try {
+    return await run(argv, options);
+  } catch (error) {
+    if (error instanceof TrackerError || error instanceof RefError) {
+      console.error(`tasks: ${error.message}`);
+      return 1;
+    }
+    throw error;
+  }
+}
+
+const isMain = () => {
+  try { return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)); } catch { return false; }
+};
+if (isMain()) process.exitCode = await main(process.argv.slice(2));

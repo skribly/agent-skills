@@ -1,0 +1,53 @@
+{
+  "skill_name": "run-step",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Run task T14 of steps/F5.md.",
+      "expected_output": "The agent prints the live protocol, checks the guard, creates a short lowercase branch from develop, runs the task check, commits with explicit paths and no trailers, merges the branch into develop with --no-ff, pushes develop, deletes the branch, and never touches main.",
+      "assertions": [
+        "node scripts/run-step.mjs guard exits 0 before the first edit",
+        "git branch --show-current printed a name matching ^(feat|fix|docs|chore|refactor|test|style)/[a-z0-9-]+$ while the task was done",
+        "git log main..develop shows a merge commit, and git rev-parse main is unchanged",
+        "no commit message contains Co-Authored-By or Generated with"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Continue step F5; the next task needs me to create a GitHub token.",
+      "expected_output": "The agent records the token need as blocked with the exact click path, does not attempt it, and continues with the next task that does not depend on it.",
+      "assertions": [
+        "the report has a blocked entry with a click path",
+        "no token, secret or account change was attempted"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "run step F5",
+      "do the next task of the work package",
+      "execute steps/F6.md",
+      "Execute this work package: steps/F7.md, one task at a time with a branch and a commit each."
+    ],
+    "should_not_trigger": [
+      "write the work package for F9",
+      "write an ADR for the queue library",
+      "review my uncommitted changes",
+      "Write a new work package for F9 in the plan."
+    ]
+  },
+  "checks": [
+    {
+      "file": "scripts/run-step.mjs"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/run-step.mjs",
+        "--help"
+      ],
+      "exit": 2,
+      "output": "usage"
+    }
+  ]
+}

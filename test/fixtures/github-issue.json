@@ -1,0 +1,14 @@
+{
+  "number": 7,
+  "title": "Search ignores diacritics",
+  "state": "open",
+  "state_reason": null,
+  "html_url": "https://github.com/example-org/shop/issues/7",
+  "user": { "login": "reporter1" },
+  "assignees": [{ "login": "dev1" }],
+  "labels": [{ "name": "bug" }, "search"],
+  "milestone": { "title": "v2.4" },
+  "comments": 2,
+  "updated_at": "2026-10-22T10:00:00Z",
+  "body": "<!-- issue template: please fill in -->\nSearching **zolw** does not find **żółw**.\n\n![screenshot](https://github.com/user-attachments/assets/0000-1111)\n"
+}

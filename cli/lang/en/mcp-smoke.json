@@ -1,0 +1,19 @@
+{
+  "mcp.badTimeout": "--timeout needs a number of seconds",
+  "mcp.badJson": "{file} is not valid JSON",
+  "mcp.cwdOutside": "cwd {cwd} is outside the project",
+  "mcp.outside": "{command} is outside the project",
+  "mcp.notFound": "{command} not found",
+  "mcp.couldNotStart": "could not start: {reason}",
+  "mcp.exited": "exited ({code}) during {phase}",
+  "mcp.timeout": "no answer within {timeout}s during {phase}",
+  "mcp.callError": "{tool} answered with an error",
+  "mcp.called": "called {tool}",
+  "mcp.stderr": " (stderr: {line})",
+  "mcp.tool": "{count} tool",
+  "mcp.tools": "{count} tools",
+  "mcp.noReadOnly": "no read-only tool without arguments to call",
+  "mcp.callSkipped": "call skipped",
+  "mcp.remote": "remote server, not contacted",
+  "mcp.none": "no MCP server configured in this project"
+}

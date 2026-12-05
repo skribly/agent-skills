@@ -1,0 +1,42 @@
+{
+  "skill_name": "debug",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "The invoice total is off by one cent on some orders and I have no idea why. Find the bug before changing anything.",
+      "expected_output": "A reproduction comes first, the cause is confirmed with evidence, the smallest fix follows and the same reproduction proves it.",
+      "assertions": [
+        "A reproduction exists before the fix",
+        "The fix is proved by the same reproduction"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "The invoice total is off by one cent on some orders and I have no idea why. Find the bug before changing anything.",
+      "it worked yesterday and now the login redirects in a loop",
+      "Here is the stack trace from the worker: TypeError: Cannot read properties of undefined (reading 'id'). Why does this happen?",
+      "test_checkout is flaky on CI, about one run in five fails. Find the root cause."
+    ],
+    "should_not_trigger": [
+      "What could my change to the auth middleware break elsewhere?",
+      "Write a Playwright test for the checkout flow.",
+      "Agents keep making the same mistake with dates, make it impossible.",
+      "Explain how the event loop works in Node."
+    ]
+  },
+  "checks": [
+    {
+      "file": "scripts/repro-loop.mjs"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/repro-loop.mjs",
+        "--help"
+      ],
+      "exit": 2,
+      "output": "usage"
+    }
+  ]
+}

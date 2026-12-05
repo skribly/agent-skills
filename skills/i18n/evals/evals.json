@@ -1,0 +1,41 @@
+{
+  "skill_name": "i18n",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Find missing translations: the German locale is missing keys that exist in en.json.",
+      "expected_output": "Missing, empty and extra keys per locale and placeholder mismatches are listed, then the missing keys are added in the project's format.",
+      "assertions": [
+        "de.json has the same keys as en.json after the fix",
+        "Placeholders match across locales"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "Find missing translations: the German locale is missing keys that exist in en.json.",
+      "translate the new strings in resources/lang/en/billing.php into Polish",
+      "Internationalize this component, it has hard-coded English labels in the JSX.",
+      "Add a language: we need French next to English and Polish in the locale files."
+    ],
+    "should_not_trigger": [
+      "Rewrite this paragraph so it sounds human.",
+      "Translate this email from the client into English for me.",
+      "Did I update the docs and the changelog with this change?",
+      "Change the date format on the invoice page."
+    ]
+  },
+  "checks": [
+    {
+      "file": "scripts/i18n-check.mjs"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/i18n-check.mjs"
+      ],
+      "exit": 2,
+      "output": "git repository"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "targets.legacy": "legacy",
+  "targets.rules": "rules: {file}",
+  "targets.orClaude": "or .claude/skills when Claude is installed too",
+  "targets.trusted": "read in a trusted project",
+  "targets.windsurf": "alias of devin  (--legacy-windsurf: the old .windsurf/workflows and rules)",
+  "targets.amazonq": "alias of kiro  (agent-files --agents amazonq: .amazonq/rules/agents.md)",
+  "targets.roo": "archived (2026-05-15), on request only: the shared .agents/skills copy",
+  "targets.aider": "no skills folder; agent-files --agents aider writes .aider.conf.yml with read: AGENTS.md",
+  "hint.auto": "@{name} (or picked automatically)",
+  "hint.attach": "attach {name}.instructions.md in chat",
+  "hint.or": "/{name}{arg} or @{name}"
+}

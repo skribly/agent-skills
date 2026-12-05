@@ -1,0 +1,14 @@
+{
+  "bundle.wouldCreate": "utworzyłoby",
+  "bundle.created": "utworzono",
+  "bundle.wouldReplace": "zastąpiłoby",
+  "bundle.replaced": "zastąpiono",
+  "bundle.same": "bez zmian",
+  "bundle.keep": "zachowano (różni się; --force go zastępuje)",
+  "bundle.dry": "Próba: niczego nie zapisano.",
+  "bundle.next": "Dalej: agent-skills init instaluje skille, które wymienia ta konfiguracja.",
+  "bundle.wrote": "zapisano {file}",
+  "bundle.usage": "użycie: agent-skills project import <bundle.json> [--project <dir>] [--force] [--dry-run]",
+  "bundle.notJson": "{file} nie jest czytelnym plikiem JSON ({error})",
+  "bundle.unknown": "nieznane polecenie project \"{sub}\" (użyj list, enable, disable, export albo import, albo bez słowa, by wykryć)"
+}

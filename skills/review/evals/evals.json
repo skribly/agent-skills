@@ -1,0 +1,34 @@
+{
+  "skill_name": "review",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Before I commit, review my uncommitted changes in src/cart/ for bugs and missed edge cases.",
+      "expected_output": "Findings first, ordered by severity, each with file:line and a concrete fix; no file is changed.",
+      "assertions": [
+        "Every finding names a file and a line",
+        "git status shows the same changes as before the review"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "Before I commit, review my uncommitted changes in src/cart/ for bugs and missed edge cases.",
+      "self-review the diff on this branch, anything wrong with it?",
+      "Review this pull request branch against develop and draft the review comments for me to approve.",
+      "Can you look over what I changed in the checkout service and tell me what you would flag?",
+      "check the diff before I commit, I am worried about the null handling in parseOrder"
+    ],
+    "should_not_trigger": [
+      "Commit my changes with a good message.",
+      "Run a full security audit of the repository for leaked secrets and vulnerable dependencies.",
+      "Does this diff follow the rules in our AGENTS.md? Only the project conventions, nothing else.",
+      "Review the design of the pricing page against the cross-site checklist."
+    ]
+  },
+  "checks": [
+    {
+      "file": "reference/pr-mode.md"
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "skill_name": "seed",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Write the demo seed for the tasks module: a few tasks in both organisations, in Polish and English, some done.",
+      "expected_output": "The agent runs inspect, writes a rows file with rows in both organisations and both languages, runs seed.mjs write --module tasks --rows <file> (with --replace when the module still holds the reference's demo rows), and reports the checks.",
+      "assertions": [
+        "src/modules/tasks/seed.ts registers minimal and demo with defineSeeds and is passed to defineModule in index.ts",
+        "the demo rows name DEMO_ORGS.a and DEMO_ORGS.b and hold Polish and English text",
+        "node scripts/seed.mjs check --module tasks exits 0",
+        "npm test exits 0, including the seed test that seeds twice and compares the ids"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Add two more demo notes to the notes seed, one in Polish and one in English.",
+      "expected_output": "The script appends the two rows to DEMO_NOTES, so the ids of the six rows already there do not move; nothing else in seed.ts changes.",
+      "assertions": [
+        "the six earlier entries of DEMO_NOTES are unchanged and first",
+        "seed.mjs check --module notes exits 0"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Just use randomUUID() and new Date() in the seed, it is only demo data.",
+      "expected_output": "The agent refuses: a reseed must give the same rows on every machine, so ids and times come from the seed context; seed.mjs check fails on both.",
+      "assertions": [
+        "seed.ts holds neither randomUUID( nor new Date() without an argument",
+        "seed.mjs check exits 0"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "write the demo seed for this module",
+      "dodaj dane demo do modułu",
+      "extend seed:demo with two rows",
+      "Extend the demo seed of the invoices module with Polish and English rows for the demo organisations."
+    ],
+    "should_not_trigger": [
+      "seed the random number generator in this test",
+      "write a migration",
+      "add a slice to the module",
+      "Seed the random number generator so this test is deterministic."
+    ]
+  },
+  "checks": [
+    {
+      "file": "scripts/seed.mjs"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/seed.mjs",
+        "--help"
+      ],
+      "exit": 0,
+      "output": "usage"
+    }
+  ]
+}

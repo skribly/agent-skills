@@ -1,0 +1,62 @@
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "trigger"
+    - if: $CI_PIPELINE_SOURCE == "web" && $ISSUE_NUMBER
+    - when: never
+
+stages:
+  - plan
+  - code
+  - review
+
+variables:
+  AGENT_CLI: claude
+  AGENT_PACKAGE: "@anthropic-ai/claude-code"
+  AGENT_LABEL: agent
+  AGENT_MAX_TURNS: "30"
+  AGENT_MAX_MINUTES: "20"
+  AGENT_MAX_FILES: "30"
+  AGENT_BASE: $CI_DEFAULT_BRANCH
+  GIT_DEPTH: "0"
+
+default:
+  image: node:22
+  timeout: 30m
+  interruptible: false
+  before_script:
+    - npm install -g "$AGENT_PACKAGE"
+
+agent-plan:
+  stage: plan
+  resource_group: agent-issue
+  script:
+    - node .agent-ci/run-agent.mjs plan
+  artifacts:
+    paths:
+      - .agent-ci/out/
+    expire_in: 1 week
+
+agent-code:
+  stage: code
+  needs:
+    - agent-plan
+  resource_group: agent-issue
+  script:
+    - node .agent-ci/run-agent.mjs code
+  artifacts:
+    paths:
+      - .agent-ci/out/
+    expire_in: 1 week
+
+agent-review:
+  stage: review
+  needs:
+    - agent-code
+  resource_group: agent-issue
+  script:
+    - node .agent-ci/run-agent.mjs review
+    - node .agent-ci/run-agent.mjs pr
+  artifacts:
+    paths:
+      - .agent-ci/out/
+    expire_in: 1 week

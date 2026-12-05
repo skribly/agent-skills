@@ -1,0 +1,19 @@
+{
+  "perm.noProfile": "no .skribly/project.json: run agent-skills project first",
+  "perm.wouldAdd": "would add {count}",
+  "perm.added": "added {count}",
+  "perm.upToDate": "up to date",
+  "perm.skipped": "skipped  {what}",
+  "perm.unknownAgents": "no allow-list file known for: {list} (known: {known})",
+  "status.own": "{file} already has a statusLine of its own; kept (use --force to replace it)",
+  "status.already": "{file}: statusLine already set",
+  "status.wouldSet": "would set statusLine in {file}",
+  "status.set": "set statusLine in {file}",
+  "config.usage": "usage: agent-skills config attribution off|on|status [--project <dir>]",
+  "config.statusOn": "{file}: attribution on",
+  "config.statusOff": "{file}: attribution off",
+  "config.wouldUpdate": "would update {file}: Claude Code commit/PR attribution {value}",
+  "config.updated": "updated {file}: Claude Code commit/PR attribution {value}",
+  "config.already": "{file} already has attribution {value}",
+  "config.otherAgents": "Other agents: agent-skills hooks install strips trailers from any tool at commit time."
+}

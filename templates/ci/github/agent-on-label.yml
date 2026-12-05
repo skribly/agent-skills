@@ -1,0 +1,112 @@
+name: Coding agent on an issue label
+
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agent-issue-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+env:
+  AGENT_CLI: ${{ vars.AGENT_CLI || 'claude' }}
+  AGENT_PACKAGE: ${{ vars.AGENT_PACKAGE || '@anthropic-ai/claude-code' }}
+  AGENT_LABEL: ${{ vars.AGENT_LABEL || 'agent' }}
+  AGENT_MAX_TURNS: ${{ vars.AGENT_MAX_TURNS || '30' }}
+  AGENT_MAX_MINUTES: ${{ vars.AGENT_MAX_MINUTES || '20' }}
+  AGENT_MAX_FILES: ${{ vars.AGENT_MAX_FILES || '30' }}
+  AGENT_BASE: ${{ github.event.repository.default_branch }}
+  ISSUE_NUMBER: ${{ github.event.issue.number }}
+  ISSUE_TITLE: ${{ github.event.issue.title }}
+  ISSUE_BODY: ${{ github.event.issue.body }}
+
+jobs:
+  plan:
+    if: github.event.label.name == (vars.AGENT_LABEL || 'agent')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install the agent
+        run: npm install -g "$AGENT_PACKAGE"
+      - name: Plan
+        run: node .agent-ci/run-agent.mjs plan
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: agent-plan
+          path: .agent-ci/out/
+          include-hidden-files: true
+
+  code:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: agent-plan
+          path: .agent-ci/out/
+      - name: Install the agent
+        run: npm install -g "$AGENT_PACKAGE"
+      - name: Code
+        run: node .agent-ci/run-agent.mjs code
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: agent-code
+          path: .agent-ci/out/
+          include-hidden-files: true
+
+  review:
+    needs: code
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: agent-code
+          path: .agent-ci/out/
+      - name: Install the agent
+        run: npm install -g "$AGENT_PACKAGE"
+      - name: Review
+        run: node .agent-ci/run-agent.mjs review
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      - name: Draft pull request
+        run: node .agent-ci/run-agent.mjs pr
+        env:
+          GH_TOKEN: ${{ github.token }}

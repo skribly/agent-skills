@@ -1,0 +1,8 @@
+{
+  "ignore": [
+    {
+      "files": "test/rules.test.mjs",
+      "rules": ["express/async-errors", "express/removed-methods", "security/password-hashing"]
+    }
+  ]
+}

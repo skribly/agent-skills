@@ -1,0 +1,44 @@
+{
+  "skill_name": "e2e-tests",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Write an e2e test for the password reset flow with Playwright.",
+      "expected_output": "A Playwright spec for the flow that runs alone, keeps traces on failure and has no fixed sleeps.",
+      "assertions": [
+        "The spec has no waitForTimeout call",
+        "Only the affected spec runs"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "Write an e2e test for the password reset flow with Playwright.",
+      "the Playwright spec checkout.spec.ts fails on CI with a timeout, fix it without adding sleeps",
+      "Run the e2e tests affected by my change to the cart page, not the whole suite.",
+      "Add a Playwright test for this flow: add to cart, apply coupon, pay."
+    ],
+    "should_not_trigger": [
+      "Click through the finished feature in the browser and report each acceptance criterion.",
+      "Write unit tests for the coupon calculation.",
+      "Take a screenshot of the cart page on mobile.",
+      "Write contract tests for the REST API from the OpenAPI spec."
+    ]
+  },
+  "checks": [
+    {
+      "file": "scripts/affected-specs.mjs"
+    },
+    {
+      "file": "scripts/pw-report.mjs"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/pw-report.mjs"
+      ],
+      "exit": 2,
+      "output": "not a Playwright JSON report"
+    }
+  ]
+}

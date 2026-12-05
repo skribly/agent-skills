@@ -1,0 +1,38 @@
+name: Bug report
+description: Something does not work as described
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what you saw instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. ...\n2. ...\n3. ..."
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The output of `agent-skills --version` (or the tag you installed).
+    validations:
+      required: true
+  - type: input
+    id: agent
+    attributes:
+      label: Agent and system
+      description: For example "Claude Code 2.1, macOS 26" or "Codex CLI 0.16, Windows 11".
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Output or logs
+      description: Paste the relevant output. Remove tokens, paths and anything private first.
+      render: text

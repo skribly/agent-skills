@@ -1,0 +1,12 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "categories": { "correctness": "error" },
+  "rules": {
+    "unicorn/prefer-string-starts-ends-with": "off",
+    "no-useless-escape": "off",
+    "no-control-regex": "off",
+    "unicorn/no-useless-spread": "off",
+    "no-unused-vars": ["error", { "ignoreRestSiblings": true }]
+  },
+  "ignorePatterns": ["node_modules/**"]
+}

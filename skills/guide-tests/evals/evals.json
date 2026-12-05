@@ -1,0 +1,41 @@
+{
+  "skill_name": "guide-tests",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "What should I test in the new invoice numbering code, and where does each test go?",
+      "expected_output": "Each behaviour is assigned to unit, integration or end to end, with the folder under tests/ that the existing layout uses.",
+      "assertions": [
+        "Every proposed test names its level",
+        "Every proposed test names its folder"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "What should I test in the new invoice numbering code, and where does each test go?",
+      "unit or integration for the repository class that talks to Postgres?",
+      "How are tests organised here? I am new to this repo and need to add tests for the billing domain.",
+      "Before writing tests for this feature, decide what deserves a test at each level."
+    ],
+    "should_not_trigger": [
+      "Run the tests and fix the failures.",
+      "Write the Pest tests for the refund service now.",
+      "Write a Playwright test for the checkout flow.",
+      "Why is test_checkout flaky on CI?"
+    ]
+  },
+  "checks": [
+    {
+      "file": "scripts/test-map.mjs"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/test-map.mjs"
+      ],
+      "exit": 0,
+      "output": "0 test file"
+    }
+  ]
+}

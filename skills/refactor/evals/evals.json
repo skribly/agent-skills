@@ -1,0 +1,28 @@
+{
+  "skill_name": "refactor",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Split this file: src/orders/service.ts is 1,800 lines. Do not change what it does.",
+      "expected_output": "Characterization tests first, then small verified steps with tests and types after each, and no feature change mixed in.",
+      "assertions": [
+        "Characterization tests exist before the first move",
+        "The tests pass after every step"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "Split this file: src/orders/service.ts is 1,800 lines. Do not change what it does.",
+      "remove duplication between the three CSV exporters without changing behaviour",
+      "Make this testable: the payment class creates its HTTP client inside the constructor.",
+      "Restructure this module into smaller functions, pin the current behaviour with tests first."
+    ],
+    "should_not_trigger": [
+      "Clean up the AI leftovers in the lines my agent added.",
+      "Add a new filter to the orders list.",
+      "Fix the bug where the total is off by one cent.",
+      "Rename the variable x to total on line 12."
+    ]
+  }
+}

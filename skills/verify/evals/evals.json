@@ -1,0 +1,83 @@
+{
+  "skill_name": "verify",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Does it actually work? Start the app the way it really runs and exercise the new /api/export endpoint.",
+      "expected_output": "The app starts with its own command, the agent waits until it answers, a smoke request exercises the endpoint, lint, types and related tests run, and each step reports pass or fail.",
+      "assertions": [
+        "A smoke request hits the changed path",
+        "No second copy of a running app is started"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "next dev is already running in the other terminal; check my change to the checkout page against it and tell me about compile errors.",
+      "expected_output": "The agent runs scripts/running.mjs, reuses the server the .next/dev/lock names instead of starting one, asks its /_next/mcp endpoint (get_compilation_issues) instead of running a full build, reads browser errors with --log, exercises the changed page and reports each step.",
+      "assertions": [
+        "No second next dev is started",
+        "No full next build is run to find compile errors"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Verify the signup change in this Rails app; I think the server from yesterday may still be up.",
+      "expected_output": "The agent runs scripts/running.mjs, which reports tmp/pids/server.pid as stale, starts the server once with the profile's dev command, waits until it answers, exercises the signup path and runs lint and the related tests.",
+      "assertions": [
+        "The stale pid file is reported, not trusted",
+        "Exactly one server is started and stopped at the end"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "Does it actually work? Start the app the way it really runs and exercise the new /api/export endpoint.",
+      "smoke test this change in the running app, not only the unit tests",
+      "Prove the password reset works in the real app: start it, hit the path, run lint, types and related tests.",
+      "The dev server is already running on port 3000, verify my change against it without starting a second copy.",
+      "Is a dev server already up for this project? Reuse it and check my change there."
+    ],
+    "should_not_trigger": [
+      "Walk the feature through every acceptance criterion with screenshots in the browser.",
+      "Write a load test for the export endpoint.",
+      "Verify my email address in the GitHub settings.",
+      "Fix the failing unit tests in a loop.",
+      "Add a dev script to package.json that restarts the server with nodemon."
+    ]
+  },
+  "checks": [
+    {
+      "file": "scripts/running.mjs"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/running.mjs"
+      ],
+      "exit": 0,
+      "output": "nothing running found from framework signals"
+    },
+    {
+      "file": "evals/files/stale-next/.next/dev/lock"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/running.mjs",
+        "{skill}/evals/files/stale-next"
+      ],
+      "exit": 0,
+      "output": "Next\\.js: \\.next/dev/lock is stale"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/running.mjs",
+        "{skill}/evals/files/stale-rails",
+        "--json"
+      ],
+      "exit": 0,
+      "output": "\"state\": \"stale\""
+    }
+  ]
+}

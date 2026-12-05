@@ -1,0 +1,52 @@
+{
+  "skill_name": "deps-update",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Update the dependencies of this project, but group them by risk and read the changelogs of the major bumps.",
+      "expected_output": "Outdated packages listed by risk, changelogs read for the major bumps, one group upgraded at a time with tests after each and a commit per group.",
+      "assertions": [
+        "The tests run after each group",
+        "Each group has its own commit"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "Update the dependencies of this project, but group them by risk and read the changelogs of the major bumps.",
+      "dependabot is red with 14 PRs, can you upgrade the packages safely instead",
+      "Bump Django from 4.2 to 5.1 and fix whatever breaks.",
+      "upgrade packages in the pnpm workspace one group at a time with tests after each"
+    ],
+    "should_not_trigger": [
+      "Audit our dependencies for known vulnerabilities and report them, do not change anything.",
+      "Write the release notes for the version that ships the upgrades.",
+      "Add the lodash package to the project.",
+      "Set up GitHub Actions to cache node_modules."
+    ]
+  },
+  "checks": [
+    {
+      "file": "scripts/outdated.mjs"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/outdated.mjs"
+      ],
+      "exit": 0,
+      "output": "no supported package manager"
+    },
+    {
+      "file": "scripts/dependabot.mjs"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/dependabot.mjs"
+      ],
+      "exit": 0,
+      "output": "nothing for Dependabot to watch"
+    }
+  ]
+}

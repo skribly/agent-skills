@@ -1,0 +1,28 @@
+{
+  "skill_name": "correct",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Agents keep importing from the internal db module directly instead of the repository layer. Make this impossible to get wrong.",
+      "expected_output": "The mistake is explained, a guard (a lint rule, a type or a test) is proposed, and it is added only after the user agrees.",
+      "assertions": [
+        "Nothing is added before the user agrees",
+        "The guard fails on the wrong import"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "Agents keep importing from the internal db module directly instead of the repository layer. Make this impossible to get wrong.",
+      "every agent keeps doing X: they call fetch without our wrapper. Turn that into a guard, not another note.",
+      "The same mistake again, agents keep writing dates as local time. Can we add a type or lint rule so it stops for good?",
+      "Make it impossible for agents to edit the generated skills.json by hand."
+    ],
+    "should_not_trigger": [
+      "Remember that the test command here is npm run test:unit.",
+      "Fix this one bug in the date formatter.",
+      "Clean up the AI-written leftovers in my diff.",
+      "Check whether my diff follows AGENTS.md."
+    ]
+  }
+}

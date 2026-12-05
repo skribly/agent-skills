@@ -1,0 +1,7 @@
+# Hono: rules
+
+Generated from `rules/hono/` by `agent-skills manifest --write`; change the rule files, not this one.
+
+- **hono/http-exception** (medium, 4+): Expected HTTP errors are thrown as `HTTPException` and turned into responses in one `app.onError` handler. Fix: Throw `new HTTPException(status, { message, cause })`; in `app.onError` return `err.getResponse()` for it (copy any headers set on the context, which it does not see) and log anything else before a generic 500. [source](https://hono.dev/docs/api/exception)
+- **hono/validated-input** (medium, 4+): A Hono route reads request data through a validator middleware and `c.req.valid()`, not by parsing the raw body. Fix: Add `validator()` from `hono/validator` or a schema middleware (`@hono/zod-validator`, `@hono/standard-validator`) for each target (`json`, `form`, `query`, `param`, `header`, `cookie`) and read `c.req.valid(target)`. Tests send the matching `Content-Type`, or the body arrives as `{}`. [source](https://hono.dev/docs/guides/validation)
+- **hono/handlers-after-path** (low, 4+): Hono handlers are written right after the route path, not as separate controller functions typed with `Context`. Fix: Pass the handler inline to `app.get(path, ...)`; when one must live apart, build it with `createFactory().createHandlers()` from `hono/factory`, and split a large app with `app.route()`. [source](https://hono.dev/docs/guides/best-practices)

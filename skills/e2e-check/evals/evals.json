@@ -1,0 +1,41 @@
+{
+  "skill_name": "e2e-check",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "The invite-a-teammate feature is finished. Click through the feature in the browser, one scenario per acceptance criterion.",
+      "expected_output": "One scenario per acceptance criterion against the running app, headless, each passed or failed with a screenshot per step; no second copy of the app is started.",
+      "assertions": [
+        "No visible browser window opens",
+        "Each scenario has a screenshot per step"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "The invite-a-teammate feature is finished. Click through the feature in the browser, one scenario per acceptance criterion.",
+      "walk it in the browser against the dev server that is already running and screenshot each step",
+      "Check the flow end to end before I open the pull request: sign up, confirm email, land on the dashboard.",
+      "verify passed, now walk the feature through a headless browser the way a user would"
+    ],
+    "should_not_trigger": [
+      "Write a Playwright spec for the signup flow and add it to the test suite.",
+      "Screenshot the new button at mobile width.",
+      "Smoke test the API after my change.",
+      "Run the existing e2e test suite."
+    ]
+  },
+  "checks": [
+    {
+      "file": "scripts/e2e-env.mjs"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/e2e-env.mjs"
+      ],
+      "exit": 0,
+      "output": "browser tests: none"
+    }
+  ]
+}

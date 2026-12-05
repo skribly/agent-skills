@@ -1,0 +1,78 @@
+{
+  "trains": [
+    {
+      "train": "0.2",
+      "released": "2026-11-11",
+      "versions": {
+        "core": "0.2.0",
+        "ui": "0.1.0",
+        "agent-skills": "0.2.0"
+      },
+      "sites": {
+        "website": "b172119",
+        "docs": "0ab02e3"
+      },
+      "minimum": {
+        "agent": "0.1.0",
+        "tracker": "0.1.0"
+      },
+      "tested": {
+        "node": "26",
+        "astro": "7.4.7",
+        "react": "19.3.1",
+        "next": "16.4.6"
+      },
+      "note": "Baseline before the first train: core v0.2.0, ui v0.1.0 (its restore tag) and agent-skills 0.2.0 by package.json (its release workflow has tagged up to v0.2.14). Train 0.3 is the first one set by scripts/train.mjs."
+    },
+    {
+      "train": "0.3",
+      "released": "2026-11-14",
+      "versions": {
+        "core": "0.3.0",
+        "agent-skills": "0.3.0"
+      },
+      "follows": [
+        "ui"
+      ],
+      "sites": {
+        "website": "b172119",
+        "docs": "0ab02e3"
+      },
+      "minimum": {
+        "agent": "0.1.0",
+        "tracker": "0.1.0"
+      },
+      "tested": {
+        "node": "26.13.0",
+        "astro": "7.4.7",
+        "react": "19.3.1",
+        "next": "16.4.6"
+      }
+    },
+    {
+      "train": "0.4",
+      "released": "2026-12-04",
+      "versions": {
+        "agent-skills": "0.4.0"
+      },
+      "follows": [
+        "core",
+        "ui"
+      ],
+      "sites": {
+        "website": "be96af2",
+        "docs": "b9a182b"
+      },
+      "minimum": {
+        "agent": "0.1.0",
+        "tracker": "0.1.0"
+      },
+      "tested": {
+        "node": "26.13.0",
+        "astro": "7.4.7",
+        "react": "19.3.1",
+        "next": "16.4.6"
+      }
+    }
+  ]
+}

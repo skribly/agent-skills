@@ -1,0 +1,42 @@
+{
+  "skill_name": "api-tests",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Write contract tests for our REST API from openapi.yaml, including the 401 and 422 cases.",
+      "expected_output": "Tests driven by the spec cover the auth failure and validation error cases and run with the project's test command.",
+      "assertions": [
+        "A test asserts a 401 response",
+        "A test asserts a 422 response"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "Write contract tests for our REST API from openapi.yaml, including the 401 and 422 cases.",
+      "test the API endpoints for pagination and idempotency of POST /payments",
+      "Check the endpoints against the OpenAPI spec, I think /orders drifted from it.",
+      "Add API regression tests for the GraphQL resolvers in src/graphql/."
+    ],
+    "should_not_trigger": [
+      "Write a Playwright test for the checkout flow in the browser.",
+      "Load test the /search endpoint with k6 up to 500 virtual users.",
+      "Write unit tests for the price calculation function in src/pricing.ts.",
+      "Generate an OpenAPI document from our Express routes."
+    ]
+  },
+  "checks": [
+    {
+      "file": "scripts/openapi-map.mjs"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/openapi-map.mjs",
+        "--help"
+      ],
+      "exit": 2,
+      "output": "usage"
+    }
+  ]
+}

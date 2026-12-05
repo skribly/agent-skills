@@ -1,0 +1,15 @@
+{
+  "manifest.dryNeedsWrite": "--dry-run goes with --write (manifest --check writes nothing)",
+  "manifest.synced": "synced {file}",
+  "manifest.wouldUpdate": "would update: {file}",
+  "manifest.dryNothing": "Dry run: nothing was written.",
+  "manifest.wrote": "wrote skills.json ({count} skills)",
+  "manifest.wroteWithDoc": "wrote skills.json ({count} skills) and {doc}",
+  "manifest.wroteFile": "wrote {file}",
+  "manifest.wouldSync": "would sync: {error}",
+  "manifest.error": "error: {error}",
+  "manifest.ok": "ok: {count} skills valid, skills.json, plugin manifests and template copies up to date",
+  "manifest.tech": "{tech} ({name}): {rules} rules, {checked} checked · {skills}",
+  "manifest.techVendor": "{tech} ({name}): {rules} rules, {checked} checked · {skills} · vendor {vendor}",
+  "manifest.techTotal": "{count} technologies, {rules} rules"
+}

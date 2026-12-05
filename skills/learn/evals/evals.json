@@ -1,0 +1,42 @@
+{
+  "skill_name": "learn",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Remember this: the tests here need DATABASE_URL pointing at the test database.",
+      "expected_output": "The lesson is added to .skribly/lessons.md under a scope with the date and source after the user agrees; no secret is stored.",
+      "assertions": [
+        "The lesson sits under a scope heading",
+        "No credential value is written"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "Remember this: the tests here need DATABASE_URL pointing at the test database.",
+      "note that for next time: never run the seeders against staging",
+      "What have we learned about this project so far? List the lessons for the api folder.",
+      "Prune the lessons file, a few of them are out of date."
+    ],
+    "should_not_trigger": [
+      "Agents keep making the same mistake with dates, add a guard so it stops for good.",
+      "Write the as-built documentation of the payment feature.",
+      "Save state so I can continue in another session.",
+      "Teach me how React hooks work."
+    ]
+  },
+  "checks": [
+    {
+      "file": "scripts/lessons.mjs"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/lessons.mjs",
+        "--help"
+      ],
+      "exit": 2,
+      "output": "usage"
+    }
+  ]
+}

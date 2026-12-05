@@ -1,0 +1,15 @@
+{
+  "manifest.dryNeedsWrite": "--dry-run działa z --write (manifest --check niczego nie zapisuje)",
+  "manifest.synced": "zsynchronizowano {file}",
+  "manifest.wouldUpdate": "zaktualizowałoby: {file}",
+  "manifest.dryNothing": "Próba: niczego nie zapisano.",
+  "manifest.wrote": "zapisano skills.json (skille: {count})",
+  "manifest.wroteWithDoc": "zapisano skills.json (skille: {count}) i {doc}",
+  "manifest.wroteFile": "zapisano {file}",
+  "manifest.wouldSync": "zsynchronizowałoby: {error}",
+  "manifest.error": "błąd: {error}",
+  "manifest.ok": "ok: poprawne skille: {count}; skills.json, manifesty wtyczek i kopie szablonów są aktualne",
+  "manifest.tech": "{tech} ({name}): reguły: {rules}, sprawdzane: {checked} · {skills}",
+  "manifest.techVendor": "{tech} ({name}): reguły: {rules}, sprawdzane: {checked} · {skills} · dostawca {vendor}",
+  "manifest.techTotal": "technologie: {count}, reguły: {rules}"
+}

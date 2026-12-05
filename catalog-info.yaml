@@ -1,0 +1,11 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: agent-skills
+  title: agent-skills
+  description: 'Portable skills that carry the Skribly way of working into every coding agent, with one installer for eight agents and a task client.'
+spec:
+  type: tool
+  lifecycle: experimental
+  owner: dawid-olko
+  system: skribly

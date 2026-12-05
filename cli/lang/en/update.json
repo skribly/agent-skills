@@ -1,0 +1,18 @@
+{
+  "update.channel": "--channel must be {first} or {second}",
+  "update.noTag": "No {channel} release tag in {url} yet; agent-skills {version} stays.",
+  "update.upToDate": "agent-skills {version} is up to date (newest {channel} tag in {url}: {tag}).",
+  "update.moving": "agent-skills {version} -> {tag} ({channel}, {url})",
+  "update.package": "This copy was unpacked by npx or npm, so it is not changed in place. Run:",
+  "update.notGit": "{repo} is not a git checkout, so it is not changed in place. Run:",
+  "update.reapply": "It re-applies every recorded install from the new version.",
+  "update.dirty": "Not updated: {repo} has local changes (git status). Commit or stash them, then run agent-skills update again.",
+  "update.howBranch": "fast-forward {branch} to {tag}",
+  "update.howDetached": "check out {tag} (detached)",
+  "update.dry": "Dry run: would fetch {tag}, {how}, then run agent-skills sync. Nothing was changed.",
+  "update.fetchFailed": "cannot fetch {tag} from {url}: {error}",
+  "update.diverged": "Not updated: {branch} has commits that {tag} does not. Check out the tag yourself (git -C \"{repo}\" checkout {tag}) or merge it.",
+  "update.mergeFailed": "cannot fast-forward to {tag}: {error}",
+  "update.checkoutFailed": "cannot check out {tag}: {error}",
+  "update.moved": "Moved {repo} to {tag} ({how})."
+}

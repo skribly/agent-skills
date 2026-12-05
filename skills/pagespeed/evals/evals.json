@@ -1,0 +1,42 @@
+{
+  "skill_name": "pagespeed",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "our Lighthouse score dropped to 54, improve LCP and CLS on the home page",
+      "expected_output": "A condensed report of the top opportunities for mobile and desktop, fixes for the framework, and a measurement after each fix.",
+      "assertions": [
+        "A measurement is taken before and after",
+        "The fixes name the LCP element"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "Why is the page slow on mobile? Run PageSpeed Insights on https://example.com/pricing and fix the top issues.",
+      "our Lighthouse score dropped to 54, improve LCP and CLS on the home page",
+      "Check Core Web Vitals for localhost:3000 before the release, mobile and desktop.",
+      "INP is bad on the product page of our Next.js shop, find and fix the cause"
+    ],
+    "should_not_trigger": [
+      "The /api/orders endpoint takes 4 seconds, find the slow query.",
+      "Load test the checkout API with k6.",
+      "Audit the meta tags and sitemap of the site.",
+      "Make the Docker build faster."
+    ]
+  },
+  "checks": [
+    {
+      "file": "scripts/psi.mjs"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/psi.mjs",
+        "--help"
+      ],
+      "exit": 1,
+      "output": "usage"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "skill_name": "train-skills",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Set up agent-skills here and fit the skills to this repo: init, the profile, the checks and the lessons.",
+      "expected_output": "init runs, the profile is read and confirmed, the checks run once, lessons with a scope and a citation are saved after the person's OK, and project skills are only proposed.",
+      "assertions": [
+        ".skribly/project.json exists",
+        "No lesson is saved without the person's OK"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "Set up agent-skills here and fit the skills to this repo: init, the profile, the checks and the lessons.",
+      "train the skills for this project, it is a Django monorepo we just cloned",
+      "First session in this repository, there is no .skribly/project.json yet. Fit the skills to it in one loop.",
+      "Fit the skills to this repo and propose small project-specific skills if they are worth it."
+    ],
+    "should_not_trigger": [
+      "Remember this lesson: the tests need DATABASE_URL.",
+      "Train a machine learning model on this CSV.",
+      "Install the agent-skills CLI globally on my laptop.",
+      "Write a new skill from scratch for deploying to Fly.io."
+    ]
+  }
+}

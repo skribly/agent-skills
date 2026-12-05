@@ -1,0 +1,31 @@
+{
+  "data": {
+    "issue": {
+      "id": "8f1c3a52-0000-4000-8000-000000000001",
+      "identifier": "ENG-12",
+      "title": "Rate-limit the login endpoint",
+      "description": "Brute force is possible.\n\n![graph](https://uploads.linear.app/abc/def/graph.png)",
+      "url": "https://linear.app/example/issue/ENG-12/rate-limit-the-login-endpoint",
+      "priorityLabel": "Urgent",
+      "createdAt": "2026-10-10T08:00:00.000Z",
+      "updatedAt": "2026-10-25T08:00:00.000Z",
+      "dueDate": null,
+      "estimate": 3,
+      "state": { "name": "Todo", "type": "unstarted" },
+      "team": { "name": "Engineering", "key": "ENG" },
+      "project": { "name": "Hardening" },
+      "assignee": { "name": "Kasia" },
+      "creator": { "name": "Tomek" },
+      "labels": { "nodes": [{ "name": "security" }] },
+      "parent": null,
+      "children": { "nodes": [{ "identifier": "ENG-13", "title": "Add metrics" }] },
+      "attachments": { "nodes": [{ "id": "att-1", "title": "Incident report", "url": "https://docs.example.test/incident" }] },
+      "comments": {
+        "nodes": [
+          { "id": "c-2", "body": "Use a sliding window.", "createdAt": "2026-10-12T08:00:00.000Z", "user": { "name": "Kasia" } },
+          { "id": "c-1", "body": "Seen in logs.", "createdAt": "2026-10-11T08:00:00.000Z", "user": { "name": "Tomek" } }
+        ]
+      }
+    }
+  }
+}

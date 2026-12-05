@@ -1,0 +1,42 @@
+{
+  "skill_name": "spec",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Write a spec for this task: rate limiting of the public API, with phases that each end with an exact check.",
+      "expected_output": ".tasks/specs/SPEC-slug.md with the goal, scope in and out, files and contracts, and phases that each end with an exact check; the agent waits for approval.",
+      "assertions": [
+        "The spec file exists under .tasks/specs/",
+        "Every phase ends with a check command"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "Write a spec for this task: rate limiting of the public API, with phases that each end with an exact check.",
+      "spec this task before anyone builds it, the CSV import",
+      "Cut task 2 of the plan into a spec and wait for my approval.",
+      "How exactly do we build the webhook retries? Goal, scope in and out, files, contracts and phases."
+    ],
+    "should_not_trigger": [
+      "Break the whole billing epic into an ordered plan.",
+      "Implement the approved spec for rate limiting.",
+      "Write an OpenAPI spec for the orders endpoints.",
+      "Write the Playwright spec for the login page."
+    ]
+  },
+  "checks": [
+    {
+      "file": "scripts/spec.mjs"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/spec.mjs",
+        "--help"
+      ],
+      "exit": 2,
+      "output": "usage"
+    }
+  ]
+}

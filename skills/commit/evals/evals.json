@@ -1,0 +1,45 @@
+{
+  "skill_name": "commit",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Write a Conventional Commit for the changes in src/api/users.ts and commit after I check it.",
+      "expected_output": "A message in the project's convention and the exact file list are shown; nothing is committed until the user approves; the message carries no trailer.",
+      "assertions": [
+        "git log shows no new commit before approval",
+        "The message has no Co-Authored-By or Generated with line"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "commit this",
+      "What should the commit message say for these changes? Follow how this repo writes them.",
+      "I have the auth fix and an unrelated typo fix staged together, split them into clean commits.",
+      "Write a Conventional Commit for the changes in src/api/users.ts and commit after I check it.",
+      "ok the tests pass, let's commit the migration and the model change"
+    ],
+    "should_not_trigger": [
+      "Merge this branch into develop and delete it.",
+      "Write the CHANGELOG entries for everything since the last tag.",
+      "Write the description of the pull request for this branch.",
+      "Explain what git rebase --onto does with an example."
+    ]
+  },
+  "checks": [
+    {
+      "file": "scripts/convention.mjs"
+    },
+    {
+      "file": "reference/rules.md"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/convention.mjs"
+      ],
+      "exit": 1,
+      "output": "not a git repository"
+    }
+  ]
+}

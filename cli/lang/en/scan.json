@@ -1,0 +1,11 @@
+{
+  "scan.needsFolder": "scan needs one or more skill folders (or a folder of skills)",
+  "scan.noSkill": "no SKILL.md found in {dir}",
+  "scan.total": "{count} skill(s) scanned: {errors} error(s), {warnings} warning(s).",
+  "lock.none": "no {file} in {root} (install --scope project or init writes one)",
+  "lock.error": "error: {error}",
+  "lock.tracked": "tracked",
+  "lock.modified": "modified",
+  "lock.missing": "missing",
+  "lock.total": "{count} skill(s) in {file}."
+}

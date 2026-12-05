@@ -1,0 +1,41 @@
+{
+  "skill_name": "db-migrations",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "is this migration safe? it adds a NOT NULL column without a default",
+      "expected_output": "The lock and the failing NOT NULL are named, and the migration is rewritten into expand and contract steps with a rollback.",
+      "assertions": [
+        "The answer names the table lock risk",
+        "The rewrite has a rollback"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "Review this migration before it runs on production, the orders table has 80 million rows.",
+      "is this migration safe? it adds a NOT NULL column without a default",
+      "I need to rename a column safely in Postgres with Prisma, zero downtime please.",
+      "Write an Alembic migration that adds an index and backfills the new status column in batches."
+    ],
+    "should_not_trigger": [
+      "Write demo seed data for the invoices module.",
+      "This query on orders is slow, find the missing index with EXPLAIN.",
+      "Back up the production database before the weekend.",
+      "Write the ADR for moving from MySQL to Postgres."
+    ]
+  },
+  "checks": [
+    {
+      "file": "scripts/migration-lint.mjs"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/migration-lint.mjs"
+      ],
+      "exit": 0,
+      "output": "0 migration file"
+    }
+  ]
+}

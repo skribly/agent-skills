@@ -1,0 +1,57 @@
+{
+  "skill_name": "project-docs",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Document this project: overview, architecture, modules and how to run and test it, in a .docs folder.",
+      "expected_output": "A .docs/ folder with overview, architecture, modules, data flow, how to run and test and decisions, plus a short AGENTS.md and CLAUDE.md that point to it.",
+      "assertions": [
+        ".docs/ has an overview file",
+        "AGENTS.md links to .docs/"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "Document this project: overview, architecture, modules and how to run and test it, in a .docs folder.",
+      "our CLAUDE.md is 600 lines, slim down AGENTS.md and CLAUDE.md and move the knowledge into .docs",
+      "Write onboarding documentation for this repository so a new developer can find their way.",
+      "Update the docs after these changes to the module layout.",
+      "Is our AGENTS.md out of date? Check it for drift against the code: renamed folders, removed npm scripts.",
+      "Generate AGENTS.md rules from how this repository is actually written, and show where each rule comes from.",
+      "Compare the fixed tasks with and without the AGENTS.md rules generated from the code, and score the recorded runs."
+    ],
+    "should_not_trigger": [
+      "Write down how the new payment retry feature works now that it is done.",
+      "Record the decision to use Redis for sessions as an ADR.",
+      "Did I update the docs and translations with this change?",
+      "Write JSDoc comments for every function in utils.ts."
+    ]
+  },
+  "checks": [
+    {
+      "file": "scripts/repo-map.mjs"
+    },
+    {
+      "file": "scripts/drift.mjs"
+    },
+    {
+      "file": "scripts/rules.mjs"
+    },
+    {
+      "file": "scripts/measure.mjs"
+    },
+    {
+      "file": "evals/measure.json"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/measure.mjs",
+        "tasks"
+      ],
+      "exit": 0,
+      "output": "variant without:"
+    }
+  ]
+}

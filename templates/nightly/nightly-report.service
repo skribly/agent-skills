@@ -1,0 +1,10 @@
+[Unit]
+Description=Nightly report of one repository (agent-skills template)
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/repos/REPOSITORY
+ExecStartPre=/usr/bin/git pull --ff-only
+ExecStart=/usr/bin/env node .skribly/nightly-report.mjs --timeout 15m
+TimeoutStartSec=2h
+Nice=10

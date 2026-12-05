@@ -1,0 +1,44 @@
+{
+  "skill_name": "task",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Take GitHub issue #214 (export invoices as CSV) and work it end to end.",
+      "expected_output": "The issue is fetched by the tracker script, an analysis with the files to change waits for approval, a branch follows the approval, .tasks/ STATE.md is updated after each stage and the commit is proposed, not made, until the user says OK.",
+      "assertions": [
+        "No commit exists before the user approves",
+        "A STATE.md file exists under .tasks/ and names the current stage",
+        "The proposed commit message has no Co-Authored-By line"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "Take GitHub issue #214 (export invoices as CSV) and work it end to end: analysis first, then a branch once I approve.",
+      "start task ABC-42 from Jira, the one about the password reset email",
+      "Resume the task we started yesterday on the billing module, the STATE.md under .tasks/ should say where we stopped.",
+      "Pick up Redmine ticket 5531 and implement it, but show me the plan before you touch any code.",
+      "continue where we left off on the Linear issue for the onboarding wizard"
+    ],
+    "should_not_trigger": [
+      "How long would issue #214 take? I only need an estimate for the client, no code.",
+      "Break the new reporting module epic into an ordered plan of small tasks.",
+      "Draft a comment for issue #88 telling the reporter we need a screenshot.",
+      "Write the spec for task 3 of the billing plan as a SPEC file and wait for my approval."
+    ]
+  },
+  "checks": [
+    {
+      "file": "scripts/tasks.mjs"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/tasks.mjs",
+        "--help"
+      ],
+      "exit": 0,
+      "output": "tracker client"
+    }
+  ]
+}

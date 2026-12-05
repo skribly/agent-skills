@@ -1,0 +1,28 @@
+{
+  "skill_name": "merge",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "The feature is done and green, merge it into develop and clean up the branch.",
+      "expected_output": "The branch is checked clean and green, develop is brought in, the merge follows the project's style, and the branch and worktree are removed only after the user agrees; main is never touched and nothing is force pushed.",
+      "assertions": [
+        "No force push happens",
+        "The branch still exists until the user agrees to remove it"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "The feature is done and green, merge it into develop and clean up the branch.",
+      "finish the branch feat/export-csv",
+      "Merge feat/login-rate-limit into develop the way this project does it, then remove the branch and its worktree.",
+      "We are done with this worktree, can you bring in the latest develop, merge and clean it up?"
+    ],
+    "should_not_trigger": [
+      "Resolve the merge conflict in package-lock.json for me.",
+      "Commit these changes with a proper message.",
+      "Prepare the release 0.4 and check the release checklist.",
+      "Review the whole branch before I open a pull request."
+    ]
+  }
+}

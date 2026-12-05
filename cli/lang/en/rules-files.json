@@ -1,0 +1,10 @@
+{
+  "rulefiles.create": "write",
+  "rulefiles.update": "update",
+  "rulefiles.same": "up to date",
+  "rulefiles.kept": "kept (not generated; --force replaces it)",
+  "rulefiles.would": "would ",
+  "rulefiles.line": "{would}{verb} {rel}",
+  "rulefiles.summary": "{count} rule file(s) for {agents} agent(s).",
+  "rules.none": "No rule fits."
+}

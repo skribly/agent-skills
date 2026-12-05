@@ -1,0 +1,28 @@
+{
+  "skill_name": "report",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Write a delivery report for issue #214 for the person who asked for it: each requirement, where it is, how it was checked.",
+      "expected_output": "Each requirement mapped to the code, the command or test that checked it and its result, what is not done and why, and the remaining risks.",
+      "assertions": [
+        "Every requirement has a check with its result",
+        "The report is built from the diff, not the plan"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "Write a delivery report for issue #214 for the person who asked for it: each requirement, where it is, how it was checked.",
+      "what did we deliver for the export feature? the PM wants a summary",
+      "Summary for the PM: map the spec's requirements to the code and the tests, and say what is not done.",
+      "The client asked what was built this sprint for the onboarding task. Write the report from the diff and the checks."
+    ],
+    "should_not_trigger": [
+      "Write the release notes for version 2.3.",
+      "Save state so another agent can continue.",
+      "Generate a test coverage report.",
+      "Draft a progress comment on the Jira issue."
+    ]
+  }
+}

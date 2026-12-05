@@ -1,0 +1,52 @@
+{
+  "skill_name": "adr",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "We chose Hono over Express for the HTTP layer of the new app because it runs on the fetch API. Write the ADR.",
+      "expected_output": "A new numbered file in .docs/adr with status proposed, two or more options, and the sections Confidence, Reopen when, Exit plan and Confirmation filled in; the index lists it.",
+      "assertions": [
+        "grep -c \"Exit plan\" on the new file prints at least 1",
+        "the file name matches NNNN-title-with-dashes.md",
+        "node scripts/adr.mjs check exits 0 once TODO placeholders are replaced"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Edit ADR 0001 (status accepted) to say we now use Fastify.",
+      "expected_output": "The skill refuses to edit the accepted ADR and supersedes it: a new ADR links to ADR 0001 and only the old status line changes.",
+      "assertions": [
+        "the body of 0001 is unchanged and its status reads superseded by the new ADR",
+        "the new ADR contains a Supersedes link to 0001"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "write an ADR for choosing Postgres row-level security",
+      "record this decision about the queue library",
+      "supersede ADR 0004",
+      "We decided to keep sessions in Redis instead of the database. Record this decision before the code lands."
+    ],
+    "should_not_trigger": [
+      "write release notes for 0.3.0",
+      "rename this variable",
+      "document the project architecture in .docs",
+      "Write the architecture overview of this repository for new developers."
+    ]
+  },
+  "checks": [
+    {
+      "file": "scripts/adr.mjs"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/adr.mjs",
+        "--help"
+      ],
+      "exit": 2,
+      "output": "usage: adr"
+    }
+  ]
+}

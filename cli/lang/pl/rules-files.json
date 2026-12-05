@@ -1,0 +1,10 @@
+{
+  "rulefiles.create": "zapisz",
+  "rulefiles.update": "zaktualizuj",
+  "rulefiles.same": "aktualny",
+  "rulefiles.kept": "zostawiony (nie wygenerowany; --force go zastąpi)",
+  "rulefiles.would": "zostałby: ",
+  "rulefiles.line": "{would}{verb} {rel}",
+  "rulefiles.summary": "Pliki reguł: {count}, agenci: {agents}.",
+  "rules.none": "Żadna reguła nie pasuje."
+}

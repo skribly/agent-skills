@@ -1,0 +1,50 @@
+{
+  "skill_name": "upgrade",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Upgrade this app from Laravel 11 to Laravel 12 following the official upgrade guide.",
+      "expected_output": "The agent reads the installed version from the lock file and the Laravel 12 upgrade guide, splits the breaking changes that apply into areas, and for each area writes a failing or pinning test first, bumps with composer, changes only what the guide names, runs the checks and waits for the person's OK before the next area.",
+      "assertions": [
+        "A test is written before each area's change",
+        "The person is asked before moving to the next area",
+        "The lock file is changed only through the package manager"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Take this app to Next.js 16. Use the official codemod, but show me what it plans to change first.",
+      "expected_output": "The agent reads the installed next version from the lock file, the Next.js 16 upgrade guide and the plan of npx @next/codemod upgrade before running it, lists the breaking changes that apply (async request APIs, middleware.ts to proxy.ts, Node.js 20.9+), and works area by area with a test first and the person's OK between areas.",
+      "assertions": [
+        "The codemod's plan is shown before it runs",
+        "Each area ends with checks and a stop for the person's OK",
+        "The Node.js runtime change is its own area"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "We started the Django 5 upgrade; the ORM area is red and I do not see a quick fix. What now?",
+      "expected_output": "The agent reverts only the ORM area's changes, reports the failing test and the guide section it belongs to, keeps the areas already done, and asks whether to go on with the next area or stop.",
+      "assertions": [
+        "Only the red area is reverted",
+        "The person is asked before the next area starts"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "Upgrade this app from Laravel 11 to Laravel 12 following the official upgrade guide.",
+      "move us to Next.js 16, one area at a time",
+      "We are on Django 4.2, migrate the project to Django 5.1 with the migration guide.",
+      "major version upgrade of Angular from 18 to 20, use ng update and check with me between steps",
+      "Migrate this app from Rails 7.2 to Rails 8.0 with the migration guide and rails app:update, one area at a time."
+    ],
+    "should_not_trigger": [
+      "Bump all patch and minor versions of our npm packages.",
+      "Write a database migration that adds a status column to orders.",
+      "Bump eslint and prettier to their latest minor versions and fix the lint output.",
+      "Review the diff of this pull request.",
+      "Update the lodash patch version to fix the audit warning."
+    ]
+  }
+}

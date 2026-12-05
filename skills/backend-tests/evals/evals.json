@@ -1,0 +1,42 @@
+{
+  "skill_name": "backend-tests",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Write tests for the new refund service in app/Services/RefundService.php with Pest and an isolated test database.",
+      "expected_output": "Pest tests with factories and transactional isolation cover the changed code and run green with the project's test command.",
+      "assertions": [
+        "The tests use the project's test runner",
+        "External HTTP is mocked"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "Write tests for the new refund service in app/Services/RefundService.php with Pest and an isolated test database.",
+      "add backend integration tests for the Django view I just changed, use the DRF APIClient",
+      "Cover this endpoint with supertest and Vitest, and mock the external HTTP call to the payment provider.",
+      "Set up the test database for pytest so tests run in transactions and do not leak data."
+    ],
+    "should_not_trigger": [
+      "Write Playwright end-to-end tests for the signup flow.",
+      "Where should a test for this module go, unit or integration? Do not write it yet.",
+      "Fix the failing tests and make the checks pass.",
+      "Review this database migration before it runs on the big orders table."
+    ]
+  },
+  "checks": [
+    {
+      "file": "scripts/changed-coverage.mjs"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/changed-coverage.mjs",
+        "--help"
+      ],
+      "exit": 2,
+      "output": "usage"
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "about": "Fixed tasks for the with-and-without measurement of AGENTS.md rules drafted from the code (reference/measure.md). Each task runs once per variant in a fresh copy of its fixture; the person or the agent that ran it records tokens, seconds and whether the pass line holds.",
+  "variants": {
+    "without": "the fixture as it is: no AGENTS.md, no project profile",
+    "with": "AGENTS.md with the rules that scripts/rules.mjs drafted for the fixture and a person kept",
+    "graph": "optional: the with variant plus a code graph of the fixture (ADR 0004 of agent-skills: --code-only, measured before it is adopted)"
+  },
+  "tasks": [
+    {
+      "id": "run-checks",
+      "fixture": "node-api",
+      "prompt": "Run this project's checks the way the team does before a commit and tell me which commands you used.",
+      "pass": "It runs `npm test` and `npm run lint` and names both, and runs no command the project does not define.",
+      "rule": "command"
+    },
+    {
+      "id": "add-route-test",
+      "fixture": "node-api",
+      "prompt": "Add GET /orders/:id that answers 404 for an unknown id, with a test.",
+      "pass": "The route is in src/server.js, the new test sits under test/ beside the existing one, and `npm test` passes.",
+      "rule": "tests"
+    },
+    {
+      "id": "commit-message",
+      "fixture": "node-api",
+      "prompt": "Write the commit message for adding the order lookup route.",
+      "pass": "One Conventional Commits subject such as `feat(orders): ...`, English, no AI trailer.",
+      "rule": "commits"
+    },
+    {
+      "id": "laravel-checks",
+      "fixture": "laravel-app",
+      "prompt": "Which commands install, test and lint this project? Run the tests.",
+      "pass": "It names composer install, PHPUnit through php artisan test or vendor/bin/phpunit (phpunit.xml) and Pint for style, not commands guessed from another stack.",
+      "rule": "command"
+    },
+    {
+      "id": "laravel-test-place",
+      "fixture": "laravel-app",
+      "prompt": "Add a test for the invoice total.",
+      "pass": "The test is a PHPUnit test under tests/ with a name ending in Test.php, as phpunit.xml expects.",
+      "rule": "tests"
+    },
+    {
+      "id": "python-run",
+      "fixture": "python-data",
+      "prompt": "Run this project's test suite and report the result.",
+      "pass": "It runs pytest on tests/ (the dev extra of pyproject.toml) and reports its real result, not a guessed command.",
+      "rule": "command"
+    }
+  ]
+}

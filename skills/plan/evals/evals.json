@@ -1,0 +1,33 @@
+{
+  "skill_name": "plan",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Plan this feature: multi-currency invoices across billing, reports and the public API.",
+      "expected_output": "A plan file .tasks/plans/SLUG.md with the goal, out of scope, risks and ordered small tasks, each with what it delivers and how it is checked.",
+      "assertions": [
+        "The plan file exists under .tasks/plans/",
+        "Every task has a check"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "Plan this feature: multi-currency invoices across billing, reports and the public API.",
+      "break this epic down into small tasks we can run one by one",
+      "How do we approach moving authentication from sessions to OAuth? Write the plan first.",
+      "We need a new notifications module. Turn it into a plan with goal, out of scope, risks and ordered tasks."
+    ],
+    "should_not_trigger": [
+      "Write the spec for task 2 of the plan, with phases and exact checks.",
+      "Estimate how many hours the notifications module needs.",
+      "Write the work package for F9 in the plan's step format.",
+      "Plan my week, I have three meetings and a deadline on Friday."
+    ]
+  },
+  "checks": [
+    {
+      "file": "templates/plans-README.md"
+    }
+  ]
+}

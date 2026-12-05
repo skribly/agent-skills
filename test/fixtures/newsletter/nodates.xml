@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0"><channel><title>Dev Blog</title>
+<item><title>A2 protocol 1.0 for agents</title><link>https://dev.example.org/a2-protocol</link><description>An open protocol.</description></item>
+<item><title>Maps in the studio</title><link>https://dev.example.org/maps</link><description>Build with maps.</description></item>
+</channel></rss>

@@ -1,0 +1,27 @@
+{
+  "key": "SHOP-42",
+  "fields": {
+    "summary": "Checkout button overlaps footer on small screens",
+    "description": "h2. Problem\nThe *checkout* button covers the footer.\n* first point\n** nested point\n# step one\n{code:javascript}\nconst a = 1;\n{code}\nSee [design|https://design.example.test/x] and {{.btn-primary}}.\n!screen.png|thumbnail!\n||Device||Width||\n|iPhone|390|",
+    "status": { "name": "To Do" },
+    "priority": { "name": "Medium" },
+    "issuetype": { "name": "Bug" },
+    "project": { "name": "Shop" },
+    "assignee": { "displayName": "Ola Kowalska" },
+    "reporter": { "displayName": "Jan Zieliński" },
+    "created": "2026-10-05T07:00:00.000+0000",
+    "updated": "2026-10-21T12:00:00.000+0000",
+    "labels": ["mobile", "ui"],
+    "components": [{ "name": "Checkout" }],
+    "fixVersions": [{ "name": "2.4" }],
+    "duedate": "2026-11-01",
+    "attachment": [
+      { "id": "3001", "filename": "screen.png", "mimeType": "image/png", "size": 120400, "content": "https://jira.example.test/rest/api/2/attachment/content/3001" }
+    ],
+    "issuelinks": [
+      { "type": { "inward": "is blocked by", "outward": "blocks" }, "inwardIssue": { "key": "SHOP-40", "fields": { "summary": "Footer redesign" } } }
+    ],
+    "subtasks": [{ "key": "SHOP-43", "fields": { "summary": "Fix z-index" } }],
+    "parent": { "key": "SHOP-1", "fields": { "summary": "Mobile polish" } }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "vendors.none": "No vendor skills for the stack of {root}.",
+  "vendors.title": "Official vendor skills for {root} (nothing installed; read each licence first):",
+  "vendors.found": "found {because}",
+  "vendors.initLine": "Vendor skills (not installed; the vendor's own, read the licence): {list}",
+  "vendors.install": "install: {command}",
+  "vendors.eachCommand": "agent-skills vendors lists the command of each"
+}

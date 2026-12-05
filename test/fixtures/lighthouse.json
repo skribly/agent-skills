@@ -1,0 +1,31 @@
+{
+  "lighthouseResult": {
+    "lighthouseVersion": "12.8.2",
+    "requestedUrl": "https://shop.example.test/",
+    "finalDisplayedUrl": "https://shop.example.test/",
+    "configSettings": { "formFactor": "mobile" },
+    "categories": { "performance": { "score": 0.54 } },
+    "audits": {
+      "largest-contentful-paint": { "score": 0.2, "scoreDisplayMode": "numeric", "displayValue": "4.1 s", "numericValue": 4100 },
+      "cumulative-layout-shift": { "score": 0.4, "scoreDisplayMode": "numeric", "displayValue": "0.21", "numericValue": 0.21 },
+      "total-blocking-time": { "score": 0.6, "scoreDisplayMode": "numeric", "displayValue": "420 ms", "numericValue": 420 },
+      "first-contentful-paint": { "score": 0.7, "scoreDisplayMode": "numeric", "displayValue": "2.0 s" },
+      "speed-index": { "score": 0.6, "scoreDisplayMode": "numeric", "displayValue": "4.4 s" },
+      "largest-contentful-paint-element": { "score": 0, "scoreDisplayMode": "informative", "details": { "items": [{ "items": [{ "node": { "selector": "div.hero > img", "snippet": "<img src=\"/hero.jpg\">" } }] }] } },
+      "render-blocking-resources": { "title": "Eliminate render-blocking resources", "score": 0.3, "scoreDisplayMode": "metricSavings", "displayValue": "Est savings of 900 ms", "details": { "overallSavingsMs": 900, "items": [{ "url": "https://shop.example.test/css/app.css", "totalBytes": 81000, "wastedMs": 600 }, { "url": "https://shop.example.test/js/vendor.js", "totalBytes": 240000, "wastedMs": 300 }] } },
+      "uses-responsive-images": { "title": "Properly size images", "score": 0.4, "scoreDisplayMode": "metricSavings", "displayValue": "Est savings of 512 KiB", "details": { "overallSavingsBytes": 524288, "items": [{ "url": "https://shop.example.test/hero.jpg", "wastedBytes": 520000, "totalBytes": 700000 }] } },
+      "unused-javascript": { "title": "Reduce unused JavaScript", "score": 0.5, "scoreDisplayMode": "metricSavings", "displayValue": "Est savings of 150 KiB", "details": { "overallSavingsMs": 300, "overallSavingsBytes": 153600, "items": [{ "url": "https://shop.example.test/js/vendor.js", "wastedBytes": 153600 }] } },
+      "layout-shifts": { "title": "Avoid large layout shifts", "score": 0, "scoreDisplayMode": "metricSavings", "metricSavings": { "CLS": 0.2 }, "details": { "items": [{ "node": { "selector": "div.cookie-bar" }, "score": 0.18 }] } },
+      "is-on-https": { "title": "Uses HTTPS", "score": 1, "scoreDisplayMode": "binary" },
+      "screenshot-thumbnails": { "title": "Screenshots", "score": null, "scoreDisplayMode": "informative" }
+    }
+  },
+  "loadingExperience": {
+    "overall_category": "SLOW",
+    "metrics": {
+      "LARGEST_CONTENTFUL_PAINT_MS": { "percentile": 3900, "category": "SLOW" },
+      "INTERACTION_TO_NEXT_PAINT": { "percentile": 260, "category": "AVERAGE" },
+      "CUMULATIVE_LAYOUT_SHIFT_SCORE": { "percentile": 19, "category": "AVERAGE" }
+    }
+  }
+}

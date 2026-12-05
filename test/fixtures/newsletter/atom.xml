@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <id>tag:github.com,2008:https://github.com/example/agent/releases</id>
+  <title>Release notes from agent</title>
+  <updated>2026-11-11T20:00:00Z</updated>
+  <entry>
+    <id>tag:github.com,2008:Repository/1/v2.3.0</id>
+    <updated>2026-11-11T20:00:00Z</updated>
+    <link rel="alternate" type="text/html" href="https://github.com/example/agent/releases/tag/v2.3.0"/>
+    <title>v2.3.0</title>
+    <content type="html">&lt;h2&gt;Features&lt;/h2&gt;&lt;ul&gt;&lt;li&gt;Plan mode&lt;/li&gt;&lt;/ul&gt;</content>
+  </entry>
+  <entry>
+    <id>tag:github.com,2008:Repository/1/v2.3.0-rc1</id>
+    <updated>2026-11-09T10:00:00Z</updated>
+    <link rel="alternate" type="text/html" href="https://github.com/example/agent/releases/tag/v2.3.0-rc1"/>
+    <title>v2.3.0-rc1</title>
+    <content type="html">Release candidate</content>
+  </entry>
+  <entry>
+    <id>tag:github.com,2008:Repository/1/v2.2.0</id>
+    <published>2026-11-02T10:00:00Z</published>
+    <updated>2026-11-03T10:00:00Z</updated>
+    <link rel="self" href="https://api.example.org/self"/>
+    <link href="https://github.com/example/agent/releases/tag/v2.2.0"/>
+    <title type="text">v2.2.0 &#x2014; faster startup</title>
+    <summary>Starts twice as fast.</summary>
+  </entry>
+</feed>

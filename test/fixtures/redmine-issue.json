@@ -1,0 +1,35 @@
+{
+  "issue": {
+    "id": 482,
+    "project": { "id": 7, "name": "Web Shop" },
+    "tracker": { "id": 1, "name": "Bug" },
+    "status": { "id": 2, "name": "In Progress" },
+    "priority": { "id": 3, "name": "High" },
+    "author": { "id": 11, "name": "Anna Nowak" },
+    "assigned_to": { "id": 12, "name": "Piotr Wiśniewski" },
+    "parent": { "id": 400 },
+    "subject": "Cart total ignores discount when quantity is zero",
+    "description": "Steps:\r\n1. Add a product\r\n2. Set quantity to 0\r\n\r\n\r\n\r\nExpected: total 0.00",
+    "done_ratio": 30,
+    "estimated_hours": 4,
+    "custom_fields": [
+      { "id": 5, "name": "Browser", "value": "Safari 18" },
+      { "id": 6, "name": "Release", "value": "" }
+    ],
+    "created_on": "2026-10-01T08:00:00Z",
+    "updated_on": "2026-10-20T09:30:00Z",
+    "attachments": [
+      { "id": 901, "filename": "cart.png", "filesize": 48213, "content_type": "image/png", "content_url": "https://redmine.example.test/attachments/download/901/cart.png" },
+      { "id": 902, "filename": "log.txt", "filesize": 512, "content_type": "text/plain", "content_url": "https://redmine.example.test/attachments/download/902/log.txt" }
+    ],
+    "journals": [
+      { "id": 1001, "user": { "id": 12, "name": "Piotr Wiśniewski" }, "notes": "", "created_on": "2026-10-02T10:00:00Z", "details": [{ "property": "attr", "name": "status_id" }] },
+      { "id": 1002, "user": { "id": 11, "name": "Anna Nowak" }, "notes": "Also happens on mobile.", "created_on": "2026-10-03T11:00:00Z" }
+    ],
+    "relations": [
+      { "id": 77, "issue_id": 482, "issue_to_id": 470, "relation_type": "relates" },
+      { "id": 78, "issue_id": 455, "issue_to_id": 482, "relation_type": "blocks" }
+    ],
+    "children": [ { "id": 490, "subject": "Add regression test" } ]
+  }
+}

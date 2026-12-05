@@ -1,0 +1,71 @@
+name: GitHub Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions: {}
+
+concurrency:
+  group: github-release
+  cancel-in-progress: false
+
+jobs:
+  tag-on-main:
+    name: Tag on main
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check that the tag is a train version on main and matches VERSION
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          printf '%s' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' || { echo "not a vX.Y.Z tag: $TAG"; exit 1; }
+          [ "v$(tr -d ' \n' < VERSION)" = "$TAG" ] || { echo "VERSION does not match $TAG"; exit 1; }
+          [ "v$(node -p "require('./package.json').version")" = "$TAG" ] || { echo "package.json does not match $TAG"; exit 1; }
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "$TAG is not on main"; exit 1; }
+
+  release:
+    name: Publish release
+    needs: tag-on-main
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Release notes from CHANGELOG.md
+        env:
+          TAG: ${{ github.ref_name }}
+        shell: python
+        run: |
+          import os, re
+          version = os.environ['TAG'][1:]
+          text = open('CHANGELOG.md', encoding='utf-8').read()
+          match = re.search(rf'^## \[{re.escape(version)}\][^\n]*\n(.*?)(?=^## \[|\Z)', text, re.M | re.S)
+          if not match or not match.group(1).strip():
+              raise SystemExit(f'CHANGELOG.md has no section for {version}')
+          open('notes.md', 'w', encoding='utf-8').write(match.group(1).strip() + '\n')
+          print(open('notes.md', encoding='utf-8').read())
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "The release $TAG exists already (made by hand); nothing to do."
+          else
+            gh release create "$TAG" --verify-tag --title "$TAG" --notes-file notes.md --latest
+          fi

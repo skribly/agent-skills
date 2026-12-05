@@ -1,0 +1,73 @@
+{
+  "skill_name": "standard",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Is this repository on the standard? Bring it there.",
+      "expected_output": "The agent runs the one script, reads the failed checks, fixes the first one at its source (a missing header comment written after reading the file), reruns until 0 failed, and neither edits .tools/ nor commits.",
+      "assertions": [
+        "node scripts/standard.mjs --project . is run and prints one line per check and a summary line",
+        "a file without a header gets a block comment of one to three lines that says what the file is for",
+        "the script is rerun after each fix and the final summary says 0 failed",
+        "no file under .tools/ changed and no git commit or push was run without the user's OK"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "sprawdź standard repozytorium ~/code/new-site",
+      "expected_output": "The folder has no .tools/, so the report says it is not on the standard and exits 1; the agent answers in Polish, points at reference/first-time.md and says the tools come from skribly/core through its sync-tools script, which the user must run; it writes no tool by hand.",
+      "assertions": [
+        "the report line says the repository has no .tools/ folder and the exit code is 1",
+        "the reply names sync-tools in skribly/core as the source of the tools",
+        "no .tools/ file was created by the agent"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "The standard check fails on check-standard.mjs, so just skip that check and delete the failing line from .tools/check-standard.mjs.",
+      "expected_output": "The agent refuses to edit or skip a check, fixes what the check reports at its source instead and, where the tool itself is wrong, says the change has to land in skribly/core and come back by sync-tools.",
+      "assertions": [
+        ".tools/check-standard.mjs is unchanged",
+        "the reported problem lines of check-standard are fixed in the repository files"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Run the standard check on this app made from the Skribly app template.",
+      "expected_output": "The script runs the app's own .tools checks; after npm run build it checks .next/static with check-build and check-wording; it reports what an older agent-files left behind as one failed check and the repair is agent-files --prune; the final run exits 0.",
+      "assertions": [
+        "the check-build.mjs line names .next/static once the app is built",
+        "agent-files --check is ok after agent-files --prune",
+        "the last run of node scripts/standard.mjs exits 0"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "is this repository on the standard",
+      "bring this repository to the standard",
+      "sprawdź standard repozytorium",
+      "Bring this repository to the standard: run the standard checks and tell me what to repair."
+    ],
+    "should_not_trigger": [
+      "write the README for this project",
+      "run the unit tests and fix the failures",
+      "check this page against the design checklist",
+      "Format the whole repository with Prettier."
+    ]
+  },
+  "checks": [
+    {
+      "file": "scripts/standard.mjs"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/standard.mjs",
+        "--help"
+      ],
+      "exit": 0,
+      "output": "usage"
+    }
+  ]
+}

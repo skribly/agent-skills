@@ -1,0 +1,4 @@
+{
+  "list.total": "skille: {count} · szczegóły: agent-skills list --json · instalacja: agent-skills install --target all",
+  "packs.install": "instalacja: {command}"
+}

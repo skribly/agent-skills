@@ -1,0 +1,42 @@
+{
+  "skill_name": "seo-audit",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "SEO check of https://example.com/blog before we launch: title, meta description, canonical and hreflang.",
+      "expected_output": "Prioritized concrete fixes for title, meta description, headings, canonical, robots, sitemap, hreflang, Open Graph and structured data.",
+      "assertions": [
+        "Every finding names the page and the tag",
+        "Fixes are ordered by priority"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "SEO check of https://example.com/blog before we launch: title, meta description, canonical and hreflang.",
+      "why is this page not indexed? /pricing never shows up in Google",
+      "Check meta tags, sitemap and schema on the product pages, we are migrating them to a new URL structure.",
+      "Our Open Graph previews are broken and the JSON-LD has errors. Audit the pages and give prioritized fixes."
+    ],
+    "should_not_trigger": [
+      "Write a blog post optimized for the keyword invoice software.",
+      "Improve the Lighthouse performance score of the home page.",
+      "Check the page for WCAG contrast problems.",
+      "Set up Google Analytics on the site."
+    ]
+  },
+  "checks": [
+    {
+      "file": "scripts/seo.mjs"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/seo.mjs",
+        "--help"
+      ],
+      "exit": 2,
+      "output": "usage"
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "skill_name": "plan-step",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Write the work package for step F9, 'Status page', two tasks: build the page, then audit it.",
+      "expected_output": "steps/F9.md with the headings of agents.md 23.6 in order, tasks T01 and T02 of F9 each with Files, Do and Check, and Owner actions 'None.'",
+      "assertions": [
+        "node scripts/plan-step.mjs check steps/F9.md exits 0",
+        "node .tools/plan-check.mjs reports no problem in steps/F9.md (the id F9 must be in roadmap.md)",
+        "no [[fill]] placeholder remains"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Add a task to F5 for the status skill, model build.",
+      "expected_output": "A new task with the next free id (never a renumbering), inserted before Owner actions; existing ids unchanged.",
+      "assertions": [
+        "the new id is one higher than the highest existing task id",
+        "node scripts/plan-step.mjs ids lists every earlier id unchanged"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "write the work package for F9",
+      "expand wave W3 into tasks",
+      "add a task to F5",
+      "Expand wave W3 into tasks with Files, Do and Check in the plan's step format."
+    ],
+    "should_not_trigger": [
+      "run step F5",
+      "write an ADR for the queue library",
+      "estimate this ticket",
+      "Run the next task of step F5 and tick its box."
+    ]
+  },
+  "checks": [
+    {
+      "file": "scripts/plan-step.mjs"
+    }
+  ]
+}

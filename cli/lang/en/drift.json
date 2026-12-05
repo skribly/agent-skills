@@ -1,0 +1,6 @@
+{
+  "drift.path": "{file}:{line} the path {value} does not exist",
+  "drift.script": "{file}:{line} package.json defines no script \"{value}\"",
+  "drift.noFile": "{file} not found: nothing to check there",
+  "drift.summary": "{count} finding(s) in {files} file(s); {paths} path(s) and {scripts} script(s) checked."
+}

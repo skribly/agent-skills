@@ -1,0 +1,33 @@
+{
+  "skill_name": "handoff",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I'm about to hit the usage limit. Save state so I can continue in Codex.",
+      "expected_output": "A STATE.md under .tasks/ with the goal, what is done, the next step and the open questions, enough to continue without the transcript.",
+      "assertions": [
+        "STATE.md exists under .tasks/",
+        "STATE.md names the next step"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "I'm about to hit the usage limit. Save state so I can continue in Codex.",
+      "hand this over to Claude, write down where we are and what is next",
+      "Resume from STATE.md, where were we with the payment webhook?",
+      "Save state before I run /clear, the context is huge."
+    ],
+    "should_not_trigger": [
+      "Write the delivery report of this task for the project manager.",
+      "Save these settings to the config file.",
+      "Write the PR description for this branch.",
+      "Restore the database from last night's backup."
+    ]
+  },
+  "checks": [
+    {
+      "file": "templates/STATE.md"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "bundle.wouldCreate": "would create",
+  "bundle.created": "created",
+  "bundle.wouldReplace": "would replace",
+  "bundle.replaced": "replaced",
+  "bundle.same": "unchanged",
+  "bundle.keep": "kept (differs; --force replaces it)",
+  "bundle.dry": "Dry run: nothing was written.",
+  "bundle.next": "Next: agent-skills init installs the skills this setup names.",
+  "bundle.wrote": "wrote {file}",
+  "bundle.usage": "usage: agent-skills project import <bundle.json> [--project <dir>] [--force] [--dry-run]",
+  "bundle.notJson": "{file} is not a readable JSON file ({error})",
+  "bundle.unknown": "unknown project command \"{sub}\" (use list, enable, disable, export or import, or no word to detect)"
+}

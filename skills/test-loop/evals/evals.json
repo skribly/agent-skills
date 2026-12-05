@@ -1,0 +1,45 @@
+{
+  "skill_name": "test-loop",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Make the checks pass: lint and the tests related to my change are failing.",
+      "expected_output": "Only the affected checks run, failures are fixed in at most 3 attempts with compact summaries, and no test is weakened or skipped.",
+      "assertions": [
+        "No test file is edited to make it pass",
+        "At most 3 fix attempts"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "Make the checks pass: lint and the tests related to my change are failing.",
+      "run the tests, is it green?",
+      "Fix the failing tests from my change in src/cart, but do not touch the tests themselves.",
+      "run only the checks affected by this change and fix what fails"
+    ],
+    "should_not_trigger": [
+      "Find the root cause of the flaky checkout test.",
+      "What should I test in the invoice module and where?",
+      "Set up CI with lint and tests for this repository.",
+      "Write new backend tests for the refund service."
+    ]
+  },
+  "checks": [
+    {
+      "file": "scripts/related.mjs"
+    },
+    {
+      "file": "scripts/squeeze.mjs"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/squeeze.mjs",
+        "--help"
+      ],
+      "exit": 0,
+      "output": "usage"
+    }
+  ]
+}

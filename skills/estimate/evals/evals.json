@@ -1,0 +1,28 @@
+{
+  "skill_name": "estimate",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "estimate this ticket: add two-factor login with TOTP, give me optimistic, likely and pessimistic hours",
+      "expected_output": "Deliverables with three-point hours, a PERT total and range, assumptions, risks and questions; no code changes.",
+      "assertions": [
+        "git status is clean after the estimate",
+        "A PERT total is given"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "How long will this take? The client wants CSV export of invoices with filters by date and customer.",
+      "estimate this ticket: add two-factor login with TOTP, give me optimistic, likely and pessimistic hours",
+      "Size this work before we plan the sprint: migrate the image uploads from local disk to S3.",
+      "My manager asked how many days the reporting dashboard needs. Break it down with risks and questions."
+    ],
+    "should_not_trigger": [
+      "Implement the CSV export of invoices.",
+      "Break the reporting epic into a plan of ordered tasks.",
+      "How long does the test suite take to run? Make it faster.",
+      "Load test the export endpoint to see how long it takes under load."
+    ]
+  }
+}

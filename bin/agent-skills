@@ -1,0 +1,16 @@
+#!/bin/sh
+# agent-skills launcher for macOS, Linux and WSL. Works when symlinked into a directory on PATH.
+self="$0"
+while [ -h "$self" ]; do
+  target=$(readlink "$self")
+  case "$target" in
+    /*) self="$target" ;;
+    *) self="$(dirname "$self")/$target" ;;
+  esac
+done
+root=$(cd "$(dirname "$self")/.." && pwd)
+if ! command -v node >/dev/null 2>&1; then
+  echo "agent-skills: Node.js 20+ is required (https://nodejs.org)" >&2
+  exit 1
+fi
+exec node "$root/cli/agent-skills.mjs" "$@"

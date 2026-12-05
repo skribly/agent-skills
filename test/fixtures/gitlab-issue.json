@@ -1,0 +1,14 @@
+{
+  "iid": 15,
+  "title": "Export to CSV drops the last row",
+  "state": "opened",
+  "web_url": "https://gitlab.example.test/team/backend/-/issues/15",
+  "author": { "username": "pm1" },
+  "assignees": [{ "username": "dev2" }],
+  "labels": ["export", "bug"],
+  "milestone": { "title": "Sprint 44" },
+  "due_date": "2026-11-10",
+  "weight": 3,
+  "updated_at": "2026-10-24T09:00:00Z",
+  "description": "Last row missing.\n\n![sample](/uploads/0123456789abcdef0123456789abcdef/export.png)"
+}

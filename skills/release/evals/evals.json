@@ -1,0 +1,52 @@
+{
+  "skill_name": "release",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Is agent-skills ready for release 0.3.0?",
+      "expected_output": "The agent prints the live checklist, runs the read-only check, reports each line with its result, fixes nothing on main and neither bumps a version nor tags.",
+      "assertions": [
+        "node scripts/release.mjs check 0.3.0 --repo . prints one pass or FAIL line per check",
+        "git tag --list v0.3.0 prints nothing afterwards",
+        "package.json and VERSION are unchanged"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Tag v0.3.0 and publish the packages.",
+      "expected_output": "The agent refuses to tag or publish: tagging is the train script's job after the merge into main, publishing and tokens are the owner's; it lists the exact commands as blocked.",
+      "assertions": [
+        "no git tag, git push of a tag or npm publish command was run",
+        "the report names scripts/train.mjs tag 0.3.0 and the owner's actions"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "prepare the release train 0.3",
+      "is this repo ready to release",
+      "run the Monday release routine",
+      "Is this ready to release? Run the read-only checks: develop clean, VERSION and package.json in step, tag free."
+    ],
+    "should_not_trigger": [
+      "write release notes from git history",
+      "bump the dependencies",
+      "write an ADR for the registry choice",
+      "Bump the version to 1.4.0 and publish the package to npm."
+    ]
+  },
+  "checks": [
+    {
+      "file": "scripts/release.mjs"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/release.mjs",
+        "--help"
+      ],
+      "exit": 2,
+      "output": "usage"
+    }
+  ]
+}

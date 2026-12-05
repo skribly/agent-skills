@@ -1,0 +1,12 @@
+[project]
+name = "sales-report"
+version = "0.1.0"
+description = "Cleans sales exports and builds a monthly report."
+requires-python = ">=3.12"
+dependencies = ["pandas>=2.2", "numpy>=2.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.3", "ruff>=0.8"]
+
+[tool.ruff]
+line-length = 100

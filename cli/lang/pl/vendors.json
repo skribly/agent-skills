@@ -1,0 +1,8 @@
+{
+  "vendors.none": "Brak skilli dostawców dla stosu {root}.",
+  "vendors.title": "Oficjalne skille dostawców dla {root} (nic nie zainstalowano; najpierw przeczytaj każdą licencję):",
+  "vendors.found": "wykryto {because}",
+  "vendors.initLine": "Skille dostawców (niezainstalowane; własne skille dostawcy, przeczytaj licencję): {list}",
+  "vendors.install": "instalacja: {command}",
+  "vendors.eachCommand": "agent-skills vendors podaje polecenie dla każdego"
+}

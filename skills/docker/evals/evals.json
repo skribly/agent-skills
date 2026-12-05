@@ -1,0 +1,41 @@
+{
+  "skill_name": "docker",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Review the Dockerfile in services/api, the image is 1.4 GB and runs as root.",
+      "expected_output": "Findings with fixes: a multi-stage build, a pinned slim base image, a non-root user, a healthcheck and better layer order.",
+      "assertions": [
+        "The fixed Dockerfile sets a non-root USER",
+        "The base image is pinned"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "Review the Dockerfile in services/api, the image is 1.4 GB and runs as root.",
+      "dockerize this Express app with a multi-stage build and a healthcheck",
+      "The Docker build is slow, every change reinstalls all npm packages. Fix the layer caching.",
+      "fix docker compose: Postgres is exposed on 0.0.0.0 and the password is in the compose file"
+    ],
+    "should_not_trigger": [
+      "Set up GitHub Actions to run the tests on every push.",
+      "Deploy the app to our Kubernetes cluster.",
+      "Audit the repository for leaked secrets.",
+      "Why does the container crash on startup with ECONNREFUSED to Redis? Find the root cause."
+    ]
+  },
+  "checks": [
+    {
+      "file": "scripts/docker-lint.mjs"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/docker-lint.mjs"
+      ],
+      "exit": 0,
+      "output": "0 file"
+    }
+  ]
+}

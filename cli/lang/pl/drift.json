@@ -1,0 +1,6 @@
+{
+  "drift.path": "{file}:{line} ścieżka {value} nie istnieje",
+  "drift.script": "{file}:{line} package.json nie definiuje skryptu \"{value}\"",
+  "drift.noFile": "Nie znaleziono {file}: nie ma tam czego sprawdzać",
+  "drift.summary": "Znalezione rozbieżności: {count}; plików: {files}; sprawdzone ścieżki: {paths}, skrypty: {scripts}."
+}

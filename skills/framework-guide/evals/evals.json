@@ -1,0 +1,99 @@
+{
+  "skill_name": "framework-guide",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Add a blog post page in our Next.js app; make sure you use the API of the version we have installed.",
+      "expected_output": "The agent reads the installed Next.js version from the AGENTS.md docs index or the lock file, reads the page in node_modules/next/dist/docs, confirms cookies() and params in the installed type definitions, awaits params, and runs typecheck and lint.",
+      "assertions": [
+        "The installed version is read from the lock file or the docs index, not the manifest range",
+        "Each framework API is confirmed in the installed package before use"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Add rate limiting middleware to our Laravel app; we are on Laravel 11, so check where middleware is registered in this version.",
+      "expected_output": "The agent reads laravel/framework from composer.lock (11.x), reads reference/laravel.md only, registers the middleware in bootstrap/app.php with withMiddleware instead of app/Http/Kernel.php, confirms the RateLimiter API under vendor/laravel/framework/src, and runs the profile's lint and tests.",
+      "assertions": [
+        "The version comes from composer.lock, not the constraint in composer.json",
+        "Only reference/laravel.md is opened among the reference files",
+        "No app/Http/Kernel.php is created"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Serialise the Order model to a dict for the response; use whatever our installed Pydantic offers.",
+      "expected_output": "The agent reads the Pydantic version from the lock file (2.x), confirms model_dump with python -m pydoc pydantic.BaseModel.model_dump, uses model_dump instead of dict(), and runs typecheck and the related tests.",
+      "assertions": [
+        "model_dump is confirmed in the installed package before it is used",
+        "No .dict() or parse_obj call is added"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "file": "reference/nextjs.md"
+    },
+    {
+      "file": "reference/react.md"
+    },
+    {
+      "file": "reference/vue.md"
+    },
+    {
+      "file": "reference/angular.md"
+    },
+    {
+      "file": "reference/express.md"
+    },
+    {
+      "file": "reference/tailwind.md"
+    },
+    {
+      "file": "reference/laravel.md"
+    },
+    {
+      "file": "reference/django.md"
+    },
+    {
+      "file": "reference/pydantic.md"
+    },
+    {
+      "file": "reference/sqlalchemy.md"
+    },
+    {
+      "file": "reference/hono.md"
+    },
+    {
+      "file": "reference/astro.md"
+    },
+    {
+      "file": "reference/electron.md"
+    },
+    {
+      "file": "reference/pg-boss.md"
+    },
+    {
+      "file": "reference/postgres.md"
+    },
+    {
+      "file": "reference/php.md"
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "Add a blog post page in our Next.js app; make sure you use the API of the version we have installed.",
+      "you used an old API again, check against the installed version of Laravel before writing the middleware",
+      "Which API does our version of Pydantic have for serialising a model? Confirm it in the installed package.",
+      "is this the right API for our Express version? the route with a wildcard throws",
+      "Does our installed Tailwind still read tailwind.config.js? Check the version we have before adding a colour."
+    ],
+    "should_not_trigger": [
+      "Upgrade the project from Django 4.2 to Django 5.1 with the migration guide.",
+      "Update all outdated npm packages, one group at a time.",
+      "Write the docs page for the new export feature.",
+      "Review this pull request for injection and secrets.",
+      "Pick a frontend framework for the new admin panel and explain why."
+    ]
+  }
+}

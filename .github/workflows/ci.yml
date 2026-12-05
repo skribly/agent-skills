@@ -1,0 +1,100 @@
+permissions: {}
+
+name: CI
+
+# CI runs once per pull request (a push to develop or main always comes from a merged pull request). In the public
+# repository every pull request runs on Linux, macOS and Windows (free minutes); in a private copy only pull requests
+# into main and runs by hand add macOS and Windows. Markdown is this repository's product (the skills), so no path is
+# skipped.
+on:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: check · ${{ matrix.os }} · node ${{ matrix.node }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ (!github.event.repository.private || github.base_ref == 'main' || github.event_name == 'workflow_dispatch') && fromJSON('["ubuntu-latest","macos-latest","windows-latest"]') || fromJSON('["ubuntu-latest"]') }}
+        node: [22]
+        include:
+          - os: ubuntu-latest
+            node: 20
+          - os: ubuntu-latest
+            node: 26
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - name: Manifest, tests and the checks of .tools
+        run: npm run check
+      - name: Agent Skills reference validator
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 22
+        shell: bash
+        env:
+          SKILLS_REF_COMMIT: 83021e2be457a9b6679148719c1f6074f0ad975e
+        run: |
+          python3 -m venv "$RUNNER_TEMP/skills-ref"
+          "$RUNNER_TEMP/skills-ref/bin/pip" install --quiet "skills-ref @ git+https://github.com/agentskills/agentskills@${SKILLS_REF_COMMIT}#subdirectory=skills-ref"
+          SKILLS_REF="$RUNNER_TEMP/skills-ref/bin/skills-ref" node .tools/validate-skills.mjs --require
+      - name: CLI smoke test
+        shell: bash
+        run: |
+          tmp="$(mktemp -d)"
+          export HOME="$tmp/home" USERPROFILE="$tmp/home" AGENT_SKILLS_HOME="$tmp/home"
+          mkdir -p "$HOME" "$tmp/project"
+          node cli/agent-skills.mjs install --target all --scope project --project "$tmp/project" --dry-run
+          node cli/agent-skills.mjs install --target all --scope project --project "$tmp/project"
+          node cli/agent-skills.mjs lock --check --project "$tmp/project"
+          node cli/agent-skills.mjs install --target all --skills task,commit
+          node cli/agent-skills.mjs doctor --project "$tmp/project" || true
+          node cli/agent-skills.mjs uninstall --target all --scope project --project "$tmp/project"
+          node cli/agent-skills.mjs uninstall --target all
+      - name: One copy per agent smoke test
+        shell: bash
+        run: |
+          tmp="$(mktemp -d)"
+          export HOME="$tmp/home" USERPROFILE="$tmp/home" AGENT_SKILLS_HOME="$tmp/home"
+          mkdir -p "$HOME" "$tmp/project"
+          node cli/agent-skills.mjs install --target claude,codex,gemini,opencode,devin
+          node cli/agent-skills.mjs doctor --json --project "$tmp/project" > "$tmp/doctor.json" || true
+          node -e "
+            const r = JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8'))
+            const total = require('./skills.json').skills.length
+            const bad = ['claude', 'codex', 'gemini', 'opencode', 'devin'].filter(
+              (a) => !r.visibility[a] || r.visibility[a].duplicates.length || r.visibility[a].skills !== total
+            )
+            if (bad.length) { console.error('a skill is missing or seen twice by: ' + bad.join(', ')); process.exit(1) }
+            console.log('one copy per agent: ' + total + ' skills, no duplicate')
+          " "$tmp/doctor.json"
+          node cli/agent-skills.mjs uninstall --target all
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install gitleaks 8.30.1
+        run: |
+          curl -fsSL -o gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tar.gz" | sha256sum --check
+          tar -xzf gitleaks.tar.gz gitleaks
+      - run: ./gitleaks git --config .tools/gitleaks.toml --redact --no-banner

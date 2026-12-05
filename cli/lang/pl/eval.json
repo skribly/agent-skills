@@ -1,0 +1,15 @@
+{
+  "eval.statusOk": "ok  ",
+  "eval.statusFail": "BŁĄD",
+  "eval.row": "{status} {name} zapytania {passed}/{prompts}, kontrole {checks}/{total}{skipped}",
+  "eval.rowSkipped": ", pominięte: {count}",
+  "eval.mustTrigger": "powinno uruchomić",
+  "eval.mustNotTrigger": "nie powinno uruchomić",
+  "eval.routed": "skierowane do {top} ({score}), {name} {own}",
+  "eval.noRoute": "brak trasy",
+  "eval.pass": "ok",
+  "eval.fail": "błąd",
+  "eval.skip": "pominięto",
+  "eval.summary": "ewaluacja statyczna: umiejętności {skills}, z błędem {failed}; zapytania {passed}/{prompts}, kontrole {checks}/{total}{skipped}",
+  "eval.summarySkipped": ", pominięte: {count} (poza tym repozytorium; --allow-checks je uruchamia)"
+}

@@ -1,0 +1,52 @@
+{
+  "skill_name": "design-review",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Review the design of dist/index.html before we show it.",
+      "expected_output": "The agent prints the live rules, scans dist, reports each FAIL with file:line and the rule number, then reviews screenshots at 360 and 1440 px for the manual items and lists the rows it did not run.",
+      "assertions": [
+        "node scripts/design-review.mjs scan dist exits 1 when a FAIL is present and 0 otherwise",
+        "the report names a 10.5 item or a section 12 row for each finding",
+        "the report lists the rows that were not run"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "The page has a purple to blue gradient hero with a glass card on top. Is it fine?",
+      "expected_output": "The agent fails it against the 10.5 list (purple and blue gradients, glass effects as decoration) with the lines, and proposes the paper, ink and amber direction without redesigning in the same step.",
+      "assertions": [
+        "the scan prints a FAIL for purple and blue gradients and one for glass effects",
+        "no file was edited by the review itself"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "review the design of this page",
+      "does the home page fail review",
+      "run the cross-site checklist on the docs site",
+      "Does the new pricing page fail design review? Check it against the fails-review list before I ship it."
+    ],
+    "should_not_trigger": [
+      "audit this page for WCAG",
+      "run Lighthouse on the site",
+      "build a new landing page",
+      "Check the signup form for WCAG keyboard and contrast problems."
+    ]
+  },
+  "checks": [
+    {
+      "file": "scripts/design-review.mjs"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/design-review.mjs",
+        "--help"
+      ],
+      "exit": 2,
+      "output": "usage"
+    }
+  ]
+}

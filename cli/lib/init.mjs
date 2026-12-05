@@ -1,0 +1,197 @@
+/*
+ * agent-skills init: one command that fits the skills to a project. It detects the stack, commands and conventions
+ * into .skribly/project.json (values set by hand are kept), works out the stack tags, installs in project scope only
+ * the skills that fit (general skills, skills whose metadata.stacks share a tag with the project, and the ones enabled
+ * by hand in .skribly/agent-skills.json, minus the ones disabled there) for every agent the person uses (the common
+ * agents when none is found), records them with content hashes in skills-lock.json, writes the READMEs of .tasks/plans
+ * and .tasks/specs, keeps the docs index of docs-index.mjs in AGENTS.md (each detected framework with its version and
+ * matching docs; skipped with docsIndex: false), names the official vendor skills that fit the stack
+ * (vendor-skills.mjs; never installed by init), offers the official MCP server of each detected framework and adds it
+ * to the agents' project MCP config only with mcp: true (framework-mcp.mjs), and returns a short summary. A second
+ * run on an unchanged project writes nothing. Every path it writes is checked to stay inside the project.
+ */
+import { statSync } from 'node:fs'
+import path from 'node:path'
+import { formatResult, PROFILE_PATH, updateProfile } from '../../shared/scripts/project.mjs'
+import { FOLDERS, writeTaskFolders } from '../../skills/project/scripts/tasks-folders.mjs'
+import { agentsInUse, fits, insideProject, projectTags, readSettings, SETTINGS_PATH } from './fit.mjs'
+import { install, resolveTargetList } from './installer.mjs'
+import { homeDir, REPO } from './paths.mjs'
+import { loadSkills } from './skills.mjs'
+import { DEFAULT_TARGETS } from './adapters.mjs'
+import { DOCS_INDEX_FILE, writeDocsIndex } from './docs-index.mjs'
+import { formatVendorSkills, vendorSkills } from './vendor-skills.mjs'
+import { addFrameworkMcp, formatMcpOffers, frameworkMcp } from './framework-mcp.mjs'
+import { text } from './lang.mjs'
+
+export function projectRoot(project, env = process.env) {
+  const root = path.resolve(project || process.cwd())
+  let isDir = false
+  try {
+    isDir = statSync(root).isDirectory()
+  } catch {}
+  if (!isDir) throw new Error(`project folder not found: ${root}`)
+  if (root === path.resolve(homeDir(env)))
+    throw new Error('run this inside a project folder, not in your home folder (or pass --project <dir>)')
+  return root
+}
+
+export function chooseTargets(agents, { root, env }) {
+  if (agents) return { targets: resolveTargetList(agents).targets, source: 'chosen with --agents' }
+  const found = agentsInUse({ project: root, env })
+  if (found.length)
+    return {
+      targets: found.map((a) => a.id),
+      source: `found: ${found.map((a) => `${a.id} (${a.why})`).join(', ')}`
+    }
+  return {
+    targets: [...DEFAULT_TARGETS],
+    source: `no agent found, so the common agents (${DEFAULT_TARGETS.join(', ')})`
+  }
+}
+
+export function init({
+  repo = REPO,
+  project,
+  agents,
+  dryRun = false,
+  docsIndex = true,
+  mcp = false,
+  env = process.env
+} = {}) {
+  const root = projectRoot(project, env)
+  const paths = [PROFILE_PATH, SETTINGS_PATH, ...FOLDERS.map(([target]) => target), '.claude', '.agents']
+  for (const rel of docsIndex ? [...paths, DOCS_INDEX_FILE] : paths)
+    if (!insideProject(root, rel))
+      throw new Error(`${rel} would land outside the project (a symbolic link on the way); nothing was written`)
+  const settings = readSettings(root)
+  const docs = docsIndex ? writeDocsIndex(root, { dryRun }) : null
+  const profile = updateProfile(root, { dryRun })
+  const { tags } = projectTags(root, profile.profile)
+  const all = loadSkills(repo)
+  const known = new Set(all.map((s) => s.name))
+  const chosen = all.filter(
+    (s) => (fits(s, tags) || settings.enabled.includes(s.name)) && !settings.disabled.includes(s.name)
+  )
+  const left = all.filter((s) => !chosen.includes(s))
+  const { targets, source } = chooseTargets(agents, { root, env })
+  const installed = install({
+    repo,
+    targets,
+    scope: 'project',
+    project: root,
+    skills: chosen.map((s) => s.name),
+    dryRun,
+    env
+  })
+  const folders = writeTaskFolders(root, { dryRun })
+  const foldersChanged = folders.result.filter((r) => r.action !== 'kept').length
+  const mcpOffers = frameworkMcp(root)
+  const mcpWritten = mcp && mcpOffers.length ? addFrameworkMcp(root, mcpOffers, targets, { dryRun }) : null
+  const mcpChanged = (mcpWritten || []).filter((w) => w.added?.length).length
+  return {
+    root,
+    dryRun,
+    tags,
+    targets,
+    agentsSource: source,
+    profile,
+    skills: chosen.map((s) => s.name),
+    leftOut: left.map((s) => ({
+      name: s.name,
+      why: settings.disabled.includes(s.name) ? 'disabled' : `needs ${s.stacks.join(' or ')}`
+    })),
+    unknownSettings: [...settings.enabled, ...settings.disabled].filter((n) => !known.has(n)),
+    install: installed,
+    folders,
+    vendorSkills: vendorSkills(root, { targets }),
+    mcp: { offers: mcpOffers, written: mcpWritten },
+    docsIndex: docs && {
+      file: DOCS_INDEX_FILE,
+      action: docs.action,
+      frameworks: docs.entries.map((e) => ({ name: e.label, version: e.version, source: e.source }))
+    },
+    changed:
+      installed.changed +
+      foldersChanged +
+      (profile.pending ? 1 : 0) +
+      (docs && docs.action !== 'kept' ? 1 : 0) +
+      mcpChanged,
+    skipped: installed.skipped
+  }
+}
+
+export function formatInit(r, t = text('en')) {
+  const p = r.profile.profile
+  const c = p.commands || {}
+  const cv = p.conventions || {}
+  const rel = (f) => path.relative(r.root, f).split(path.sep).join('/')
+  const out = [t('init.title', { dry: r.dryRun ? t('init.dry') : '', root: r.root }), '']
+  out.push(
+    t('init.found', {
+      stack: [...(p.languages || []), ...(p.frameworks || [])].join(', ') || t('init.noStack'),
+      pm: p.packageManager ? ` · ${p.packageManager}` : '',
+      tags: r.tags.join(', ') || t('init.none')
+    })
+  )
+  const commands = Object.entries(c)
+    .filter(([k]) => ['install', 'test', 'lint', 'typecheck', 'build', 'dev'].includes(k))
+    .map(([k, v]) => `${k} \`${v}\``)
+  out.push(t('init.commands', { list: commands.join(' · ') || t('init.noneDetected') }))
+  const conventions = [
+    cv.commitStyle && t('init.commits', { style: cv.commitStyle }),
+    cv.commitLanguage && t('init.commitLanguage', { language: cv.commitLanguage }),
+    cv.defaultBranch && t('init.base', { branch: cv.defaultBranch })
+  ].filter(Boolean)
+  out.push(t('init.conventions', { list: conventions.join(', ') || t('init.noneDetected') }))
+  const profileLine = formatResult(r.profile, r.root).split('\n')[0]
+  out.push(
+    t('init.profile', {
+      line: profileLine,
+      kept: r.profile.kept.length ? t('init.kept', { list: r.profile.kept.join(', ') }) : ''
+    })
+  )
+  for (const k of r.profile.skipped || [])
+    out.push(t('init.profileSkipped', { kind: k.kind, path: JSON.stringify(k.path), reason: k.reason }))
+  out.push(t('init.agents', { list: r.targets.join(', '), source: r.agentsSource }))
+  const added = r.install.lines.filter((l) => l.startsWith('+') || l.startsWith('~')).length
+  out.push(
+    t('init.skills', {
+      count: r.skills.length,
+      added: added ? t(r.dryRun ? 'init.wouldAdd' : 'init.added', { count: added }) : t('init.upToDate'),
+      skipped: r.skipped ? t('init.othersWrote', { count: r.skipped }) : ''
+    })
+  )
+  if (r.leftOut.length)
+    out.push(
+      t('init.leftOut', { count: r.leftOut.length, list: r.leftOut.map((s) => `${s.name} (${s.why})`).join(', ') })
+    )
+  for (const l of r.install.lines.filter((x) => x.startsWith('!'))) out.push(`  ${l}`)
+  for (const w of r.install.warnings) out.push(t('init.note', { text: w }))
+  for (const n of r.unknownSettings) out.push(t('init.unknownSetting', { file: SETTINGS_PATH, name: n }))
+  out.push(
+    t('init.folders', {
+      list: r.folders.result.map((f) => `${f.target} ${f.action}`).join(', '),
+      hint: r.folders.ignored ? '' : t('init.gitignore')
+    })
+  )
+  out.push(...formatVendorSkills(r.vendorSkills || [], t))
+  out.push(...formatMcpOffers(r.mcp?.offers || [], r.mcp?.written, t))
+  const docs = r.docsIndex
+  if (docs && (docs.frameworks.length || docs.action !== 'kept')) {
+    const action = docs.action === 'kept' ? 'kept' : `${r.dryRun ? 'would' : 'did'}.${docs.action}`
+    out.push(
+      t('init.docsIndex', {
+        file: docs.file,
+        state: t(`init.docs.${action}`),
+        list: docs.frameworks.map((f) => `${f.name} ${f.version || '?'}`).join(', ') || t('init.docsNone')
+      })
+    )
+  }
+  out.push('')
+  if (r.dryRun) out.push(t('init.dryResult', { count: r.changed }))
+  else if (!r.changed) out.push(t('init.nothing'))
+  else out.push(t('init.written', { count: r.changed }))
+  out.push(t('init.next', { profile: rel(r.profile.file) }), t('init.undo', { root: JSON.stringify(r.root) }))
+  return out.join('\n')
+}

@@ -1,0 +1,2 @@
+# Fake api_key value in the secret-scanner test, committed once before it was assembled at runtime (not a real key).
+92e1a4a8cf50c466f18ce7154142e22895fa7f2d:test/scripts.test.mjs:generic-api-key:123

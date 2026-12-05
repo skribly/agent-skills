@@ -1,0 +1,28 @@
+{
+  "skill_name": "tracker-write",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Draft a comment on issue #88 with the progress and one question for the reporter, do not post it yet.",
+      "expected_output": "A short draft in the reader's language built from the task files and the diff; nothing is posted until the user says so.",
+      "assertions": [
+        "Nothing is posted to the tracker",
+        "The draft asks exactly one question"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "Draft a comment on issue #88 with the progress and one question for the reporter, do not post it yet.",
+      "write the PR description for this branch from the diff and the checks",
+      "Open an issue for this: the CSV export breaks on names with commas. Draft it first.",
+      "Draft a reply to the review comments on my merge request."
+    ],
+    "should_not_trigger": [
+      "Fetch issue #88 from GitHub and start working on it.",
+      "Review this pull request for bugs.",
+      "Write the commit message.",
+      "Write the delivery report of the task for the PM."
+    ]
+  }
+}
