@@ -2,7 +2,7 @@
 name: train-skills
 description: Fits the skills to a new project in one loop - runs agent-skills init (stack, commands and conventions into .skribly/project.json, only the skills that fit, for every agent), reads the profile, runs the project's checks once, records the lessons it confirmed with a scope and a file-line or commit citation through the learn skill after the person's OK, and proposes small project-specific skills under .agents/skills with the person's OK. Use for "/train-skills", "$train-skills", "train the skills for this project", "set up agent-skills here", "fit the skills to this repo", or on the first session in a repository without .skribly/project.json. Not for "training a machine learning model" or "writing a new skill from scratch".
 license: MIT
-compatibility: Requires Node.js 20+, git and the agent-skills CLI (npx agent-skills or a clone); runs the project's own commands.
+compatibility: Requires Node.js 20+, git and the agent-skills CLI (npx github:skribly/agent-skills or a clone); runs the project's own commands.
 metadata:
   title: Train the skills for a project
   category: meta

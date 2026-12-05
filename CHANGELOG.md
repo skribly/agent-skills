@@ -5,6 +5,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `train-skills`: its compatibility line names `npx github:skribly/agent-skills` instead of `npx agent-skills`, which runs an unrelated package of the npm registry; agent-skills is not on the npm registry yet.
+
 ## [0.4.0] - 2026-12-05
 
 ### Added
