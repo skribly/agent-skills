@@ -2,14 +2,14 @@
 
 Portable skills that carry the Skribly way of working into every coding agent. Repository `skribly/agent-skills`, a CLI repository.
 
-Generated on 2026-12-04 from the Skribly roadmap. Everything above "Local tasks" is generated and replaced on the next run. Finished work is listed in `.docs/archive/DONE.md`.
+Generated on 2026-12-05 from the Skribly roadmap. Everything above "Local tasks" is generated and replaced on the next run. Finished work is listed in `.docs/archive/DONE.md`.
 
 ## State
 
-- 55 skills, the rule dictionary with `init` that learns a project, `train-skills`, the adapters for every supported agent and the plugin manifests (about 700 tests).
-- 0.4.0 is released together with the public repository; the skills are described page by page on docs.skribly.pl.
+- 0.4.0 was released on 2026-12-05 and the repository is public under the MIT licence: 57 skills for 15 agents, the rule dictionary with `init` that learns a project, `train-skills`, the adapters and the plugin manifests (about 800 tests).
+- The skills are described page by page on docs.skribly.pl.
 - More skills from the survey of public skills follow the release.
-- Progress, estimated: 64% (27 of 42 tasks done: plan 20 of 34, local 7 of 8; every task counts as one).
+- Progress, estimated: 67% (28 of 42 tasks done: plan 21 of 34, local 7 of 8; every task counts as one).
 
 ## Next
 
@@ -18,7 +18,6 @@ Generated on 2026-12-04 from the Skribly roadmap. Everything above "Local tasks"
 - [ ] **Run the first release train 0.3.**
 - [ ] **agent-skills installs and updates itself from the public repository.**
 - [ ] **agent-skills: authors, community files and a clean-clone check.**
-- [ ] **agent-skills: audited, public with a fresh history, released as 0.4.0.**
 - [ ] **agent-skills at the level of frontend-skills, for every technology.**
 - [ ] **Cheap for agents, pleasant for people: measured.**
 - [ ] **agent-skills made for Skribly Agent, and complete without it.**
