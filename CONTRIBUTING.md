@@ -23,7 +23,8 @@ Every change, by a person or a coding agent, takes the same path:
 
 1. **Issue.** Open one first, short and in English: the bug or the idea, and how to see it. One issue is one change.
 2. **Branch.** From an up-to-date `develop`: `feat/…`, `fix/…`, `docs/…` or `chore/…`.
-3. **Commits.** See below. Run `npm run check` before you push; everything must pass.
+3. **Commits.** See below. Run `npm run check` before you push; everything must pass. `npm run check:full` adds the
+   end-to-end tests, worth running before a release or after touching the CLI or the package files.
 4. **Pull request into `develop`.** Title in Conventional Commit form, `Closes #<issue>` in the description, what
    changed, the commands you ran with their results, and anything left. A change that is not finished or not checked
    is opened as a draft. Keep it small: under about 600 changed lines, or split it into parts.
