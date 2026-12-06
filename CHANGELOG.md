@@ -5,6 +5,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `npm run check:full` runs `npm run check` and then `npm run test:e2e`. The e2e tests stay out of `check` because they pack the library and drive the CLI in a sandbox.
+
 ### Fixed
 
 - README: the badge no longer calls the repository private (it shows the MIT licence), and Skribly is described as a private, non-commercial project of five co-authors whose code is now open source. The README, `AGENTS.md` and the ADR index no longer point at the private core repository or its plan, `AGENTS.md` says a version tag on `main` publishes a release (not a push), and `catalog-info.yaml` and the skill-writing guide no longer speak of eight agents.
