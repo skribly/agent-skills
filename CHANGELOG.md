@@ -5,6 +5,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Tests: every skill's `SKILL.md` and `reference/*.md` files are checked for the files and commands they name in code: a `scripts/`, `reference/`, `templates/`, `assets/` or `evals/` path must exist in the skill's folder and `agent-skills <command>` must be a command the CLI dispatches (`test/skill-references.test.mjs`).
+
 ### Fixed
 
 - README: the badge no longer calls the repository private (it shows the MIT licence), and Skribly is described as a private, non-commercial project of five co-authors whose code is now open source. The README, `AGENTS.md` and the ADR index no longer point at the private core repository or its plan, `AGENTS.md` says a version tag on `main` publishes a release (not a push), and `catalog-info.yaml` and the skill-writing guide no longer speak of eight agents.
