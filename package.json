@@ -53,6 +53,7 @@
     "test": "node --test test/*.test.mjs",
     "test:e2e": "node --test test/e2e/*.test.mjs",
     "check": "npm run typecheck && npm run lint && node cli/agent-skills.mjs manifest --check && node cli/agent-skills.mjs eval && node .tools/validate-skills.mjs && npm test && node .tools/check-headers.mjs && node .tools/check-comments.mjs && node .tools/check-licenses.mjs && npm run format:check && node cli/agent-skills.mjs agent-files --project . --check && node .tools/check-standard.mjs --links && npm run check:rules && npm run check:drift",
+    "check:full": "npm run check && npm run test:e2e",
     "check:rules": "node cli/agent-skills.mjs rules --check --project .",
     "check:drift": "node cli/agent-skills.mjs drift --project .",
     "manifest": "node cli/agent-skills.mjs manifest --write",
@@ -61,7 +62,7 @@
     "format:check": "prettier --check ."
   },
   "devDependencies": {
-    "oxlint": "1.95.0",
+    "oxlint": "1.96.0",
     "prettier": "^3.10.1"
   }
 }
