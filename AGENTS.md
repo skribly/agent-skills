@@ -14,6 +14,7 @@ Node 26: `. ~/.nvm/nvm.sh && nvm use` (the CLI itself runs on Node 20 and newer)
 - Manifest: `node cli/agent-skills.mjs manifest --check` validates the skills and the copies; `npm run manifest` rewrites `skills.json` and the copies. `manifest --check --list` adds every technology with its rules and skills; a technology no skill covers fails the check.
 - Format: `npm run format` writes, `npm run format:check` verifies (shared Prettier config of core).
 - Everything: `npm run check` (typecheck, lint, manifest check, the static `eval` of every skill, `.tools/validate-skills.mjs`, tests, `check-headers`, `check-comments`, `check-licenses`, `format:check`, `agent-files --check`, `check-standard --links`, `check:rules`, `check:drift`).
+- Everything plus end to end: `npm run check:full` (`npm run check`, then `npm run test:e2e`).
 - Rules: `npm run check:rules` runs `agent-skills rules --check` over this repository; the bad examples the tests feed it are listed in `.skribly/rules.json`, the only findings kept on purpose.
 - Drift: `npm run check:drift` runs `agent-skills drift` over this repository: every path and `npm run` script named in `AGENTS.md` must exist; a path that lives in another repository goes into the `ignore` list of the drift file in `.skribly/`.
 - Tools: `node .tools/check-standard.mjs`, `check-headers.mjs`, `check-licenses.mjs`; each has `--help`. `.tools/validate-skills.mjs` is this repository's own (not from core): it runs the Agent Skills reference validator `skills-ref` when installed (Python, CI only; ADR 0001).
