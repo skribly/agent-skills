@@ -23,7 +23,7 @@ Generated on 2026-12-05 from the Skribly roadmap. Everything above "Local tasks"
 - [ ] **agent-skills made for Skribly Agent, and complete without it.**
 - [ ] **Our own workflow skills: implement, report, improve, record docs, record changelog, run checks, gate the interface.**
 - [ ] **The top 20 gaps of the skills survey.**
-- [ ] **Add `typecheck`, `lint` and `test:e2e`.**
+- [x] **Add `typecheck`, `lint` and `test:e2e`.** Done: `typecheck` runs `.tools/check-syntax.mjs`, `lint` runs oxlint with `--deny-warnings`, `test:e2e` runs `test/e2e/*.test.mjs`; `typecheck` and `lint` run in `npm run check`, and `test:e2e` runs on its own.
 
 ## Standards
 
