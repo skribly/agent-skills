@@ -8,6 +8,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ### Added
 
 - `npm run check:full` runs `npm run check` and then `npm run test:e2e`. The e2e tests stay out of `check` because they pack the library and drive the CLI in a sandbox.
+- Tests: every skill's `SKILL.md` and `reference/*.md` files are checked for the files and commands they name in code: a `scripts/`, `reference/`, `templates/`, `assets/` or `evals/` path must exist in the skill's folder and `agent-skills <command>` must be a command the CLI dispatches (`test/skill-references.test.mjs`).
 
 ### Fixed
 
