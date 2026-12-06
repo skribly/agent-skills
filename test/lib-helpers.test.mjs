@@ -8,7 +8,16 @@
  */
 
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync
+} from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { after, describe, it } from 'node:test'
@@ -16,7 +25,7 @@ import { fits, readSettings, SETTINGS_PATH, writeSettings } from '../cli/lib/fit
 import { insideProject, objectAt, readJsonObject, writeJsonObject } from '../cli/lib/json-file.mjs'
 import { claudeHome, display, packaged, xdgConfig } from '../cli/lib/paths.mjs'
 
-const root = mkdtempSync(path.join(os.tmpdir(), 'agent-skills-lib-'))
+const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'agent-skills-lib-')))
 after(() => rmSync(root, { recursive: true, force: true }))
 const project = (name) => {
   const dir = path.join(root, name)
