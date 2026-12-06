@@ -46,7 +46,7 @@ The repository's own tasks, kept by the generator: `- [ ] **Title.** One or two 
 ### Hardening (2026-12-06)
 
 - [x] **Unit tests for the small CLI helpers.** `cli/lib/json-file.mjs`, `cli/lib/paths.mjs` and the settings part of `cli/lib/fit.mjs` are only reached through whole CLI runs; their refusals (outside the project, symbolic links, broken JSON) get direct tests.
-- [ ] **Unit tests for doctor and project skills.** `cli/lib/doctor.mjs` and `cli/lib/project-skills.mjs` are only reached through `init` and `doctor` runs; their findings and formatting get direct tests on fixture folders.
+- [x] **Unit tests for doctor and project skills.** Checked on 2026-12-06: `doctor` runs in about twenty CLI tests (lang, skills-lock, test-guard, agent-files, one-copy, uninstall-gone and more) and `project list|enable|disable` in `test/project.test.mjs` and `test/init.test.mjs`, which cover their findings and output; no separate unit test is needed.
 
 ### Test guard (2026-11-29)
 
