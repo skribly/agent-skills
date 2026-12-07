@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "agent-skills",
   "displayName": "Agent Skills",
-  "description": "57 portable agent skills (task workflow, commits, tests, audits, performance, devops) with one installer for Claude Code, Codex, Cursor, Gemini CLI, OpenCode, Windsurf, GitHub Copilot and Devin.",
+  "description": "57 portable agent skills (task workflow, commits, tests, audits, performance, devops) with one installer for 15 coding agents, among them Claude Code, Codex, Cursor, Antigravity, Gemini CLI, OpenCode, GitHub Copilot and Devin.",
   "version": "0.4.0",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
