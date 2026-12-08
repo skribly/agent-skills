@@ -8,6 +8,8 @@ Finished work that has left `.docs/TODO.md`, newest first, one dated line each. 
 
 ## Local tasks
 
+- 2026-12-08 **Unit tests for the small CLI helpers.** `cli/lib/json-file.mjs`, `cli/lib/paths.mjs` and the settings part of `cli/lib/fit.mjs` are only reached through whole CLI runs; their refusals (outside the project, symbolic links, broken JSON) get direct tests.
+- 2026-12-08 **Unit tests for doctor and project skills.** Checked on 2026-12-06: `doctor` runs in about twenty CLI tests (lang, skills-lock, test-guard, agent-files, one-copy, uninstall-gone and more) and `project list|enable|disable` in `test/project.test.mjs` and `test/init.test.mjs`, which cover their findings and output; no separate unit test is needed.
 - 2026-12-04 **Rules generator.** A skill reads a repository (layout, naming, build and test commands, repeated patterns) and drafts AGENTS.md rules, each citing the files it came from; the draft goes out as a pull request, never straight to a branch.
 - 2026-12-04 **Standard before habit.** The generator marks rules derived from code that breaks the written standard, so a person chooses between the habit and the standard instead of copying debt.
 - 2026-12-03 **Test guard hook.** A second PreToolUse hook beside the delete guard (`agent-skills hooks install --test-guard`, wired for the same agents by `cli/lib/agent-guard.mjs`). It blocks an edit of an existing test file that removes or weakens an assertion, adds `.skip`/`.only`/`xit`/`skip()`, raises a timeout or runs `--updateSnapshot`, and answers the agent with the reason (exit 2 or the agent's own format) so it asks the person. The rule of `test-loop` becomes enforced instead of only written; tests with fixtures for each blocked case and for edits that must pass.

@@ -37,7 +37,7 @@
         "docs": "0ab02e3"
       },
       "minimum": {
-        "agent": "0.1.0",
+        "agent": "1.1.0",
         "tracker": "0.1.0"
       },
       "tested": {
@@ -59,7 +59,7 @@
         "docs": "b9a182b"
       },
       "minimum": {
-        "agent": "0.1.0",
+        "agent": "1.1.0",
         "tracker": "0.1.0"
       },
       "tested": {

@@ -1,9 +1,10 @@
 /*
  * Tests of the plugin manifests and the install without npm: each manifest holds the fields its vendor documents
  * (Claude Code plugin and marketplace, which Codex also reads, Codex plugin, Gemini CLI extension) with the package
- * version, `claude plugin validate` passes when the claude CLI is installed, the npm pack list that npx github:
- * installs carries the CLI and the skills, a CLI run from a package folder copies skills instead of linking, and a
- * .devin-plugin/ folder is refused (ADR 0002).
+ * version, the package description names as many agents as `--target all` installs for (TARGETS), `claude plugin
+ * validate` passes when the claude CLI is installed, the npm pack list that npx github: installs carries the CLI and
+ * the skills, a CLI run from a package folder copies skills instead of linking, and a .devin-plugin/ folder is
+ * refused (ADR 0002).
  */
 
 import assert from 'node:assert/strict'
@@ -11,6 +12,7 @@ import { spawnSync } from 'node:child_process'
 import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, it } from 'node:test'
+import { TARGETS } from '../cli/lib/adapters.mjs'
 import { MARKETPLACE, PLUGIN_FILES, pluginProblems } from '../cli/lib/plugins.mjs'
 import { REPO, sandbox } from './helpers.mjs'
 
@@ -88,6 +90,13 @@ describe('plugin manifests', () => {
       '.cursor-plugin/plugin.json'
     ])
       assert.equal(read(rel).version, pkg.version, rel)
+  })
+
+  it('the description names as many agents as the installer covers', () => {
+    assert.ok(
+      pkg.description.includes(`one installer for ${TARGETS.length} coding agents`),
+      `package.json description should say "one installer for ${TARGETS.length} coding agents"`
+    )
   })
 
   it('refuses a .devin-plugin/ folder (ADR 0002) and has none', () => {
