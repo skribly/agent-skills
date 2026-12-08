@@ -2,14 +2,14 @@
 
 Portable skills that carry the Skribly way of working into every coding agent. Repository `skribly/agent-skills`, a CLI repository.
 
-Generated on 2026-12-05 from the Skribly roadmap. Everything above "Local tasks" is generated and replaced on the next run. Finished work is listed in `.docs/archive/DONE.md`.
+Generated on 2026-12-08 from the Skribly roadmap. Everything above "Local tasks" is generated and replaced on the next run. Finished work is listed in `.docs/archive/DONE.md`.
 
 ## State
 
 - 0.4.0 was released on 2026-12-05 and the repository is public under the MIT licence: 57 skills for 15 agents, the rule dictionary with `init` that learns a project, `train-skills`, the adapters and the plugin manifests (about 800 tests).
 - The skills are described page by page on docs.skribly.pl.
 - More skills from the survey of public skills follow the release.
-- Progress, estimated: 67% (28 of 42 tasks done: plan 21 of 34, local 7 of 8; every task counts as one).
+- Progress, estimated: 68% (30 of 44 tasks done: plan 21 of 34, local 9 of 10; every task counts as one).
 
 ## Next
 
@@ -23,7 +23,7 @@ Generated on 2026-12-05 from the Skribly roadmap. Everything above "Local tasks"
 - [ ] **agent-skills made for Skribly Agent, and complete without it.**
 - [ ] **Our own workflow skills: implement, report, improve, record docs, record changelog, run checks, gate the interface.**
 - [ ] **The top 20 gaps of the skills survey.**
-- [x] **Add `typecheck`, `lint` and `test:e2e`.** Done: `typecheck` runs `.tools/check-syntax.mjs`, `lint` runs oxlint with `--deny-warnings`, `test:e2e` runs `test/e2e/*.test.mjs`; `typecheck` and `lint` run in `npm run check`, and `test:e2e` runs on its own or through `npm run check:full`, which runs `check` and then the e2e tests.
+- [ ] **Add `typecheck`, `lint` and `test:e2e`.**
 
 ## Standards
 
@@ -44,9 +44,6 @@ Generated on 2026-12-05 from the Skribly roadmap. Everything above "Local tasks"
 The repository's own tasks, kept by the generator: `- [ ] **Title.** One or two sentences.` under `###` headings. A ticked task moves to `.docs/archive/DONE.md` with the date on the next run.
 
 ### Hardening (2026-12-06)
-
-- [x] **Unit tests for the small CLI helpers.** `cli/lib/json-file.mjs`, `cli/lib/paths.mjs` and the settings part of `cli/lib/fit.mjs` are only reached through whole CLI runs; their refusals (outside the project, symbolic links, broken JSON) get direct tests.
-- [x] **Unit tests for doctor and project skills.** Checked on 2026-12-06: `doctor` runs in about twenty CLI tests (lang, skills-lock, test-guard, agent-files, one-copy, uninstall-gone and more) and `project list|enable|disable` in `test/project.test.mjs` and `test/init.test.mjs`, which cover their findings and output; no separate unit test is needed.
 
 ### Test guard (2026-11-29)
 
