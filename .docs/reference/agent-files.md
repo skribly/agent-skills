@@ -17,7 +17,7 @@ The pointers contain no instructions, so editing `AGENTS.md` never needs a re-ru
 `git pull`:
 
 ```bash
-node ~/Developer/GitHub/skribly/agent-skills/cli/agent-skills.mjs install --target claude,codex,cursor,copilot
+agent-skills install --target claude,codex,cursor,copilot   # after the clone and npm link of the README
 ls ~/.claude/skills ~/.agents/skills        # check it
 ```
 
