@@ -1,6 +1,6 @@
 # agent-skills
 
-A library of 57 portable skills for AI coding agents (task workflow, commits, tests, audits, performance, devops) and a zero-dependency Node CLI that installs them where Claude Code, Codex, Cursor, Antigravity CLI, Gemini CLI (legacy), OpenCode, Windsurf, GitHub Copilot, Devin, Kiro, Junie, Augment, Cline, Continue, Trae and Zed look for them.
+A library of 58 portable skills for AI coding agents (task workflow, commits, tests, audits, performance, devops) and a zero-dependency Node CLI that installs them where Claude Code, Codex, Cursor, Antigravity CLI, Gemini CLI (legacy), OpenCode, Windsurf, GitHub Copilot, Devin, Kiro, Junie, Augment, Cline, Continue, Trae and Zed look for them.
 The CLI also sets a project up in one step (`init`: profile, the skills that fit its stack, `.tasks/` READMEs), fetches tracker issues (`tasks`), writes the project profile (`.skribly/project.json`) and generates the per-agent files of a repository from its `AGENTS.md` (`agent-files`).
 It is the skill layer of the Skribly ecosystem and works on its own in any repository.
 

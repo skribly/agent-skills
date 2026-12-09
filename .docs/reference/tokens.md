@@ -14,11 +14,12 @@ The estimate is characters / 4, the rule of thumb of the `token-saver` skill. Th
 - **On demand**: the other `reference/*.md` files, read only when a step needs them.
 - **Stacks**: the project stacks a skill fits (`metadata.stacks`); `general` skills fit every project.
 
-Totals for 57 skills: listing 7526 tokens, runs 53177 tokens, on demand 25939 tokens.
+Totals for 58 skills: listing 7706 tokens, runs 54365 tokens, on demand 25939 tokens.
 
 | Skill | Stacks | Listing | Run | Budget | On demand |
 | --- | --- | ---: | ---: | ---: | ---: |
 | [adr](../../skills/adr/SKILL.md) | general | 116 | 1124 | 1300 | 0 |
+| [agent-config-audit](../../skills/agent-config-audit/SKILL.md) | general | 180 | 1188 | 1400 | 0 |
 | [api-tests](../../skills/api-tests/SKILL.md) | backend | 116 | 886 | 1050 | 728 |
 | [backend-tests](../../skills/backend-tests/SKILL.md) | backend | 131 | 887 | 1050 | 901 |
 | [blast-radius](../../skills/blast-radius/SKILL.md) | general | 120 | 500 | 600 | 0 |

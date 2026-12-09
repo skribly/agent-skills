@@ -7,6 +7,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `agent-config-audit` skill (58 skills, W3 agent-skills M1, #25): audits the agent configuration of a repository. `scripts/config-scan.mjs` checks the MCP server files of Claude Code, Cursor, VS Code, Gemini CLI and Roo (literal secrets in `env`, `headers` or arguments, named by key and length only; `npx` servers without a version; remote servers over plain HTTP), the Claude Code settings (`bypassPermissions`, allow rules for any command, allow rules without a deny rule, `enableAllProjectMcpServers`, hooks that pipe a download into a shell), the Codex sandbox and inline secrets of `.codex/config.toml`, and the size and reach of `AGENTS.md`, `CLAUDE.md` and `GEMINI.md`. Read-only, no dependency, no network; tests in `test/agent-config-audit.test.mjs`.
 - `.github/FUNDING.yml`: the repository's Sponsor button offers GitHub Sponsors and Buy Coffee.
 - `npm run check:full` runs `npm run check` and then `npm run test:e2e`. The e2e tests stay out of `check` because they pack the library and drive the CLI in a sandbox.
 - Tests: `test/agents-parity.test.mjs` holds agent-skills to the 17 agents the front-end pack (`dawidolko/frontend-skills`) supports. In one sandbox, `install --target all` and `agent-files --agents amazonq,aider` must give each of them the skills in a folder it reads, or a pointer to `AGENTS.md` (Amazon Q and Aider read no skills folder).

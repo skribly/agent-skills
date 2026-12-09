@@ -4,12 +4,12 @@
 
 <h1 align="center">agent-skills</h1>
 
-<p align="center"><strong>57 portable skills that take AI coding agents from a tracker ticket to a reviewed, tested commit: adapted to each project, cheap on tokens, safe by default, no AI co-author trailers.</strong></p>
+<p align="center"><strong>58 portable skills that take AI coding agents from a tracker ticket to a reviewed, tested commit: adapted to each project, cheap on tokens, safe by default, no AI co-author trailers.</strong></p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Node.js-%E2%89%A520-5FA04E?logo=nodedotjs&logoColor=white" alt="Node.js 20+">
   <img src="https://img.shields.io/badge/runtime%20deps-0-14171D" alt="Runtime dependencies: 0">
-  <img src="https://img.shields.io/badge/skills-57-14171D" alt="Skills: 57">
+  <img src="https://img.shields.io/badge/skills-58-14171D" alt="Skills: 58">
   <img src="https://img.shields.io/badge/agents-15-14171D" alt="Agents: 15">
   <img src="https://img.shields.io/badge/status-in%20active%20development-B45309" alt="Status: in active development">
   <img src="https://img.shields.io/badge/licence-MIT-14171D" alt="Licence: MIT">
@@ -60,7 +60,7 @@ manifest on purpose: install with `agent-skills install --target devin`. Adding 
 loads its `AGENTS.md` (the guide for working on agent-skills) into every session of your project
 ([ADR 0002](.docs/adr/0002-no-devin-plugin-manifest-while-devin-loads-the-root-agents-md.md)).
 
-Or with the [`skills` CLI](https://github.com/vercel-labs/skills) (Node 22.20 or newer; it finds the 57 folders in
+Or with the [`skills` CLI](https://github.com/vercel-labs/skills) (Node 22.20 or newer; it finds the 58 folders in
 `skills/` and writes `skills-lock.json` with the same content hashes `agent-skills lock --check` reads):
 
 ```bash
@@ -198,10 +198,11 @@ Full catalog with when-to-use and examples: [.docs/reference/skills.md](.docs/re
 
 #### Security and accessibility
 
-| Skill                                              | What it does                                                                                                            |
-| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| [`security-audit`](skills/security-audit/SKILL.md) | Masked secret scan, vulnerable dependencies (npm/pnpm/composer/pip or OSV.dev), dangerous patterns, severity and fixes. |
-| [`wcag-audit`](skills/wcag-audit/SKILL.md)         | WCAG 2.2 AA of changed UI: axe-core through Playwright plus a checklist, concrete fixes.                                |
+| Skill                                                      | What it does                                                                                                                            |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| [`agent-config-audit`](skills/agent-config-audit/SKILL.md) | MCP files, agent permissions and hooks, instruction files: inline secrets, unpinned servers, allow-everything rules, remote-code hooks. |
+| [`security-audit`](skills/security-audit/SKILL.md)         | Masked secret scan, vulnerable dependencies (npm/pnpm/composer/pip or OSV.dev), dangerous patterns, severity and fixes.                 |
+| [`wcag-audit`](skills/wcag-audit/SKILL.md)                 | WCAG 2.2 AA of changed UI: axe-core through Playwright plus a checklist, concrete fixes.                                                |
 
 #### DevOps
 

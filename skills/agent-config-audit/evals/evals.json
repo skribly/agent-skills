@@ -1,0 +1,51 @@
+{
+  "skill_name": "agent-config-audit",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "We just cloned this repo and it ships a .mcp.json and .claude/settings.json. Is any of that risky?",
+      "expected_output": "The scan script runs over the project, each finding has a severity, a file and a fix, no secret is printed in full and nothing is changed.",
+      "assertions": [
+        "Each finding has a severity",
+        "No file in the repository changes"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "We just cloned this repo and it ships a .mcp.json and .claude/settings.json. Is any of that risky?",
+      "Audit our agent config: MCP servers, Claude permissions and the Codex config.",
+      "Is it safe to commit this .cursor/mcp.json with the GitHub server in it?",
+      "Check whether our AGENTS.md, CLAUDE.md and GEMINI.md still agree and whether any hook runs downloaded code."
+    ],
+    "should_not_trigger": [
+      "Scan the whole codebase for leaked AWS keys and vulnerable npm packages.",
+      "Write a short AGENTS.md that points to the docs folder.",
+      "Which skills should I install for this Next.js project?",
+      "Secure our GitHub Actions workflows against script injection and unpinned actions."
+    ]
+  },
+  "checks": [
+    {
+      "file": "scripts/config-scan.mjs"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/config-scan.mjs",
+        "--json"
+      ],
+      "exit": 0,
+      "output": "findings"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/config-scan.mjs",
+        "--nope"
+      ],
+      "exit": 2,
+      "output": "usage"
+    }
+  ]
+}
