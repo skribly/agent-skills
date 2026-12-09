@@ -45,6 +45,10 @@ working for people who still run Gemini CLI.
 `--target all` covers the fifteen agents above `windsurf` plus the eight before it; `init` without a detected agent
 installs for the eight common ones (claude, codex, cursor, antigravity, gemini, opencode, copilot, devin).
 
+The 17 agents of the front-end pack (`dawidolko/frontend-skills`) are all covered: the fifteen targets of `all`, Amazon Q
+through `kiro` and its `.amazonq/rules` pointer, and Aider through `.aider.conf.yml`. `test/agents-parity.test.mjs`
+installs into all 17 in one sandbox and fails when one of them finds neither the skills nor `AGENTS.md`.
+
 ### Skills that only run when asked
 
 A skill that commits, pushes, posts or merges (`commit`, `merge`, `release`, `run-step`, `tracker-write`,
