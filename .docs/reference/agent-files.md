@@ -4,7 +4,7 @@ A repository keeps its instructions for coding agents in one file, `AGENTS.md`. 
 nothing else. The ones that do not need a small pointer file, and that file is **generated**, never written by hand:
 
 ```bash
-cd ~/code/shop            # a repository with an AGENTS.md
+cd ~/code/transit-board   # a repository with an AGENTS.md
 agent-skills agent-files            # write what is missing or out of date
 agent-skills agent-files --check    # write nothing, exit 1 when a generated file is missing, differs or is extra
 agent-skills agent-files --prune    # remove what an older version generated and nothing wants any more
@@ -25,22 +25,26 @@ ls ~/.claude/skills ~/.agents/skills        # check it
 
 ## What it writes
 
-By default two files at most, for the seven supported agents (Claude Code, Codex, Cursor, Gemini CLI, OpenCode,
-Copilot and Devin):
+By default two files at most, for the eight common agents (Claude Code, Codex, Cursor, Antigravity CLI, Gemini CLI,
+OpenCode, Copilot and Devin). `--agents` adds the pointer of an agent that needs one, on request:
 
-| File                              | For            | Contents                                     | When                               |
-| --------------------------------- | -------------- | -------------------------------------------- | ---------------------------------- |
-| `CLAUDE.md`                       | Claude Code    | exactly the one line `@AGENTS.md`, no marker | always                             |
-| `.github/copilot-instructions.md` | GitHub Copilot | marker comment and a link to `../AGENTS.md`  | always                             |
-| `GEMINI.md`                       | Gemini CLI     | marker comment, then `@./AGENTS.md`          | only with `--agents gemini`        |
-| `.claude/skills/<name>/`          | Claude Code    | the skills, copied                           | only with `--skills`               |
-| `.agents/skills/<name>/`          | the other six  | the same skills, once for all                | only with `--skills`               |
-| `.skribly/agent-files.json`       | the command    | what was chosen and generated (see below)    | only when something needs a record |
+| File                              | For                     | Contents                                                                          | When                               |
+| --------------------------------- | ----------------------- | --------------------------------------------------------------------------------- | ---------------------------------- |
+| `CLAUDE.md`                       | Claude Code             | exactly the one line `@AGENTS.md`, no marker                                      | always                             |
+| `.github/copilot-instructions.md` | GitHub Copilot          | marker comment and a link to `../AGENTS.md`                                       | always                             |
+| `GEMINI.md`                       | Gemini CLI              | marker comment, then `@./AGENTS.md`                                               | only with `--agents gemini`        |
+| `.amazonq/rules/agents.md`        | the Amazon Q IDE plugin | marker comment and a link to `../../AGENTS.md`                                    | only with `--agents amazonq`       |
+| `.continue/rules/agents.md`       | Continue                | a rule with `alwaysApply: true`, a marker comment and a link to `../../AGENTS.md` | only with `--agents continue`      |
+| `.aider.conf.yml`                 | Aider                   | marker comment, then `read: AGENTS.md`                                            | only with `--agents aider`         |
+| `.trae/rules/agents.md`           | Trae                    | marker comment and a link to `../../AGENTS.md`                                    | only with `--agents trae`          |
+| `.claude/skills/<name>/`          | Claude Code             | the skills, copied                                                                | only with `--skills`               |
+| `.agents/skills/<name>/`          | the other six           | the same skills, once for all                                                     | only with `--skills`               |
+| `.skribly/agent-files.json`       | the command             | what was chosen and generated (see below)                                         | only when something needs a record |
 
-Codex, Cursor, OpenCode and Devin read `AGENTS.md` themselves, so they get no pointer. The Cursor rule
-`.cursor/rules/agents.mdc` and an empty `.mcp.json` are not written any more: Cursor documents reading `AGENTS.md`
-from the project root and its subfolders (checked 2026-11-11), and an empty server list configures nothing. Copilot
-keeps its pointer: its page says agent instructions are "currently not supported by all Copilot features"
+Codex, Cursor, Antigravity CLI, OpenCode and Devin read `AGENTS.md` themselves, and so do Kiro, Junie, Augment, Cline
+and Zed, so they get no pointer. The Cursor rule `.cursor/rules/agents.mdc` and an empty `.mcp.json` are not written
+any more: Cursor documents reading `AGENTS.md` from the project root and its subfolders (checked 2026-11-11), and an
+empty server list configures nothing. Copilot keeps its pointer: its page says agent instructions are "currently not supported by all Copilot features"
 (2026-11-11). Every location comes from the adapter table (`INSTRUCTION_FILES` and `planTarget` in
 `cli/lib/adapters.mjs`) with the vendor page it was checked against; the table and sources are in
 [adapters.md](adapters.md#project-instruction-files-agent-skills-agent-files).
@@ -131,16 +135,16 @@ or leave those items out of the run.
 | `--force`               | replace files that were not generated by agent-skills (backup first)                                                                                                                          |
 | `--dry-run`             | show what would change                                                                                                                                                                        |
 | `--skills a,b` or `all` | also copy these skills into the project; the choice is remembered in the lock, `none` resets it (default: the remembered choice, else none). Narrowing leaves folders already copied as extra |
-| `--agents gemini`       | also write the pointer of an agent that needs one on request; remembered in the lock, `none` resets it                                                                                        |
+| `--agents gemini`       | also write the pointer of an agent that needs one on request (`gemini`, `amazonq`, `continue`, `aider`, `trae`, comma separated); remembered in the lock, `none` resets it                    |
 | `--json`                | machine-readable report: `changed`, `kept`, `failed`, `refused`, `removed`, `extra` (the last two count toward the exit code) and each path with its state                                    |
 
 Paths are printed and recorded with forward slashes on every system, so output and lock are the same on Windows.
 
 ## doctor
 
-`agent-skills doctor` lists each of the seven agents for the current directory as `configured` or `not configured`
-with the reason (`AGENTS.md missing`, `CLAUDE.md missing`, `GEMINI.md not generated (agent-skills agent-files
---agents gemini)`). `doctor --json` carries the same in `agentFiles.agents`. It reports; the exit gate for CI is
+`agent-skills doctor` lists each of the eight common agents for the current directory as `configured` or
+`not configured` with the reason (`AGENTS.md missing`, `CLAUDE.md missing`, `GEMINI.md not generated (agent-skills
+agent-files --agents gemini)`). `doctor --json` carries the same in `agentFiles.agents`. It reports; the exit gate for CI is
 `agent-skills agent-files --check`.
 
 ## Duplicate skill listing
