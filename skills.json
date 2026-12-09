@@ -38,6 +38,43 @@
       "budget": 1300
     },
     {
+      "name": "agent-config-audit",
+      "title": "Agent config audit",
+      "description": "Audits the agent configuration of a repository, namely the MCP server files (.mcp.json, .cursor/mcp.json, .vscode/mcp.json, .gemini/settings.json), the permission and hook settings of Claude Code, Codex and Gemini CLI, and the size and reach of AGENTS.md, CLAUDE.md and GEMINI.md, for literal secrets, unpinned MCP servers, plain HTTP, allow-everything permissions, hooks that run downloaded code and stale instructions, and reports each finding with severity and a concrete fix. Read-only. Use for \"/agent-config-audit\", \"$agent-config-audit\", \"audit the agent config\", \"is our .mcp.json safe?\", \"check the Claude settings\", before committing agent settings or after cloning a repository with them.",
+      "category": "audit",
+      "path": "skills/agent-config-audit",
+      "targets": [
+        "claude",
+        "codex",
+        "cursor",
+        "antigravity",
+        "gemini",
+        "opencode",
+        "windsurf",
+        "copilot",
+        "devin",
+        "kiro",
+        "junie",
+        "augment",
+        "cline",
+        "continue",
+        "trae",
+        "zed",
+        "roo"
+      ],
+      "invocation": "auto",
+      "tags": [
+        "security",
+        "mcp",
+        "agents",
+        "permissions",
+        "hooks"
+      ],
+      "stacks": [],
+      "tokens": 1188,
+      "budget": 1400
+    },
+    {
       "name": "api-tests",
       "title": "API contract tests",
       "description": "Writes and runs contract and integration tests for REST and GraphQL APIs, driven by the OpenAPI spec when there is one (Schemathesis, Dredd, Hurl, Postman with newman) or by the framework's own HTTP test client, covering auth flows, validation and error cases, pagination and idempotency. Use for \"/api-tests\", \"$api-tests\", \"test the API\", \"contract tests\", \"check the endpoints against the OpenAPI spec\", \"API regression tests\", GraphQL resolver tests.",

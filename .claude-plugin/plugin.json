@@ -2,7 +2,7 @@
   "name": "agent-skills",
   "displayName": "Agent Skills",
   "version": "0.4.0",
-  "description": "57 portable agent skills (task workflow, commits, tests, audits, performance, devops) with one installer for 15 coding agents, among them Claude Code, Codex, Cursor, Antigravity, Gemini CLI, OpenCode, GitHub Copilot and Devin.",
+  "description": "58 portable agent skills (task workflow, commits, tests, audits, performance, devops) with one installer for 15 coding agents, among them Claude Code, Codex, Cursor, Antigravity, Gemini CLI, OpenCode, GitHub Copilot and Devin.",
   "author": {
     "name": "Dawid Olko",
     "url": "https://github.com/dawidolko"
