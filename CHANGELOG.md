@@ -9,6 +9,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 - `.github/FUNDING.yml`: the repository's Sponsor button offers GitHub Sponsors and Buy Coffee.
 - `npm run check:full` runs `npm run check` and then `npm run test:e2e`. The e2e tests stay out of `check` because they pack the library and drive the CLI in a sandbox.
+- Tests: `test/agents-parity.test.mjs` holds agent-skills to the 17 agents the front-end pack (`dawidolko/frontend-skills`) supports. In one sandbox, `install --target all` and `agent-files --agents amazonq,aider` must give each of them the skills in a folder it reads, or a pointer to `AGENTS.md` (Amazon Q and Aider read no skills folder).
 - Tests: every skill's `SKILL.md` and `reference/*.md` files are checked for the files and commands they name in code: a `scripts/`, `reference/`, `templates/`, `assets/` or `evals/` path must exist in the skill's folder and `agent-skills <command>` must be a command the CLI dispatches (`test/skill-references.test.mjs`).
 
 ### Changed
