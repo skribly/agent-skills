@@ -9,7 +9,7 @@ Generated on 2026-12-09 from the Skribly roadmap. Everything above "Local tasks"
 - 0.4.0 was released on 2026-12-05 and the repository is public under the MIT licence: 57 skills for 15 agents, the rule dictionary with `init` that learns a project, `train-skills`, the adapters and the plugin manifests (about 800 tests).
 - The skills are described page by page on docs.skribly.pl.
 - More skills from the survey of public skills follow the release.
-- Progress, estimated: 75% (33 of 44 tasks done: plan 24 of 34, local 9 of 10; every task counts as one).
+- Progress, estimated: 77% (34 of 44 tasks done: plan 25 of 34, local 9 of 10; every task counts as one).
 
 ## Next
 
