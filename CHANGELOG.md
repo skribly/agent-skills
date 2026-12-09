@@ -7,6 +7,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `agent-skills audit` (W3 agent-skills M1, #24): lists every install of `installs.json` with its source, version and commit and says whether it is ok, modified since install or missing, and names a skill folder beside a recorded one that the record does not know; `--json`; exit 1 on a modified or missing install. Each skill folder's record entry now keeps `version` (the skill's `metadata.version`) and `commit` (the commit of the source checkout, read from `.git` files without starting git); older entries show none. English and Polish texts.
 - `.github/FUNDING.yml`: the repository's Sponsor button offers GitHub Sponsors and Buy Coffee.
 - `npm run check:full` runs `npm run check` and then `npm run test:e2e`. The e2e tests stay out of `check` because they pack the library and drive the CLI in a sandbox.
 - Tests: `test/agents-parity.test.mjs` holds agent-skills to the 17 agents the front-end pack (`dawidolko/frontend-skills`) supports. In one sandbox, `install --target all` and `agent-files --agents amazonq,aider` must give each of them the skills in a folder it reads, or a pointer to `AGENTS.md` (Amazon Q and Aider read no skills folder).
