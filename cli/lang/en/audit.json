@@ -1,0 +1,8 @@
+{
+  "audit.ok": "ok",
+  "audit.modified": "modified since install",
+  "audit.missing": "missing",
+  "audit.unknown": "not recorded",
+  "audit.none": "no recorded install (agent-skills install writes the record)",
+  "audit.total": "{ok} ok, {modified} modified, {missing} missing, {unknown} not recorded."
+}

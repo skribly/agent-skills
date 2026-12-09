@@ -1,0 +1,8 @@
+{
+  "audit.ok": "zgodny",
+  "audit.modified": "zmieniony od instalacji",
+  "audit.missing": "brakujący",
+  "audit.unknown": "niezapisany",
+  "audit.none": "brak zapisanych instalacji (zapis tworzy agent-skills install)",
+  "audit.total": "{ok} zgodnych, {modified} zmienionych, {missing} brakujących, {unknown} niezapisanych."
+}

@@ -521,6 +521,14 @@ async function main(argv) {
       return opts.check && bad ? 1 : 0
     }
 
+    case 'audit': {
+      const say = await wordsFor(opts)
+      const { audit, formatAudit } = await import('./lib/provenance.mjs')
+      const report = audit()
+      print(opts.json ? JSON.stringify(report, null, 2) : formatAudit(report, say))
+      return report.problems ? 1 : 0
+    }
+
     case 'doctor': {
       const say = await wordsFor(opts)
       const report = doctor({ project: opts.project, say })

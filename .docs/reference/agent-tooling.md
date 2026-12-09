@@ -3,18 +3,19 @@
 Commands of the `agent-skills` CLI and one template that sit next to the skills: they make agents safer and cheaper in a
 project without being skills themselves. Everything is zero-dependency Node and runs on macOS, Linux and Windows.
 
-| Command                                                   | What it does                                                                             |
-| --------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `agent-skills hooks install --agent-guard`                | a delete guard hook for every agent that has hooks                                       |
-| `agent-skills guard "<command>"`                          | says whether the guard would stop a command                                              |
-| `agent-skills hooks install --test-guard`                 | a test guard hook: an edit that weakens a test asks the person                           |
-| `agent-skills statusline [install]`                       | one short status line: agent, model, branch, task, session tokens                        |
-| `agent-skills permissions [--dry-run]`                    | allow lists of read-only commands per agent, from `.skribly/project.json`                |
-| `agent-skills mcp-smoke`                                  | starts each configured MCP server, lists its tools, calls one read-only tool             |
-| `agent-skills scan <folder>...`                           | security scan of skill folders; `install <source>` runs it first                         |
-| `agent-skills lock [--check]`                             | `skills-lock.json` content hashes: tracked, modified or missing per skill                |
-| [`templates/ci/`](../../templates/ci/README.md)           | a coding agent in CI on an issue label: plan, code, review, draft pull request           |
-| [`templates/nightly/`](../../templates/nightly/README.md) | the nightly report of a repository on a server timer: checks, audit, updates, agent runs |
+| Command                                                   | What it does                                                                                  |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `agent-skills hooks install --agent-guard`                | a delete guard hook for every agent that has hooks                                            |
+| `agent-skills guard "<command>"`                          | says whether the guard would stop a command                                                   |
+| `agent-skills hooks install --test-guard`                 | a test guard hook: an edit that weakens a test asks the person                                |
+| `agent-skills statusline [install]`                       | one short status line: agent, model, branch, task, session tokens                             |
+| `agent-skills permissions [--dry-run]`                    | allow lists of read-only commands per agent, from `.skribly/project.json`                     |
+| `agent-skills mcp-smoke`                                  | starts each configured MCP server, lists its tools, calls one read-only tool                  |
+| `agent-skills scan <folder>...`                           | security scan of skill folders; `install <source>` runs it first                              |
+| `agent-skills audit`                                      | every recorded install with source, version and commit: ok, modified, missing or not recorded |
+| `agent-skills lock [--check]`                             | `skills-lock.json` content hashes: tracked, modified or missing per skill                     |
+| [`templates/ci/`](../../templates/ci/README.md)           | a coding agent in CI on an issue label: plan, code, review, draft pull request                |
+| [`templates/nightly/`](../../templates/nightly/README.md) | the nightly report of a repository on a server timer: checks, audit, updates, agent runs      |
 
 ## Delete guard
 
