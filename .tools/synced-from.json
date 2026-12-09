@@ -1,5 +1,6 @@
 {
   "public": true,
+  "repo": "skribly/agent-skills",
   "files": [
     ".tools/check-headers.mjs",
     ".tools/check-comments.mjs",
