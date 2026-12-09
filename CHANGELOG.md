@@ -11,6 +11,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - `npm run check:full` runs `npm run check` and then `npm run test:e2e`. The e2e tests stay out of `check` because they pack the library and drive the CLI in a sandbox.
 - Tests: every skill's `SKILL.md` and `reference/*.md` files are checked for the files and commands they name in code: a `scripts/`, `reference/`, `templates/`, `assets/` or `evals/` path must exist in the skill's folder and `agent-skills <command>` must be a command the CLI dispatches (`test/skill-references.test.mjs`).
 
+### Changed
+
+- README: the sections in the order of the Skribly template (Updates is part of Quick start), the navigation in the same order, and neutral example paths; `check-standard` synced from the shared tooling; the record-only `.docs/archive/README.md` removed.
+
 ### Fixed
 
 - The plugin manifests (`.claude-plugin/plugin.json` and `marketplace.json`, `.codex-plugin/plugin.json`, `.cursor-plugin/plugin.json`, `.antigravity-plugin/plugin.json`, `gemini-extension.json`) and `package.json` described one installer for eight agents, named with Windsurf and without Antigravity, while `--target all` installs for 15. The description now says "one installer for 15 coding agents, among them Claude Code, Codex, Cursor, Antigravity, Gemini CLI, OpenCode, GitHub Copilot and Devin", and `test/plugins.test.mjs` fails when the number drifts from `TARGETS`.

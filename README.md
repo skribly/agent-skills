@@ -16,10 +16,11 @@
 </p>
 
 <p align="center">
-  <a href="#features">Features</a> ·
   <a href="#quick-start">Quick start</a> ·
-  <a href="#documentation">Documentation</a> ·
+  <a href="#features">Features</a> ·
   <a href="#part-of-the-skribly-ecosystem">Ecosystem</a> ·
+  <a href="#development">Development</a> ·
+  <a href="#documentation">Documentation</a> ·
   <a href="#authors">Authors</a>
 </p>
 
@@ -71,7 +72,7 @@ The plugins and `npx skills add` copy the skills as published, so `commit`, `mer
 `tracker-write` and `newsletter` lose the field that keeps Claude Code, Cursor, OpenCode, Zed and Devin from starting
 them on their own (Codex keeps its `agents/openai.yaml`); `agent-skills install` adds it to each copy.
 
-Also useful once: `agent-skills config attribution off` (Claude Code: no `Co-Authored-By` or "Generated with"), `agent-skills project --project ~/code/shop` (detect the project profile) and `agent-skills agent-files --project ~/code/shop` (`CLAUDE.md` and the Copilot pointer from `AGENTS.md`, no skill copies).
+Also useful once: `agent-skills config attribution off` (Claude Code: no `Co-Authored-By` or "Generated with"), `agent-skills project --project ~/code/my-app` (detect the project profile) and `agent-skills agent-files --project ~/code/my-app` (`CLAUDE.md` and the Copilot pointer from `AGENTS.md`, no skill copies).
 
 Skills live in your user scope, not in each repository: run the `install` line once per person (it never runs on its own). `agent-skills doctor` counts how often each agent sees each skill and warns about a duplicate: Cursor and Copilot in VS Code read both `~/.claude/skills` and `~/.agents/skills`, so next to Claude Code and Codex they see two identical copies ([one copy per agent](.docs/reference/adapters.md#one-copy-per-agent)). To install only the four agents installed on a typical machine: `node ~/agent-skills/cli/agent-skills.mjs install --target claude,codex,cursor,copilot`; check with `ls ~/.claude/skills ~/.agents/skills`. A repository that an older version filled with skill copies is cleaned with `agent-skills agent-files --prune`.
 
@@ -81,7 +82,7 @@ Then, in a project: `/task 123` in Claude Code, `$task 123` in Codex, `/task 123
 Windows works the same (PowerShell, `$HOME\agent-skills`; links are junctions, no admin rights). Details, project
 scope and updates: [.docs/how-to/getting-started.md](.docs/how-to/getting-started.md).
 
-## Updates
+### Updates
 
 - A clone: `agent-skills update` finds the newest release tag of the repository it was cloned from (`git ls-remote`,
   no token), fast-forwards the checkout to it and re-runs `agent-skills sync`, so every user and project install
@@ -274,7 +275,7 @@ repository. The client is read-only unless you explicitly publish a comment with
 forwarded to other hosts.
 
 ```bash
-agent-skills tasks fetch 482          # Redmine number, SHOP-42 (Jira/Linear/Skribly Tracker), owner/repo#7, or an issue URL
+agent-skills tasks fetch 482          # Redmine number, APP-42 (Jira/Linear/Skribly Tracker), owner/repo#7, or an issue URL
 agent-skills tasks list               # my open issues
 agent-skills tasks check              # which trackers are configured, token test
 ```
