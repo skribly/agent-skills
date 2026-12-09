@@ -20,7 +20,6 @@ Generated on 2026-12-09 from the Skribly roadmap. Everything above "Local tasks"
 - [ ] **agent-skills: authors, community files and a clean-clone check.**
 - [ ] **Cheap for agents, pleasant for people: measured.**
 - [ ] **agent-skills made for Skribly Agent, and complete without it.**
-- [ ] **Add `typecheck`, `lint` and `test:e2e`.**
 
 ## Standards
 
