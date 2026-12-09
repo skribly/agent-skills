@@ -7,6 +7,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **`project` detection in Polish.** `node scripts/project.mjs` in the project skill, `agent-skills project` and the profile lines of `agent-skills init` speak Polish with `--lang pl` or `AGENT_SKILLS_LANG=pl`: the file line, the commands and conventions labels, the skipped commands and branches with their reasons, and the errors. The words are the `detect.*` keys of `cli/lang/<lang>/project.json`, copied to `shared/scripts/lang/<lang>.json` and `skills/project/scripts/lang/<lang>.json` and kept equal by `manifest --check`. The notes kept in the profile and `--json` stay English.
 - `.github/FUNDING.yml`: the repository's Sponsor button offers GitHub Sponsors and Buy Coffee.
 - `npm run check:full` runs `npm run check` and then `npm run test:e2e`. The e2e tests stay out of `check` because they pack the library and drive the CLI in a sandbox.
 - Tests: `test/agents-parity.test.mjs` holds agent-skills to the 17 agents the front-end pack (`dawidolko/frontend-skills`) supports. In one sandbox, `install --target all` and `agent-files --agents amazonq,aider` must give each of them the skills in a folder it reads, or a pointer to `AGENTS.md` (Amazon Q and Aider read no skills folder).

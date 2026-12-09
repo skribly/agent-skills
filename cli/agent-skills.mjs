@@ -49,7 +49,13 @@ import { formatTokens, tokensMarkdown, TOKENS_DOC } from './lib/tokens.mjs'
 import { formatTechnologies, technologyMap } from './lib/technologies.mjs'
 import { readRulesIndex } from './lib/rules.mjs'
 import { pickLanguage } from './lib/lang.mjs'
-import { formatResult, updateProfile } from '../shared/scripts/project.mjs'
+import {
+  detectErrorText,
+  detectText,
+  formatResult,
+  pickDetectLanguage,
+  updateProfile
+} from '../shared/scripts/project.mjs'
 
 const VERSION = JSON.parse(readFileSync(path.join(REPO, 'package.json'), 'utf8')).version
 const LANG_DIR = path.join(REPO, 'cli', 'lang')
@@ -235,9 +241,16 @@ async function main(argv) {
       )
       if (scope === 'project' && !opts['no-detect']) {
         try {
-          print(formatResult(updateProfile(result.root, { dryRun: Boolean(opts['dry-run']) }), result.root))
+          print(
+            formatResult(
+              updateProfile(result.root, { dryRun: Boolean(opts['dry-run']) }),
+              result.root,
+              pickDetectLanguage(opts.lang)
+            )
+          )
         } catch (error) {
-          print(`note: ${error.message}`)
+          const lang = pickDetectLanguage(opts.lang)
+          print(detectText(lang)('detect.note', { message: detectErrorText(error, lang) }))
         }
       }
       if (!opts['dry-run'] && result.changed)
@@ -373,7 +386,7 @@ async function main(argv) {
           )
         )
       } else {
-        print(formatInit(result, await wordsFor(opts)))
+        print(formatInit(result, await wordsFor(opts), pickDetectLanguage(opts.lang)))
       }
       return result.skipped ? 1 : 0
     }
@@ -445,8 +458,14 @@ async function main(argv) {
       }
       if (sub) throw new Error((await wordsFor(opts))('bundle.unknown', { sub }))
       const root = path.resolve(opts.project || process.cwd())
-      const result = updateProfile(root, { dryRun: Boolean(opts['dry-run']) })
-      print(opts.json ? JSON.stringify(result, null, 2) : formatResult(result, root))
+      const lang = pickDetectLanguage(opts.lang)
+      let result
+      try {
+        result = updateProfile(root, { dryRun: Boolean(opts['dry-run']) })
+      } catch (error) {
+        throw new Error(detectErrorText(error, lang), { cause: error })
+      }
+      print(opts.json ? JSON.stringify(result, null, 2) : formatResult(result, root, lang))
       return 0
     }
 
