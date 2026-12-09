@@ -3,9 +3,17 @@ kind: Component
 metadata:
   name: agent-skills
   title: agent-skills
-  description: 'Portable skills that carry the Skribly way of working into every coding agent, with one installer for fifteen agents and a task client.'
+  description: Portable skills that carry the Skribly way of working into every coding agent.
+  annotations:
+    github.com/project-slug: skribly/agent-skills
+    backstage.io/source-location: 'url:https://github.com/skribly/agent-skills'
+    skribly.pl/product-id: agent-skills
+    skribly.pl/kind: cli
+    skribly.pl/visibility: public
+    skribly.pl/enabled: 'true'
+    skribly.pl/wave: W1-A
 spec:
-  type: tool
+  type: cli
   lifecycle: experimental
-  owner: dawid-olko
-  system: skribly
+  owner: 'user:dawid-olko'
+  system: agent
