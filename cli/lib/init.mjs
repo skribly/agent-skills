@@ -12,7 +12,14 @@
  */
 import { statSync } from 'node:fs'
 import path from 'node:path'
-import { formatResult, PROFILE_PATH, updateProfile } from '../../shared/scripts/project.mjs'
+import {
+  detectText,
+  formatResult,
+  PROFILE_PATH,
+  translateKind,
+  translateReason,
+  updateProfile
+} from '../../shared/scripts/project.mjs'
 import { FOLDERS, writeTaskFolders } from '../../skills/project/scripts/tasks-folders.mjs'
 import { agentsInUse, fits, insideProject, projectTags, readSettings, SETTINGS_PATH } from './fit.mjs'
 import { install, resolveTargetList } from './installer.mjs'
@@ -121,7 +128,8 @@ export function init({
   }
 }
 
-export function formatInit(r, t = text('en')) {
+export function formatInit(r, t = text('en'), lang = 'en') {
+  const say = detectText(lang)
   const p = r.profile.profile
   const c = p.commands || {}
   const cv = p.conventions || {}
@@ -144,7 +152,7 @@ export function formatInit(r, t = text('en')) {
     cv.defaultBranch && t('init.base', { branch: cv.defaultBranch })
   ].filter(Boolean)
   out.push(t('init.conventions', { list: conventions.join(', ') || t('init.noneDetected') }))
-  const profileLine = formatResult(r.profile, r.root).split('\n')[0]
+  const profileLine = formatResult(r.profile, r.root, lang).split('\n')[0]
   out.push(
     t('init.profile', {
       line: profileLine,
@@ -152,7 +160,13 @@ export function formatInit(r, t = text('en')) {
     })
   )
   for (const k of r.profile.skipped || [])
-    out.push(t('init.profileSkipped', { kind: k.kind, path: JSON.stringify(k.path), reason: k.reason }))
+    out.push(
+      t('init.profileSkipped', {
+        kind: translateKind(k.kind, say),
+        path: JSON.stringify(k.path),
+        reason: translateReason(k.reason, say)
+      })
+    )
   out.push(t('init.agents', { list: r.targets.join(', '), source: r.agentsSource }))
   const added = r.install.lines.filter((l) => l.startsWith('+') || l.startsWith('~')).length
   out.push(

@@ -6,8 +6,8 @@
  * `{name}` placeholders, falls back to English and then to the key. `init`, `doctor`, `project list|enable|disable`,
  * `rules --check`, `rules --write` (rules-files.json), `eval` (eval.json), `drift` (drift.json), `install`,
  * `uninstall`, `sync`, `update` (update.json), `vendors` (vendors.json), `manifest` (manifest.json), `list` and
- * `packs` (list.json), `scan` and `lock` (scan.json), `tokens` (tokens.json), `project export|import`
- * (project.json), `tasks` (tasks.json, copied into skills/task/scripts/lang/), `hooks` and `guard` (hooks.json),
+ * `packs` (list.json), `scan` and `lock` (scan.json), `audit` (audit.json), `tokens` (tokens.json),
+ * `project export|import` (project.json), `tasks` (tasks.json, copied into skills/task/scripts/lang/), `hooks` and `guard` (hooks.json),
  * `permissions`, `statusline install` and `config` (settings.json), `agent-files` (agent-files.json) and
  * `mcp-smoke` (mcp-smoke.json), `targets` and the install hints (targets.json) speak both, and `help` prints
  * cli/lang/<lang>/help.txt; .docs/reference/cli-language.md lists the rest.

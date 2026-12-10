@@ -14,7 +14,11 @@
  * date-time formats); readmeSummary takes the first prose paragraph of the README, cut at 300 characters; mergeProfile
  * is a three-way merge per field: a field that differs from the last detection was set by a person and is kept, a
  * field a person deleted stays deleted, and a field that still equals the last detection takes the new one.
- * Usage: node project.mjs [dir] [--dry-run] [--json]
+ * The lines for people speak English by default and Polish with `--lang pl` or AGENT_SKILLS_LANG=pl (the system LANG
+ * is not read). The words are scripts/lang/<lang>.json next to this script, copies of the CLI's
+ * cli/lang/<lang>/project.json (the `detect.*` keys) that `manifest --write` refreshes and `manifest --check` keeps equal, so the project
+ * skill speaks both without the CLI. `--json` always prints English, and so do the notes kept in the profile.
+ * Usage: node project.mjs [dir] [--dry-run] [--json] [--lang en|pl]
  */
 import { runFile } from './launch.mjs';
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
@@ -27,11 +31,62 @@ export const DETECTED_PATH = '.skribly/project.detected.json';
 export const SCHEMA_ID = 'https://core.skribly.pl/schemas/project.schema.json';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
+const LANGUAGES = ['en', 'pl'];
+const WORDS = {};
+
+function words(lang) {
+  return (WORDS[lang] ??= JSON.parse(readFileSync(path.join(HERE, 'lang', `${lang}.json`), 'utf8')));
+}
+
+export function pickDetectLanguage(flag, env = process.env) {
+  const wanted = String(flag ?? env.AGENT_SKILLS_LANG ?? 'en').toLowerCase();
+  if (!LANGUAGES.includes(wanted)) throw new Error(`unknown language "${wanted}" (use en or pl)`);
+  return wanted;
+}
+
+export function detectText(lang = 'en') {
+  const own = lang === 'en' ? {} : words(lang);
+  const en = words('en');
+  return (key, values = {}) => String(own[key] ?? en[key] ?? key).replace(/\{(\w+)\}/g, (all, name) => (name in values ? String(values[name]) : all));
+}
+
+const REASONS = {
+  'it is not a command': 'detect.reason.notCommand',
+  'it holds a line break or another control character': 'detect.reason.control',
+  'it changes folder in a form other than "cd <folder> && <command>"': 'detect.reason.cdForm',
+  'the path is empty': 'detect.reason.pathEmpty',
+  'the path has an empty segment': 'detect.reason.pathEmptySegment',
+  'the path holds a line break or another control character': 'detect.reason.pathControl',
+  'the path holds a character other than letters, digits, dot, underscore, hyphen and /': 'detect.reason.pathChars',
+  'the path has a ".." segment': 'detect.reason.pathDotDot',
+  'a segment of the path starts with a hyphen': 'detect.reason.pathHyphen',
+  'the branch name is empty': 'detect.reason.branchEmpty',
+  'the branch name holds a character other than letters, digits, dot, underscore, hyphen and /': 'detect.reason.branchChars',
+  'the branch name starts with a hyphen': 'detect.reason.branchHyphen',
+  'the branch name has a ".." segment': 'detect.reason.branchDotDot'
+};
+
+export function translateReason(reason, say) {
+  const text = String(reason ?? '');
+  const folder = text.match(/^its folder ("(?:[^"\\]|\\.)*") is unsafe: (.*)$/s);
+  if (folder) return say('detect.reason.unsafeFolder', { folder: folder[1], reason: translateReason(folder[2], say) });
+  return REASONS[text] ? say(REASONS[text]) : text;
+}
+
+export function translateKind(kind, say) {
+  const text = String(kind ?? '');
+  const inProfile = text.match(/^(\w+) in (\.skribly\/project\.json)$/);
+  if (inProfile) return say('detect.kind.inProfile', { kind: translateKind(inProfile[1], say), file: inProfile[2] });
+  const key = `detect.kind.${text}`;
+  const value = say(key);
+  return value === key ? text : value;
+}
+
 const SCHEMA_CANDIDATES = [path.join(HERE, '..', 'schema', 'project.schema.json'), path.join(HERE, '..', '..', 'schema', 'project.schema.json')];
 
 export function loadSchema() {
   const file = SCHEMA_CANDIDATES.find((f) => existsSync(f));
-  if (!file) throw new Error('project.schema.json not found next to this script');
+  if (!file) throw new Error(detectText('en')('detect.error.noSchema'));
   return JSON.parse(readFileSync(file, 'utf8'));
 }
 
@@ -279,7 +334,7 @@ export function updateProfile(root, { dryRun = false, now = new Date() } = {}) {
   const sidecar = path.join(root, DETECTED_PATH);
   let current = null;
   if (existsSync(file)) {
-    try { current = JSON.parse(readFileSync(file, 'utf8')); } catch (error) { throw new Error(`${PROFILE_PATH} is not valid JSON (${error.message}); fix it by hand, nothing was written`); }
+    try { current = JSON.parse(readFileSync(file, 'utf8')); } catch (error) { throw new Error(detectText('en')('detect.error.notJson', { file: PROFILE_PATH, error: error.message })); }
   }
   let previous = null;
   try { previous = JSON.parse(readFileSync(sidecar, 'utf8')); } catch { previous = null; }
@@ -294,7 +349,7 @@ export function updateProfile(root, { dryRun = false, now = new Date() } = {}) {
   if (profile.commands && !Object.keys(profile.commands).length) delete profile.commands;
   profile.updatedAt = changed.length || !current?.updatedAt ? now.toISOString() : current.updatedAt;
   const errors = validate(profile);
-  if (errors.length) throw new Error(`${PROFILE_PATH} would not match the schema, nothing was written:\n  ${errors.join('\n  ')}`);
+  if (errors.length) throw new Error(detectText('en')('detect.error.schema', { file: PROFILE_PATH, errors: errors.join('\n  ') }));
   const written = !dryRun && (changed.length > 0 || !current || !same(previous, detected));
   if (written) {
     mkdirSync(path.dirname(file), { recursive: true });
@@ -305,30 +360,57 @@ export function updateProfile(root, { dryRun = false, now = new Date() } = {}) {
   return { file, profile, kept, changed, created: !current, written, dryRun, pending, skipped };
 }
 
-export function formatResult(r, root = '.') {
+export function formatResult(r, root = '.', lang = 'en') {
+  const say = detectText(lang);
   const p = r.profile;
   const c = p.commands || {};
   const cv = p.conventions || {};
   const lines = [
-    `${path.relative(root, r.file) || r.file}: ${r.dryRun && r.pending ? `would be ${r.created ? 'created' : 'updated'}` : r.written ? (r.created ? 'created' : 'updated') : 'unchanged'}${r.changed.length && !r.created && (r.written || r.dryRun) ? ` (${r.changed.join(', ')})` : ''}`,
-    `${p.name}: ${[...(p.languages || []), ...(p.frameworks || [])].join(', ') || 'unknown stack'}${p.packageManager ? ` · ${p.packageManager}` : ''}`,
-    `commands: ${Object.entries(c).map(([k, v]) => `${k} \`${v}\``).join(' · ') || '-'}`,
-    `conventions: ${[cv.commitStyle && `commits ${cv.commitStyle}`, cv.commitLanguage && `in ${cv.commitLanguage}`, cv.defaultBranch && `base ${cv.defaultBranch}`].filter(Boolean).join(', ') || '-'}`
+    `${path.relative(root, r.file) || r.file}: ${r.dryRun && r.pending ? say(r.created ? 'detect.wouldCreate' : 'detect.wouldUpdate') : r.written ? say(r.created ? 'detect.created' : 'detect.updated') : say('detect.unchanged')}${r.changed.length && !r.created && (r.written || r.dryRun) ? ` (${r.changed.join(', ')})` : ''}`,
+    `${p.name}: ${[...(p.languages || []), ...(p.frameworks || [])].join(', ') || say('detect.unknownStack')}${p.packageManager ? ` · ${p.packageManager}` : ''}`,
+    say('detect.commands', { list: Object.entries(c).map(([k, v]) => `${k} \`${v}\``).join(' · ') || '-' }),
+    say('detect.conventions', {
+      list: [cv.commitStyle && say('detect.commits', { style: cv.commitStyle }), cv.commitLanguage && say('detect.inLanguage', { language: cv.commitLanguage }), cv.defaultBranch && say('detect.base', { branch: cv.defaultBranch })].filter(Boolean).join(', ') || '-'
+    })
   ];
   if (cv.notes?.length) lines.push(...cv.notes.map((n) => `  - ${n}`));
-  if (r.kept.length) lines.push(`kept by hand: ${r.kept.join(', ')}`);
-  for (const k of r.skipped || []) lines.push(`skipped ${k.kind} ${JSON.stringify(k.path)}: ${k.reason}; it is left out of every command`);
+  if (r.kept.length) lines.push(say('detect.kept', { list: r.kept.join(', ') }));
+  for (const k of r.skipped || []) lines.push(say('detect.skipped', { kind: translateKind(k.kind, say), path: JSON.stringify(k.path), reason: translateReason(k.reason, say) }));
   return lines.join('\n');
 }
 
+export function detectErrorText(error, lang = 'en') {
+  const message = String(error?.message ?? error);
+  if (lang === 'en') return message;
+  const say = detectText(lang);
+  const notJson = message.match(/^(\.skribly\/project\.json) is not valid JSON \((.*)\); fix it by hand, nothing was written$/s);
+  if (notJson) return say('detect.error.notJson', { file: notJson[1], error: notJson[2] });
+  const schema = message.match(/^(\.skribly\/project\.json) would not match the schema, nothing was written:\n([\s\S]*)$/);
+  if (schema) return say('detect.error.schema', { file: schema[1], errors: schema[2].replace(/^ {2}/, '') });
+  if (message === 'project.schema.json not found next to this script') return say('detect.error.noSchema');
+  const unknown = message.match(/^unknown language "([^"]*)" \(use en or pl\)$/);
+  if (unknown) return say('detect.unknownLanguage', { lang: unknown[1] });
+  return message;
+}
+
 function main(argv) {
-  const root = path.resolve(argv.find((a) => !a.startsWith('--')) || '.');
+  const args = [];
+  let flag;
+  for (let i = 0; i < argv.length; i += 1) {
+    const a = argv[i];
+    if (a === '--lang') flag = argv[++i] ?? '';
+    else if (a.startsWith('--lang=')) flag = a.slice('--lang='.length);
+    else args.push(a);
+  }
+  const root = path.resolve(args.find((a) => !a.startsWith('--')) || '.');
+  let lang = 'en';
   try {
-    const result = updateProfile(root, { dryRun: argv.includes('--dry-run') });
-    console.log(argv.includes('--json') ? JSON.stringify(result, null, 2) : formatResult(result, root));
+    lang = pickDetectLanguage(flag);
+    const result = updateProfile(root, { dryRun: args.includes('--dry-run') });
+    console.log(args.includes('--json') ? JSON.stringify(result, null, 2) : formatResult(result, root, lang));
     return 0;
   } catch (error) {
-    console.error(error.message);
+    console.error(detectErrorText(error, lang));
     return 1;
   }
 }

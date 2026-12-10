@@ -405,6 +405,15 @@ N+1 queries, indexes from EXPLAIN, caching and profiling, proven with before and
 
 ## Security and accessibility
 
+### agent-config-audit
+
+The agent configuration of a repository: MCP server files, Claude Code, Codex and Gemini CLI permissions and hooks, and
+the instruction files, with severity and fixes. Read-only; secrets are named by key and length, never printed.
+
+- **Use when** a cloned repository ships agent settings, or before committing them.
+- **Examples**: `/agent-config-audit` · "is our .mcp.json safe?" · "check the Claude settings".
+- **Scripts**: `config-scan.mjs` (13 rules, `--json`, exit 1 at medium or above).
+
 ### security-audit
 
 Secrets, vulnerable dependencies and dangerous code patterns, with severity, evidence and fixes. Read-only.

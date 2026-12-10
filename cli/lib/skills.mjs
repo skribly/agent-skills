@@ -124,7 +124,9 @@ export const SHARED_COPIES = [
   ['shared/scripts/findings.mjs', FINDINGS_USERS.map((s) => `skills/${s}/scripts/findings.mjs`)],
   ['shared/scripts/app-reference.mjs', APP_REFERENCE_USERS.map((s) => `skills/${s}/scripts/app-reference.mjs`)],
   ['cli/lang/en/tasks.json', ['skills/task/scripts/lang/en.json']],
-  ['cli/lang/pl/tasks.json', ['skills/task/scripts/lang/pl.json']]
+  ['cli/lang/pl/tasks.json', ['skills/task/scripts/lang/pl.json']],
+  ['cli/lang/en/project.json', ['shared/scripts/lang/en.json', 'skills/project/scripts/lang/en.json']],
+  ['cli/lang/pl/project.json', ['shared/scripts/lang/pl.json', 'skills/project/scripts/lang/pl.json']]
 ]
 const list = (value) =>
   String(value ?? '')
@@ -321,7 +323,8 @@ export function templateProblems(repo) {
   for (const [source, copies] of SHARED_COPIES) {
     const original = readFileSync(path.join(repo, source), 'utf8')
     for (const copy of copies) {
-      if (!existsSync(path.join(repo, copy.split('/').slice(0, 2).join('/'), 'SKILL.md'))) continue
+      const skillDir = copy.split('/').slice(0, 2).join('/')
+      if (skillDir.startsWith('skills/') && !existsSync(path.join(repo, skillDir, 'SKILL.md'))) continue
       const full = path.join(repo, copy)
       if (!existsSync(full)) problems.push(`${copy} is missing (copy of ${source})`)
       else if (readFileSync(full, 'utf8') !== original) problems.push(`${copy} differs from ${source}`)
@@ -335,7 +338,8 @@ export function syncTemplates(repo) {
   for (const [source, copies] of SHARED_COPIES) {
     const original = readFileSync(path.join(repo, source), 'utf8')
     for (const copy of copies) {
-      if (!existsSync(path.join(repo, copy.split('/').slice(0, 2).join('/'), 'SKILL.md'))) continue
+      const skillDir = copy.split('/').slice(0, 2).join('/')
+      if (skillDir.startsWith('skills/') && !existsSync(path.join(repo, skillDir, 'SKILL.md'))) continue
       const full = path.join(repo, copy)
       if (existsSync(full) && readFileSync(full, 'utf8') === original) continue
       mkdirSync(path.dirname(full), { recursive: true })

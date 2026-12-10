@@ -2,14 +2,14 @@
 
 Portable skills that carry the Skribly way of working into every coding agent. Repository `skribly/agent-skills`, a CLI repository.
 
-Generated on 2026-12-08 from the Skribly roadmap. Everything above "Local tasks" is generated and replaced on the next run. Finished work is listed in `.docs/archive/DONE.md`.
+Generated on 2026-12-09 from the Skribly roadmap. Everything above "Local tasks" is generated and replaced on the next run. Finished work is listed in `.docs/archive/DONE.md`.
 
 ## State
 
 - 0.4.0 was released on 2026-12-05 and the repository is public under the MIT licence: 57 skills for 15 agents, the rule dictionary with `init` that learns a project, `train-skills`, the adapters and the plugin manifests (about 800 tests).
 - The skills are described page by page on docs.skribly.pl.
 - More skills from the survey of public skills follow the release.
-- Progress, estimated: 68% (30 of 44 tasks done: plan 21 of 34, local 9 of 10; every task counts as one).
+- Progress, estimated: 77% (34 of 44 tasks done: plan 25 of 34, local 9 of 10; every task counts as one).
 
 ## Next
 
@@ -18,12 +18,8 @@ Generated on 2026-12-08 from the Skribly roadmap. Everything above "Local tasks"
 - [ ] **Run the first release train 0.3.**
 - [ ] **agent-skills installs and updates itself from the public repository.**
 - [ ] **agent-skills: authors, community files and a clean-clone check.**
-- [ ] **agent-skills at the level of frontend-skills, for every technology.**
 - [ ] **Cheap for agents, pleasant for people: measured.**
 - [ ] **agent-skills made for Skribly Agent, and complete without it.**
-- [ ] **Our own workflow skills: implement, report, improve, record docs, record changelog, run checks, gate the interface.**
-- [ ] **The top 20 gaps of the skills survey.**
-- [ ] **Add `typecheck`, `lint` and `test:e2e`.**
 
 ## Standards
 

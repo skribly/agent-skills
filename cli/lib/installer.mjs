@@ -6,7 +6,8 @@
  * and a folder counts as ours only when its hash and its origin match, so a third-party skill never silently
  * replaces one of this repository's or another source's (shadowProblems; --replace lets the person choose it).
  * Symbolic links inside a source folder are never copied. forgetGone drops the entries of every project folder that
- * no longer exists (uninstall --gone), the one fix for the doctor problem "the project no longer exists".
+ * no longer exists (uninstall --gone), the one fix for the doctor problem "the project no longer exists". A skill
+ * folder's entry also keeps its version and the commit of its source checkout (provenance.mjs), read by `audit`.
  */
 
 import { createHash } from 'node:crypto'
@@ -42,6 +43,7 @@ import { LOCK_FILE, lockEntry, updateLock } from './skills-lock.mjs'
 import { text } from './lang.mjs'
 import { display, homeDir, packaged, recordFile, REPO } from './paths.mjs'
 import { loadSkills, MANUAL_SKILLS } from './skills.mjs'
+import { provenanceOf } from './provenance.mjs'
 
 export const JUNK = /(^|[\\/])(\.DS_Store|Thumbs\.db|node_modules)$/
 
@@ -76,7 +78,7 @@ const real = (p) => {
   }
 }
 
-function hashPath(p, overrides = {}) {
+export function hashPath(p, overrides = {}) {
   const st = lstat(p)
   if (!st) return null
   if (st.isSymbolicLink()) return `link:${real(p) || ''}`
@@ -421,6 +423,7 @@ function upsert(record, entry, index, op, mode, hash, { scope, root, format, ori
     format,
     source: op.source || null,
     origin,
+    ...(op.kind === 'dir' && op.source ? provenanceOf(op.source) : {}),
     hash,
     installedAt: entry?.installedAt || new Date().toISOString(),
     updatedAt: new Date().toISOString()
