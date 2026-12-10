@@ -9,7 +9,8 @@
  * --strict makes them fail: checkClutter (files nobody needs; a local agent folder
  * or file that git ignores, such as installed skills in .agents/, passes) and checkRoot (the
  * root entries a kind of repository may have, read from "skribly": { "kind" } in
- * package.json).
+ * package.json: library, app, site, docs, and the kinds of .tools/repos.json for the rest, cli (agent-skills),
+ * infrastructure (infra, github) and tool (the starter)).
  * Inside a git repository --links reads the Markdown files git lists (tracked,
  * plus untracked files that are not ignored), so an ignored folder is never
  * reported; outside one the folder is walked. Windows has no executable bit, so
@@ -86,7 +87,8 @@ Clutter (ADR 0044): .agents/, a .claude/skills/ folder that the generator's lock
 passes), GEMINI.md, .skribly/agent-files.json, a .mcp.json with no server. Inside a git
 repository the local agent files that git ignores (.agents/, GEMINI.md, the lock and the
 skill copies it records) are someone's installed skills, not kept files, and pass.
-Root entries: package.json carries "skribly": { "kind": "library" | "app" | "site" | "docs" };
+Root entries: package.json carries "skribly": { "kind": "library" | "app" | "site" | "docs" |
+"cli" | "infrastructure" | "tool" };
 without a package.json the kind is docs. Every root entry (files git lists, or the
 folder's entries outside git) must be on the allowlist of that kind; an entry off it is
 named. Some names of the older layout stay allowed until every repository has moved
@@ -306,7 +308,8 @@ function checkCode(dir, problems) {
   }
 }
 
-const KINDS = new Set(['library', 'app', 'site', 'docs'])
+const KINDS = new Set(['library', 'app', 'site', 'docs', 'cli', 'infrastructure', 'tool'])
+const KIND_NAMES = 'library, app, site, docs, cli, infrastructure or tool'
 const ROOT_SHARED = [
   'README.md',
   'AGENTS.md',
@@ -363,9 +366,49 @@ const ROOT_KIND = {
     'assets',
     'storage',
     'lighthouse-budget.json',
-    'packages'
+    'packages',
+    'proxy.ts'
   ],
-  site: ['vendor', 'public', 'e2e', 'lighthouse-budget.json']
+  site: ['vendor', 'public', 'e2e', 'lighthouse-budget.json'],
+  cli: [
+    'bin',
+    'cli',
+    'shared',
+    'skills',
+    'skills.json',
+    'rules',
+    'rules.json',
+    'schema',
+    'templates',
+    'assets',
+    'AUTHORS.md',
+    'CODE_OF_CONDUCT.md',
+    'CONTRIBUTING.md',
+    '.gitattributes',
+    '.gitleaksignore',
+    '.claude-plugin',
+    '.codex-plugin',
+    '.cursor-plugin',
+    '.antigravity-plugin',
+    'gemini-extension.json'
+  ],
+  infrastructure: ['DEPLOY.md', '.sops.yaml', 'backup', 'cloudflare', 'dns', 'secrets', 'server', 'workers'],
+  tool: [
+    'starter.mjs',
+    'lib',
+    'dashboard',
+    'knowledge',
+    'skills',
+    'status',
+    'e2e',
+    'repos.json',
+    'sites.json',
+    'vendor-skills.json',
+    '.gitattributes',
+    '.agents',
+    '.gemini',
+    '.opencode'
+  ]
 }
 const ROOT_PENDING = {
   library: [
@@ -381,13 +424,16 @@ const ROOT_PENDING = {
   ],
   app: ['.prettierrc.json', 'VERSION'],
   site: ['.prettierrc.json', 'VERSION'],
-  docs: []
+  docs: [],
+  cli: ['.prettierrc.json', 'VERSION'],
+  infrastructure: ['.prettierrc.json'],
+  tool: ['.prettierrc.json']
 }
 const ROOT_PATTERN = {
   library: /^(?:[\w-]+\.css|icons(?:-[\w-]+)?\.(?:css|json|svg))$/
 }
 const ROOT_PENDING_ALL = ['.cursor', '.mcp.json']
-const ROOT_CONFIG = /^(?:tsconfig(?:\.[\w-]+)?\.json|[\w-]+\.config\.(?:ts|mts|cts|js|mjs|cjs))$/
+const ROOT_CONFIG = /^(?:tsconfig(?:\.[\w-]+)?\.json|[\w-]+(?:\.[\w-]+)?\.config\.(?:ts|mts|cts|js|mjs|cjs))$/
 
 function readKind(dir) {
   const manifest = join(dir, 'package.json')
@@ -449,12 +495,12 @@ function checkRoot(dir, advice) {
   const found = readKind(dir)
   if (found.invalid) return
   if (found.missing) {
-    advice.push('root: package.json has no "skribly": { "kind": ... } key (library, app, site or docs)')
+    advice.push(`root: package.json has no "skribly": { "kind": ... } key (${KIND_NAMES})`)
     return
   }
   const kind = found.kind
   if (!KINDS.has(kind)) {
-    advice.push(`root: package.json names the unknown kind "${kind}" (library, app, site or docs)`)
+    advice.push(`root: package.json names the unknown kind "${kind}" (${KIND_NAMES})`)
     return
   }
   const allowed = new Set([
