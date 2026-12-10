@@ -32,6 +32,7 @@
         "ui": "0.3.0",
         "agent-skills": "0.3.0"
       },
+      "beforePublicHistory": ["agent-skills"],
       "sites": {
         "website": "455c439",
         "docs": "455c439"
