@@ -53,10 +53,7 @@
       "versions": {
         "agent-skills": "0.4.0"
       },
-      "follows": [
-        "core",
-        "ui"
-      ],
+      "follows": ["core", "ui"],
       "sites": {
         "website": "be96af2",
         "docs": "b9a182b"
