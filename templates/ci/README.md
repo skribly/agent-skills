@@ -50,7 +50,29 @@ or merge request (GitLab). It never merges: a person reviews the draft and merge
 
 ## On your own server instead of CI minutes
 
-The runner needs only Node, git and the agent CLI, so a timer on a server can run the same phases: export the same
-variables (the issue from `ISSUE_NUMBER`, `ISSUE_TITLE`, `ISSUE_BODY`, or the GitLab API), then
-`node .agent-ci/run-agent.mjs plan && node .agent-ci/run-agent.mjs code && node .agent-ci/run-agent.mjs review && node .agent-ci/run-agent.mjs pr`
-in a fresh clone.
+The runner needs only Node, git, `gh` and the agent CLI, so a timer on your own server can run the same phases with no
+CI minutes. `server/` holds the parts:
+
+| File                          | What it is                                                                                                  |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `server/Dockerfile`           | a small container: Node, git, `gh` and the agent CLI (`--build-arg AGENT_PACKAGE=...`), run as user `node`  |
+| `server/poll-issues.mjs`      | asks GitHub for open issues with the label, then per issue: a fresh clone, the phases, a draft pull request |
+| `server/agent-ci.service`     | a systemd user service that runs the container once, with memory, CPU and process limits                    |
+| `server/agent-ci.timer`       | starts the service every 15 minutes                                                                         |
+| `server/agent-ci.env.example` | the settings and the names of the two secrets, one file per repository                                      |
+
+1. Build the image from this folder: `docker build -f server/Dockerfile -t agent-ci:latest .` (add
+   `--build-arg AGENT_PACKAGE=@openai/codex` and set `AGENT_CLI=codex` for Codex).
+2. Copy `server/agent-ci.env.example` to `~/.config/agent-ci/<repository>.env`, fill `AGENT_REPO`, `GH_TOKEN` (a
+   fine-grained token for that repository only: Contents and Pull requests read and write, Issues read and write) and
+   the agent's API key, then `chmod 600` it. The secrets live only in that file.
+3. Try it without changing anything: `docker run --rm --env-file ~/.config/agent-ci/<repository>.env agent-ci:latest
+   --dry-run` lists the issues it would take.
+4. Copy the two unit files to `~/.config/systemd/user/`, replace `REPOSITORY` with the name of the env file, and run
+   `systemctl --user enable --now agent-ci.timer` (`loginctl enable-linger` once, so it runs without a login). The
+   user needs access to Docker.
+
+Each run takes at most `AGENT_MAX_ISSUES` issues (default 1), oldest first. Before the phases start, the label
+`AGENT_LABEL` is swapped for `AGENT_DONE_LABEL` (default `agent-ran`), so an issue runs once even when a phase
+fails; add the label again for a new run. The token reaches git as a header, never in a URL, and nothing is merged.
+The agent's API key costs money per token: set a spending limit in the vendor's console before the timer runs.

@@ -1,0 +1,8 @@
+[Unit]
+Description=Coding agent on labelled issues of one repository (agent-skills template)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/docker run --rm --name agent-ci-REPOSITORY --env-file %h/.config/agent-ci/REPOSITORY.env --memory 2g --cpus 1 --pids-limit 512 --security-opt no-new-privileges agent-ci:latest
+TimeoutStartSec=2h
+Nice=10
