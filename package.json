@@ -59,7 +59,8 @@
     "manifest": "node cli/agent-skills.mjs manifest --write",
     "setup": "git config core.hooksPath .tools/hooks",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "supply-chain": "node ../skriblyGithub/.tools/supply-chain.mjs . --offline"
   },
   "devDependencies": {
     "oxlint": "1.96.0",
