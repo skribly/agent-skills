@@ -137,12 +137,14 @@ Usage: agent-skills <command> [options]
                                         validate skills, budgets and skills.json (--list or --technologies:
                                         every technology with its rules and skills; --write regenerates it and
                                         .docs/reference/tokens.md; --rebudget resets those token budgets)
-  eval [--skill a,b] [--skills-dir <dir> [--allow-checks]] [--static | --agent claude|codex [--runs n] [--keep]]
-       [--verbose] [--json]
+  eval [--skill a,b] [--skills-dir <dir> [--allow-checks]] [--verbose] [--json]
+       [--static | --live --agent claude|codex|gemini [--runs n] [--out <dir>] [--keep]]
                                         trigger evals of evals/evals.json: static by default (deterministic,
                                         free: description and trigger phrases routed against the prompts, files
-                                        and node scripts of the skill); --agent runs a real agent only after it
-                                        printed the estimated cost and you answered yes; --skills-dir grades
+                                        and node scripts of the skill); --live runs a real agent only after it
+                                        printed the estimated cost and you answered yes, each case also without
+                                        the skill, and writes <out>/<date>-<agent>.json (default evals/results:
+                                        pass rate, token and cost delta); --skills-dir grades
                                         skills from another folder, whose script checks run only with
                                         --allow-checks
   targets [--scope user|project] [--lang en|pl]

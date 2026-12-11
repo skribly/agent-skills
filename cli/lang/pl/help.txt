@@ -143,12 +143,14 @@ Użycie: agent-skills <polecenie> [opcje]
                                         sprawdza skille, budżety i skills.json (--list albo --technologies:
                                         każda technologia z regułami i skillami; --write generuje go na nowo
                                         i .docs/reference/tokens.md; --rebudget ustawia te budżety tokenów od nowa)
-  eval [--skill a,b] [--skills-dir <dir> [--allow-checks]] [--static | --agent claude|codex [--runs n] [--keep]]
-       [--verbose] [--json]
+  eval [--skill a,b] [--skills-dir <dir> [--allow-checks]] [--verbose] [--json]
+       [--static | --live --agent claude|codex|gemini [--runs n] [--out <dir>] [--keep]]
                                         ewaluacje wyzwalania z evals/evals.json: domyślnie statyczne
                                         (powtarzalne, bezpłatne: opis i frazy wyzwalające dopasowane do promptów,
-                                        pliki i skrypty node skilla); --agent uruchamia prawdziwego agenta
-                                        dopiero po wypisaniu szacowanego kosztu i Twojej zgodzie; --skills-dir
+                                        pliki i skrypty node skilla); --live uruchamia prawdziwego agenta
+                                        dopiero po wypisaniu szacowanego kosztu i Twojej zgodzie, każdy przypadek
+                                        także bez skilla, i zapisuje <out>/<data>-<agent>.json (domyślnie
+                                        evals/results: odsetek zaliczonych, różnica tokenów i kosztu); --skills-dir
                                         ocenia skille z innego folderu, a ich skrypty sprawdzające uruchamia
                                         tylko z --allow-checks
   targets [--scope user|project] [--lang en|pl]

@@ -2,7 +2,7 @@
 
 Every skill carries `evals/evals.json`: prompts that must trigger it, near-miss prompts that must not, and the
 checks a run must pass. `agent-skills eval` grades them. The static mode is the default, deterministic and free, and
-runs in `npm run check`; an agent run happens only when you ask for it and confirm its estimated cost.
+runs in `npm run check`; a live agent run happens only when a person asks for it and confirms its estimated cost.
 
 ## The file
 
@@ -102,16 +102,23 @@ agent's choice; it catches descriptions that lost their words, not every routing
 - a `Use for` or `Use when` clause with the trigger phrases;
 - an `evals/evals.json` in the shape above, with at least 4 prompts in each list and none in both.
 
-## Agent mode
+## Agent mode (live)
 
 ```sh
-agent-skills eval --agent claude --skill commit
-agent-skills eval --agent codex --skill commit --runs 3
+agent-skills eval --live --agent claude --skill commit
+agent-skills eval --live --agent codex --skill commit --runs 3
+agent-skills eval --live --agent gemini --runs 3 --out ~/eval-results
 ```
 
-The agent mode runs each prompt and case through a real agent (`claude -p` with stream JSON, or `codex exec --json`)
-in a fresh workspace that holds only the skill under test, then checks whether the skill was invoked and runs the
-case's checks there. Before anything runs it prints the number of runs, the estimated tokens and the estimated cost
-at assumed list prices, and asks for a yes. Any other answer, or none (a closed input in CI), cancels it and nothing
-is billed. Cases without checks are reported for grading by hand. The temporary workspaces are removed when the run ends;
+The live mode (`--agent` alone means the same) runs each prompt and case through a real agent (`claude -p` with
+stream JSON, `codex exec --json` or `gemini -p` with stream JSON) in a fresh workspace that holds only the skill under
+test, then checks whether the skill was invoked and runs the case's checks there. Each case runs a second time
+without the skill, as the baseline. Before anything runs it prints the number of runs, the estimated tokens and the
+estimated cost at assumed list prices, and asks for a yes. Any other answer, or none (a closed input in CI), cancels
+it and nothing is billed; inside an agent's shell (`CLAUDECODE`, `CODEX_SANDBOX` or `GEMINI_CLI` set) it is refused.
+Cases without checks are reported for grading by hand. The temporary workspaces are removed when the run ends;
 `--keep` keeps them and the summary names their folder, to grade those cases or read what the agent did.
+
+The run writes `evals/results/<date>-<agent>.json` (or into `--out <dir>`): the pass rate, and per skill the prompts
+passed, the cases passed with and without the skill, and the token and cost delta of a case run with the skill
+against without it. [how-to/evals.md](../how-to/evals.md) walks through a run and every field.
