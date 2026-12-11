@@ -5,7 +5,8 @@
  * "Acceptance criteria"), and prints the report in the skill's shape with `?` where the agent fills in the place, the
  * check and the result from the diff and the checks it ran. It ends with the changed files against the base (git,
  * three-dot diff, plus uncommitted and untracked files), so the agent cites them without reading the whole diff.
- * `--write` saves the draft as `.tasks/<id>/REPORT.md` and refuses to replace one unless `--force`. A task id is
+ * The task folder is `.tasks/<id>/` or, for a task of the Skribly Agent, `.skribly/tasks/<id>/` (task-paths.mjs).
+ * `--write` saves the draft as REPORT.md in that folder and refuses to replace one unless `--force`. A task id is
  * letters, digits, dots, dashes and underscores only; a spec title that already starts with the id is kept as it is.
  * Usage: node report.mjs draft <task-id> [--base <ref>] [--write [--force]] [--project <dir>]
  */
@@ -13,6 +14,7 @@ import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { revArgs, runSync } from './launch.mjs';
+import { taskFolder } from './task-paths.mjs';
 
 const TASK_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/;
 
@@ -87,7 +89,7 @@ export function main(argv, { cwd = process.cwd() } = {}) {
   try {
     if (!TASK_ID.test(id)) throw new Error(`"${id}" is not a task id (letters, digits, . - _)`);
     const root = path.resolve(cwd, opts.project ?? '.');
-    const dir = path.join(root, '.tasks', id);
+    const { dir, rel } = taskFolder(root, id);
     const source = ['SPEC.md', 'TASK.md'].map((f) => path.join(dir, f)).find((f) => existsSync(f));
     const spec = source ? readSpec(readFileSync(source, 'utf8')) : { title: '', criteria: [] };
     const report = draftReport(id, spec);
@@ -97,13 +99,13 @@ export function main(argv, { cwd = process.cwd() } = {}) {
     } catch (error) {
       console.error(`note: ${error.message}; no changed files listed`);
     }
-    const tail = `${source ? `from .tasks/${id}/${path.basename(source)}: ${spec.criteria.length} criteria` : `no .tasks/${id}/SPEC.md or TASK.md: fill the requirements from the issue`}\nchanged (${files.length}): ${files.slice(0, 40).join(', ')}${files.length > 40 ? ', ...' : ''}`;
+    const tail = `${source ? `from ${rel}/${path.basename(source)}: ${spec.criteria.length} criteria` : `no ${rel}/SPEC.md or TASK.md: fill the requirements from the issue`}\nchanged (${files.length}): ${files.slice(0, 40).join(', ')}${files.length > 40 ? ', ...' : ''}`;
     if (opts.write) {
       const target = path.join(dir, 'REPORT.md');
-      if (existsSync(target) && !opts.force) throw new Error(`.tasks/${id}/REPORT.md exists; add --force to replace it`);
-      if (!existsSync(dir)) throw new Error(`.tasks/${id}/ does not exist`);
+      if (existsSync(target) && !opts.force) throw new Error(`${rel}/REPORT.md exists; add --force to replace it`);
+      if (!existsSync(dir)) throw new Error(`${rel}/ does not exist`);
       writeFileSync(target, report);
-      console.log(`wrote .tasks/${id}/REPORT.md\n${tail}`);
+      console.log(`wrote ${rel}/REPORT.md\n${tail}`);
     } else console.log(`${report}\n${tail}`);
     return 0;
   } catch (error) {

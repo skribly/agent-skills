@@ -5,8 +5,10 @@
  * and the project's skills-lock.json (a locked skill whose copy changed or is gone is a problem).
  * Every problem is an { problem, fix } pair in report.issues, written in plain words with the command that fixes it;
  * report.problems keeps the same text as one string each for older readers of the JSON.
+ * A project whose CLAUDE.md is more than the one-line pointer @AGENTS.md while an AGENTS.md exists gets a warning:
+ * Claude Code reads only CLAUDE.md, so AGENTS.md is hidden from it or the extra lines from every other agent (report.claudeMd).
  */
-import { existsSync, lstatSync, readdirSync, realpathSync, statSync } from 'node:fs'
+import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { loadCredentials, permissionWarning } from '../../skills/task/scripts/lib/credentials.mjs'
 import { REGISTRY } from '../../skills/task/scripts/tasks.mjs'
@@ -43,6 +45,21 @@ const exists = (p) => {
   } catch {
     return false
   }
+}
+
+export const CLAUDE_POINTER = '@AGENTS.md'
+
+export function claudeMdStatus(project) {
+  const agents = path.join(project, 'AGENTS.md')
+  const claude = path.join(project, 'CLAUDE.md')
+  if (!existsSync(agents) || !existsSync(claude)) return { state: 'none' }
+  let body
+  try {
+    body = readFileSync(claude, 'utf8')
+  } catch {
+    return { state: 'unreadable' }
+  }
+  return { state: body.replace(/^\uFEFF/, '').trim() === CLAUDE_POINTER ? 'pointer' : 'hides' }
 }
 
 export function doctor({ project, env = process.env, say = text('en') } = {}) {
@@ -193,6 +210,9 @@ export function doctor({ project, env = process.env, say = text('en') } = {}) {
   report.guard = guardStatus(dir)
   report.testGuard = testGuardStatus(dir)
   report.warnings.push(...guardWarnings(dir, { env, which, say }))
+  report.claudeMd = existsSync(dir) ? claudeMdStatus(dir) : { state: 'none' }
+  if (report.claudeMd.state === 'hides')
+    report.warnings.push(say('doctor.warning.claudeMd', { pointer: CLAUDE_POINTER }))
   try {
     report.attribution = attributionStatus({ env })
   } catch (error) {

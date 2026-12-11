@@ -11,6 +11,7 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { branchProblem, unsafePath } from './stack.mjs';
+import { workflowFile } from './task-paths.mjs';
 
 const git = (args, cwd) => {
   try {
@@ -67,8 +68,8 @@ export function relatedTests(changed, allFiles) {
 
 export function detectBase(cwd, explicit) {
   if (explicit) return explicit;
-  const workflow = path.join(git(['rev-parse', '--show-toplevel'], cwd) || cwd, '.tasks', 'workflow.md');
-  if (existsSync(workflow)) {
+  const workflow = workflowFile(git(['rev-parse', '--show-toplevel'], cwd) || cwd);
+  if (workflow) {
     const match = readFileSync(workflow, 'utf8').match(/^-\s*Base branch:\s*([^\s<]+)/m);
     if (match && !branchProblem(match[1])) {
       const name = match[1];

@@ -5,7 +5,9 @@
  * of skills outside this repository only with --allow-checks, the static eval of every skill in the repository, and
  * the agent mode, which prints an estimated cost and runs nothing unless the person answers yes, and what a crafted
  * evals.json or skill folder cannot do: name a case file outside the skill, start a prompt with "-", carry a name that
- * leaves the workspace, or bring a symbolic link into it. No test starts a real agent; one uses a fake claude command.
+ * leaves the workspace, or bring a symbolic link into it. The live eval plans each case again without the skill, reads
+ * tokens from each agent's JSON output, sums pass rate, token and cost delta, and writes evals/results-style files.
+ * No test starts a real agent; two use a fake claude command.
  */
 
 import assert from 'node:assert/strict'
@@ -38,8 +40,10 @@ import {
   runRefusal,
   staticEval,
   terms,
-  triggerPhrases
+  triggerPhrases,
+  usageParsers
 } from '../cli/lib/evals.mjs'
+import { AGENT_SHELL_MARKERS, LIVE_AGENTS, livePlan, summarize } from '../cli/lib/evals-live.mjs'
 import { loadSkills } from '../cli/lib/skills.mjs'
 import { CLI, REPO, sandbox } from './helpers.mjs'
 
@@ -78,6 +82,8 @@ function plantSkill(dir, name, data) {
     writeFileSync(path.join(skill, 'evals', 'evals.json'), typeof data === 'string' ? data : JSON.stringify(data))
   return { name, dirName: name, dir: skill }
 }
+
+const personEnv = (env) => Object.fromEntries(Object.entries(env).filter(([k]) => !AGENT_SHELL_MARKERS.includes(k)))
 
 const evalCli = (args, { input = '', env } = {}) => {
   const r = spawnSync(process.execPath, [CLI, 'eval', ...args], { encoding: 'utf8', input, env, cwd: REPO })
@@ -344,7 +350,7 @@ describe('agent-skills eval', () => {
   it('prints the estimated cost and runs nothing without a yes', () => {
     const box = sandbox()
     try {
-      const env = { ...box.env, PATH: path.join(box.dir, 'no-bin') }
+      const env = personEnv({ ...box.env, PATH: path.join(box.dir, 'no-bin') })
       for (const input of ['n\n', '', 'maybe\n']) {
         const r = evalCli(['--agent', 'claude', '--skill', 'commit'], { input, env })
         assert.equal(r.code, 1, r.out)
@@ -476,6 +482,135 @@ describe('crafted skills', () => {
       }
     } finally {
       process.env.PATH = before
+      box.cleanup()
+    }
+  })
+})
+
+describe('live eval', () => {
+  const FAKE = `#!/bin/sh
+prompt="$2"
+if [ -d .claude/skills ]; then
+  name=$(ls .claude/skills | head -n 1)
+  case "$prompt" in
+    *near*) ;;
+    *) echo "{\\"type\\":\\"assistant\\",\\"message\\":{\\"content\\":[{\\"type\\":\\"tool_use\\",\\"name\\":\\"Skill\\",\\"input\\":{\\"skill\\":\\"$name\\"}}]}}" ;;
+  esac
+  echo '{"type":"result","total_cost_usd":0.03,"usage":{"input_tokens":1000,"cache_read_input_tokens":500,"output_tokens":300}}'
+else
+  echo '{"type":"result","total_cost_usd":0.01,"usage":{"input_tokens":800,"output_tokens":200}}'
+fi
+exit 0
+`
+
+  const liveSkill = (dir, sets) => {
+    const skill = plantSkill(dir, 'csv-report', {
+      skill_name: 'csv-report',
+      evals: [{ id: 1, prompt: 'make the report', expected_output: 'a report' }],
+      trigger_queries: sets
+    })
+    writeFileSync(
+      path.join(skill.dir, 'SKILL.md'),
+      '---\nname: csv-report\ndescription: Builds a CSV report of the sales table with totals per month. Use for "csv report", "sales report".\n---\n\n# CSV report\n'
+    )
+    return skill
+  }
+
+  it('fails the offline check when a skill has fewer than three prompts in either set', () => {
+    const box = sandbox()
+    try {
+      const few = prompts('few')
+      few.trigger_queries.should_trigger = ['one', 'two']
+      assert.match(evalFileProblems(plantSkill(box.dir, 'few', few)).join(), /should_trigger needs at least/)
+      const near = prompts('near')
+      near.trigger_queries.should_not_trigger = ['one', 'two']
+      assert.match(evalFileProblems(plantSkill(box.dir, 'near', near)).join(), /should_not_trigger needs at least/)
+    } finally {
+      box.cleanup()
+    }
+  })
+
+  it('plans each case again without the skill and sums pass rate, token and cost delta', () => {
+    const results = [
+      { skill: 'a', kind: 'trigger', expected: true, ok: true, usage: null },
+      { skill: 'a', kind: 'trigger', expected: false, ok: false, prompt: 'near', usage: null },
+      { skill: 'a', kind: 'case', case: 1, ok: true, usage: { input: 1500, output: 300, usd: 0.03 } },
+      { skill: 'a', kind: 'case', case: 1, ok: false, baseline: true, usage: { input: 800, output: 200, usd: 0.01 } }
+    ]
+    const s = summarize(results, { agent: 'claude', runs: 1, date: '2026-01-02' })
+    assert.equal(s.passRate, 0.667)
+    assert.equal(s.tokenDelta, 800)
+    assert.equal(s.costDelta, 0.02)
+    assert.equal(s.skills[0].cases.withoutSkill.rate, 0)
+    assert.deepEqual(s.skills[0].failed, [{ kind: 'trigger', prompt: 'near', expected: false }])
+    const estimated = summarize([{ ...results[2], usage: { input: 1e6, output: 0, usd: null } }], { agent: 'codex' })
+    assert.equal(estimated.skills[0].cost.withSkill, 1.25)
+    assert.equal(estimated.skills[0].cost.estimated, true)
+    const box = sandbox()
+    try {
+      const skill = liveSkill(box.dir, prompts('csv-report').trigger_queries)
+      const items = livePlan([{ ...skill, file: path.join(skill.dir, 'SKILL.md'), description: 'x' }], { runs: 2 })
+      assert.equal(items.filter((i) => i.baseline).length, 2)
+      assert.equal(items.filter((i) => i.kind === 'trigger').length, 16)
+      assert.ok(LIVE_AGENTS.includes('gemini'))
+    } finally {
+      box.cleanup()
+    }
+  })
+
+  it('reads tokens from the JSON output of claude, codex and gemini', () => {
+    assert.deepEqual(
+      usageParsers.claude(
+        '{"type":"result","total_cost_usd":0.5,"usage":{"input_tokens":10,"cache_creation_input_tokens":5,"output_tokens":2}}'
+      ),
+      { input: 15, output: 2, usd: 0.5 }
+    )
+    assert.deepEqual(
+      usageParsers.codex(
+        '{"type":"turn.completed","usage":{"input_tokens":10,"output_tokens":3}}\n{"type":"turn.completed","usage":{"input_tokens":4,"output_tokens":1}}'
+      ),
+      { input: 14, output: 4, usd: null }
+    )
+    assert.deepEqual(usageParsers.gemini('{"type":"result","stats":{"input_tokens":7,"output_tokens":9}}'), {
+      input: 7,
+      output: 9,
+      usd: null
+    })
+    assert.equal(usageParsers.claude('not json'), null)
+  })
+
+  it('runs the sets through a fake agent after a yes and writes the results file', (t) => {
+    if (process.platform === 'win32') return t.skip('the fake agent is a shell script')
+    const box = sandbox()
+    try {
+      const bin = path.join(box.dir, 'bin')
+      mkdirSync(bin)
+      writeFileSync(path.join(bin, 'claude'), FAKE)
+      chmodSync(path.join(bin, 'claude'), 0o755)
+      liveSkill(path.join(box.dir, 'third-party'), {
+        should_trigger: ['make a csv report', 'sales report for march', 'csv report of the sales table'],
+        should_not_trigger: ['near: a pdf invoice', 'near: chart of sales', 'near: rename the table']
+      })
+      const out = path.join(box.dir, 'results')
+      const env = personEnv({ ...box.env, PATH: `${bin}${path.delimiter}${box.env.PATH}`, TMPDIR: box.dir })
+      const args = ['--live', '--agent', 'claude', '--skills-dir', path.join(box.dir, 'third-party'), '--out', out]
+      const r = evalCli(args, { input: 'yes\n', env })
+      assert.equal(r.code, 0, r.out)
+      assert.match(r.out, /agent eval: 7\/7 passed/)
+      assert.match(r.out, /tokens \+800, cost \+0\.02 USD/)
+      const [file] = readdirSync(out)
+      assert.match(file, /^\d{4}-\d{2}-\d{2}-claude\.json$/)
+      const saved = JSON.parse(readFileSync(path.join(out, file), 'utf8'))
+      assert.equal(saved.passRate, 1)
+      assert.equal(saved.skills[0].cases.withoutSkill.total, 1)
+      assert.equal(evalCli(args, { input: 'yes\n', env }).code, 0)
+      assert.equal(readdirSync(out).length, 2, 'a second run of the day gets its own file')
+      assert.match(evalCli(['--live']).out, /--live needs --agent/)
+      const inAgent = evalCli(args, { input: 'yes\n', env: { ...env, CLAUDECODE: '1' } })
+      assert.equal(inAgent.code, 1)
+      assert.match(inAgent.out, /not inside an agent's shell \(CLAUDECODE is set\); nothing ran/)
+      assert.equal(readdirSync(out).length, 2)
+    } finally {
       box.cleanup()
     }
   })

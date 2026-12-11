@@ -9,7 +9,8 @@
  * script path whose real path lies inside the skill folder, with no node option and no placeholder other than
  * {skill} and {workspace}; run checks of skills outside this repository run only with allowChecks. The agent mode
  * runs a real agent only after it printed an estimated cost and the person answered yes; any other answer, or none,
- * runs nothing. Before the first copy it refuses a skill whose name is not a plain folder name equal to its folder,
+ * runs nothing. Each agent run keeps the tokens (and the cost, when the agent prints it) read from its JSON output
+ * (usageParsers); a baseline item runs the same case in a workspace without the skill (evals-live.mjs). Before the first copy it refuses a skill whose name is not a plain folder name equal to its folder,
  * a prompt that starts with "-" (the agent would read it as an option) and a case file that is not a relative path
  * whose real path lies inside the skill folder; every workspace path must stay inside the temporary root, symbolic
  * links of a skill are not copied, and a check script runs from the original skill folder, never from the copy the
@@ -478,6 +479,40 @@ const jsonLines = (text) =>
     })
     .filter(Boolean)
 
+const lastResult = (out) =>
+  jsonLines(out)
+    .filter((e) => e.type === 'result')
+    .pop()
+
+const count = (n) => (Number.isFinite(n) ? n : 0)
+
+export const usageParsers = {
+  claude: (out) => {
+    const r = lastResult(out)
+    if (!r?.usage) return null
+    const u = r.usage
+    return {
+      input: count(u.input_tokens) + count(u.cache_creation_input_tokens) + count(u.cache_read_input_tokens),
+      output: count(u.output_tokens),
+      usd: Number.isFinite(r.total_cost_usd) ? r.total_cost_usd : null
+    }
+  },
+  codex: (out) => {
+    const turns = jsonLines(out).filter((e) => e.type === 'turn.completed' && e.usage)
+    if (!turns.length) return null
+    return {
+      input: turns.reduce((n, e) => n + count(e.usage.input_tokens), 0),
+      output: turns.reduce((n, e) => n + count(e.usage.output_tokens), 0),
+      usd: null
+    }
+  },
+  gemini: (out) => {
+    const stats = lastResult(out)?.stats
+    if (!stats) return null
+    return { input: count(stats.input_tokens), output: count(stats.output_tokens), usd: null }
+  }
+}
+
 export const EVAL_AGENTS = {
   claude: {
     bin: 'claude',
@@ -487,6 +522,7 @@ export const EVAL_AGENTS = {
       jsonLines(out).some((event) =>
         walk(event, (v) => v.name === 'Skill' && String(v.input?.skill).split(':').pop() === name)
       ) || String(out).includes(`skills/${name}/SKILL.md`),
+    usage: usageParsers.claude,
     price: { input: 3, output: 15 },
     overhead: 20000
   },
@@ -495,6 +531,19 @@ export const EVAL_AGENTS = {
     skillsDir: '.agents/skills',
     args: (prompt) => ['exec', '--json', '--skip-git-repo-check', prompt],
     invoked: (out, name) => String(out).includes(`skills/${name}/SKILL.md`),
+    usage: usageParsers.codex,
+    price: { input: 1.25, output: 10 },
+    overhead: 15000
+  },
+  gemini: {
+    bin: 'gemini',
+    skillsDir: '.gemini/skills',
+    args: (prompt) => ['-p', prompt, '--output-format', 'stream-json'],
+    invoked: (out, name) =>
+      jsonLines(out).some((event) =>
+        walk(event, (v) => v.tool_name === 'activate_skill' && v.parameters?.name === name)
+      ) || String(out).includes(`skills/${name}/SKILL.md`),
+    usage: usageParsers.gemini,
     price: { input: 1.25, output: 10 },
     overhead: 15000
   }
@@ -599,7 +648,7 @@ function runItems(items, spec, root, { log, trustedRoot, allowChecks, keep }) {
     for (const target of [workspace, copy, ...files.map(([, to]) => to)])
       if (!within(root, target)) throw new Error(`${target} leaves ${root}; nothing more ran`)
     mkdirSync(workspace, { recursive: true })
-    cpSync(item.skill.dir, copy, { recursive: true, filter: noLinks })
+    if (!item.baseline) cpSync(item.skill.dir, copy, { recursive: true, filter: noLinks })
     for (const [from, to] of files) {
       if (!from) throw new Error(`${item.skill.name}: a case file left the skill folder; nothing more ran`)
       cpSync(from, to)
@@ -612,9 +661,10 @@ function runItems(items, spec, root, { log, trustedRoot, allowChecks, keep }) {
       maxBuffer: 64 * 1024 * 1024
     })
     const out = `${result.stdout || ''}${result.stderr || ''}`
+    const usage = spec.usage?.(out) ?? null
     if (item.kind === 'trigger') {
       const got = spec.invoked(out, item.skill.name)
-      return { ...item, skill: item.skill.name, ok: got === item.expected, ...where(workspace) }
+      return { ...item, skill: item.skill.name, ok: got === item.expected, usage, ...where(workspace) }
     }
     const allowRun = allowChecks || (trustedRoot !== null && isInside(trustedRoot, item.skill.dir))
     const skillDir = path.join(workspace, spec.skillsDir, item.skill.name)
@@ -627,6 +677,8 @@ function runItems(items, spec, root, { log, trustedRoot, allowChecks, keep }) {
       case: item.case.id,
       ok: result.status === 0 && checks.every((c) => c.ok),
       manual: !checks.length,
+      baseline: Boolean(item.baseline),
+      usage,
       checks,
       ...where(workspace)
     }
