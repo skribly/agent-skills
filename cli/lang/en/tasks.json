@@ -56,5 +56,8 @@
   "tasks.checkConfigured": "configured",
   "tasks.checkOk": "ok, signed in as {who}",
   "tasks.checkError": "error: {error}",
-  "tasks.unknownCommand": "unknown command \"{command}\". Run \"tasks help\"."
+  "tasks.unknownCommand": "unknown command \"{command}\". Run \"tasks help\".",
+  "tasks.validateEmpty": "No task folders found under {dir}.",
+  "tasks.validateOk": "OK: {key}",
+  "tasks.validateFail": "FAIL ({key}): {error}"
 }

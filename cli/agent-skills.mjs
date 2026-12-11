@@ -141,6 +141,30 @@ async function wordsFor(opts) {
 async function main(argv) {
   const [command = 'help', ...rest] = argv
   if (command === 'tasks') {
+    if (rest[0] === 'validate') {
+      const opts = parseArgs(rest.slice(1))
+      const target = opts._[0] || process.cwd()
+      const { validateTasksRoot } = await import('./lib/task-files.mjs')
+      const report = validateTasksRoot(target)
+      if (opts.json) {
+        print(JSON.stringify(report, null, 2))
+        return report.ok ? 0 : 1
+      }
+      const say = await wordsFor(opts)
+      for (const warning of report.warnings) print(say('tasks.warning', { warning }))
+      if (report.tasks.length === 0) {
+        print(say('tasks.validateEmpty', { dir: target }))
+        return 0
+      }
+      for (const task of report.tasks) {
+        if (task.ok) {
+          print(say('tasks.validateOk', { key: task.key }))
+        } else {
+          for (const err of task.errors) console.error(say('tasks.validateFail', { key: task.key, error: err }))
+        }
+      }
+      return report.ok ? 0 : 1
+    }
     const { main: tasks } = await import('../skills/task/scripts/tasks.mjs')
     return tasks(rest)
   }
