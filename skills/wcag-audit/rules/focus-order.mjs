@@ -1,33 +1,40 @@
 /*
- * Shared Skribly WCAG 2.2 focus-order rule (SC 2.4.3, W4-B-T03) used by both the wcag-audit skill
- * and the Skribly browser extension. Evaluates focusable element snapshots (selector, tabIndex,
- * bounding box) and flags positive tabindex values (> 0) as well as large backwards vertical jumps
- * that break predictable keyboard reading order.
+ * Shared Skribly WCAG 2.2 focus-order rule (SC 2.4.3 Focus Order, W4-B-T03) matching
+ * skribly/extension .docs/reference/skribly-wcag-rules.md. Flags positive tabindex (> 0)
+ * attributes and large backward vertical jumps (y_next < y_prev - 240 px) across consecutive
+ * tab stops inside the same landmark container, emitting the AuditReportV1 finding shape.
  */
 
 export const FOCUS_ORDER_RULE = Object.freeze({
-  id: 'skribly-focus-order',
-  wcag: '2.4.3',
-  level: 'A',
-  title: 'Predictable focus order (WCAG 2.2 SC 2.4.3)',
-  reference: 'https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html'
+  ruleId: 'skribly.focus-order-visual-jump',
+  impact: 'moderate',
+  standardRefs: Object.freeze(['WCAG22:2.4.3']),
+  backwardJumpThresholdPx: 240,
+  title: 'Focus order has positive tabindex or large backward visual jump',
+  helpUrl: 'https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html'
 })
 
-const BACKWARD_JUMP_THRESHOLD_PX = 160
+const MAX_SNIPPET_LEN = 500
+
+function toSnippet(node) {
+  const raw = typeof node.snippet === 'string' && node.snippet.length > 0 ? node.snippet : `<${node.selector}>`
+  return raw.slice(0, MAX_SNIPPET_LEN)
+}
+
+function landmarkOf(node) {
+  return typeof node.landmark === 'string' && node.landmark.length > 0 ? node.landmark : 'document'
+}
 
 export function checkFocusOrder(nodes) {
-  const findings = []
+  const occurrences = []
   const visible = nodes.filter((node) => node && node.visible !== false && node.disabled !== true)
 
   for (const node of visible) {
     if (typeof node.tabIndex === 'number' && node.tabIndex > 0) {
-      findings.push({
-        ruleId: FOCUS_ORDER_RULE.id,
-        wcag: FOCUS_ORDER_RULE.wcag,
-        level: FOCUS_ORDER_RULE.level,
-        reference: FOCUS_ORDER_RULE.reference,
+      occurrences.push({
         selector: node.selector,
-        reason: `Positive tabindex (${node.tabIndex}) disrupts natural DOM focus order.`
+        snippet: toSnippet(node),
+        failureSummary: `Positive tabindex (${node.tabIndex}) disrupts natural DOM focus order.`
       })
     }
   }
@@ -36,19 +43,28 @@ export function checkFocusOrder(nodes) {
     const prev = visible[i - 1]
     const curr = visible[i]
     if (!prev?.rect || !curr?.rect) continue
-    const sameColumn = Math.abs(curr.rect.x - prev.rect.x) < 120
-    const jumpedUp = prev.rect.y - curr.rect.y > BACKWARD_JUMP_THRESHOLD_PX
-    if (sameColumn && jumpedUp) {
-      findings.push({
-        ruleId: FOCUS_ORDER_RULE.id,
-        wcag: FOCUS_ORDER_RULE.wcag,
-        level: FOCUS_ORDER_RULE.level,
-        reference: FOCUS_ORDER_RULE.reference,
+    if (landmarkOf(prev) !== landmarkOf(curr)) continue
+    if (curr.rect.y < prev.rect.y - FOCUS_ORDER_RULE.backwardJumpThresholdPx) {
+      occurrences.push({
         selector: curr.selector,
-        reason: `Focus jumps upward by ${Math.round(prev.rect.y - curr.rect.y)}px relative to previous focusable element (${prev.selector}).`
+        snippet: toSnippet(curr),
+        failureSummary: `Focus jumps backward vertically by ${Math.round(prev.rect.y - curr.rect.y)} CSS px inside landmark "${landmarkOf(curr)}" after ${prev.selector}.`
       })
     }
   }
 
-  return findings
+  if (occurrences.length === 0) {
+    return []
+  }
+
+  return [
+    {
+      ruleId: FOCUS_ORDER_RULE.ruleId,
+      impact: FOCUS_ORDER_RULE.impact,
+      standardRefs: [...FOCUS_ORDER_RULE.standardRefs],
+      title: FOCUS_ORDER_RULE.title,
+      helpUrl: FOCUS_ORDER_RULE.helpUrl,
+      occurrences
+    }
+  ]
 }

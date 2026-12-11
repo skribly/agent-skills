@@ -23,6 +23,7 @@ Scope: the changed UI (`git diff --name-only <base>...` filtered to components, 
 - `node scripts/axe.mjs <url> [--selector "<css>"] [--mobile] [--storage auth.json]` (path relative to this file) prints violations grouped by rule: impact, WCAG criterion, selectors, a short HTML snippet, plus "needs review" items.
 - It needs `playwright` and `axe-core` resolvable from the project (or globally). Exit code 3 means unavailable: continue with step 2 and tell the user the opt-in command `npm i -D playwright axe-core && npx playwright install chromium`. Never install without approval.
 - Automated tools catch roughly a third of issues. Step 2 is always required for the changed elements.
+- Shared custom geometry/focus rules (`rules/index.mjs`: `skribly.target-size-minimum` for SC 2.5.8 and `skribly.focus-order-visual-jump` for SC 2.4.3) emit the canonical `AuditReportV1` finding shape and are shared with `skribly/extension`.
 
 ## 2. Manual pass on the changed code
 
