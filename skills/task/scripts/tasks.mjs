@@ -15,7 +15,7 @@ import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadCredentials, permissionWarning } from './lib/credentials.mjs';
-import { detect } from './lib/detect.mjs';
+import { detect, detectFacts } from './lib/detect.mjs';
 import { revArgs } from './launch.mjs';
 import { canonical, currentBranch, git, originRemote, repoRoot } from './lib/git.mjs';
 import { request, TrackerError } from './lib/http.mjs';
@@ -299,7 +299,7 @@ export async function run(argv, { cwd = process.cwd(), env = process.env, fetchI
 
     case 'detect': {
       if (!repoRoot(cwd)) throw new RefError(say('tasks.notGit'));
-      print(detect(root));
+      print(flags.json ? JSON.stringify(detectFacts(root), null, 2) : detect(root));
       return 0;
     }
 

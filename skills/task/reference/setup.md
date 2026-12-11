@@ -8,6 +8,8 @@ Once per project, before anything else. Goal: conventions that match how this te
    - recent commit subjects, with `*` on the user's own commits;
    - package/composer/make scripts (lint, test, typecheck, build, dev);
    - URL-like values from `.env.example` / `.env` (keys only for anything else).
+
+   `node scripts/tasks.mjs detect --json` prints the same facts as one JSON object (no author e-mail addresses), for tools that read them.
 2. Fill [templates/workflow.md](../templates/workflow.md). Start from `.skribly/project.json` when it exists (commands, `conventions.defaultBranch`, commit style and language) and only fill the gaps from step 1:
    - branch and commit patterns: derive from the user's own (`*`) examples; when authors differ, follow the user. Put one real example next to each pattern;
    - base branch: the most common fork point. It is a guess, so ask;
