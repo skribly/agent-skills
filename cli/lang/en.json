@@ -80,6 +80,7 @@
   "doctor.issue.codexTwice": "~/.codex/skills, the old Codex folder, holds {count} skill(s) that ~/.agents/skills holds too ({list}), so Codex lists each of them twice",
   "doctor.fix.codexTwice": "delete those folders from ~/.codex/skills; Codex reads ~/.agents/skills, where agent-skills installs",
   "doctor.warning.twice": "{agent} sees {count} skill(s) twice ({dirs}): {list}; it documents no rule for which copy wins, so keep one of these folders for it (.docs/reference/adapters.md, one copy per agent)",
+  "doctor.warning.claudeMd": "CLAUDE.md is more than the one-line pointer {pointer} while AGENTS.md exists: Claude Code reads only CLAUDE.md, so AGENTS.md is hidden from it unless imported, and whatever CLAUDE.md adds is hidden from the other agents; move it into AGENTS.md with the project-docs skill and leave {pointer} as the only line (agent-skills agent-files writes it)",
   "doctor.issue.credentials": "{file}, the file with your tracker tokens, can be read by other users of this computer",
   "doctor.fix.credentials": "run chmod 600 \"{path}\" so only you can read it",
   "doctor.issue.lock": "{file} of this project cannot be read: {error}",

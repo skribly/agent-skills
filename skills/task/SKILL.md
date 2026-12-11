@@ -34,7 +34,7 @@ User notes in STATE.md override this skill. Never shorten or drop them.
 
 ## 0. Conventions
 
-Read `.skribly/project.json` (commands, base branch, commit style), `.skribly/lessons.md` and `.tasks/workflow.md`; workflow.md wins where both set a value. No workflow.md: run [reference/setup.md](reference/setup.md) first. No profile: run the `project` skill first.
+Read `.skribly/project.json` (commands, base branch, commit style), `.skribly/lessons.md` and `workflow.md` (`.skribly/workflow.md`, else `.tasks/workflow.md`); workflow.md wins where both set a value. No workflow.md: run [reference/setup.md](reference/setup.md) first. No profile: run the `project` skill first.
 
 ## 1. Context, cheaply
 

@@ -24,6 +24,7 @@ import { diffTask, ensureExcluded, frontmatter, localTasks, META_FILE, metaFor, 
 import { pickLanguage, text } from './lib/lang.mjs';
 import { formatDate, humanSize, isImage, shortHash } from './lib/text.mjs';
 import { branchProblem } from './stack.mjs';
+import { workflowFile } from './task-paths.mjs';
 import github from './trackers/github.mjs';
 import gitlab from './trackers/gitlab.mjs';
 import jira from './trackers/jira.mjs';
@@ -49,8 +50,8 @@ function parseArgs(argv) {
 }
 
 function workflowValue(root, key) {
-  const file = path.join(root, '.tasks', 'workflow.md');
-  if (!existsSync(file)) return '';
+  const file = workflowFile(root);
+  if (!file) return '';
   const match = readFileSync(file, 'utf8').match(new RegExp(`^-\\s*${key}:\\s*([^\\s<]+)`, 'mi'));
   return match ? match[1].toLowerCase() : '';
 }

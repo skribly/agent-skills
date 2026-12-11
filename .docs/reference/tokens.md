@@ -14,7 +14,7 @@ The estimate is characters / 4, the rule of thumb of the `token-saver` skill. Th
 - **On demand**: the other `reference/*.md` files, read only when a step needs them.
 - **Stacks**: the project stacks a skill fits (`metadata.stacks`); `general` skills fit every project.
 
-Totals for 58 skills: listing 7706 tokens, runs 54365 tokens, on demand 25939 tokens.
+Totals for 58 skills: listing 7706 tokens, runs 54395 tokens, on demand 25939 tokens.
 
 | Skill | Stacks | Listing | Run | Budget | On demand |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -58,7 +58,7 @@ Totals for 58 skills: listing 7706 tokens, runs 54365 tokens, on demand 25939 to
 | [refactor](../../skills/refactor/SKILL.md) | general | 128 | 902 | 1050 | 0 |
 | [release](../../skills/release/SKILL.md) | general | 142 | 850 | 1000 | 0 |
 | [release-notes](../../skills/release-notes/SKILL.md) | general | 119 | 730 | 850 | 0 |
-| [report](../../skills/report/SKILL.md) | general | 112 | 474 | 500 | 0 |
+| [report](../../skills/report/SKILL.md) | general | 112 | 487 | 500 | 0 |
 | [review](../../skills/review/SKILL.md) | general | 166 | 1066 | 1100 | 1098 |
 | [run-step](../../skills/run-step/SKILL.md) | general | 136 | 1354 | 1600 | 0 |
 | [security-audit](../../skills/security-audit/SKILL.md) | general | 139 | 1642 | 1850 | 0 |
@@ -67,8 +67,8 @@ Totals for 58 skills: listing 7706 tokens, runs 54365 tokens, on demand 25939 to
 | [slice](../../skills/slice/SKILL.md) | skribly-app | 177 | 1527 | 1800 | 804 |
 | [spec](../../skills/spec/SKILL.md) | general | 150 | 1132 | 1300 | 0 |
 | [standard](../../skills/standard/SKILL.md) | general | 156 | 1332 | 1550 | 1762 |
-| [task](../../skills/task/SKILL.md) | general | 136 | 1914 | 2200 | 1790 |
-| [test-loop](../../skills/test-loop/SKILL.md) | general | 109 | 805 | 950 | 0 |
+| [task](../../skills/task/SKILL.md) | general | 136 | 1925 | 2200 | 1790 |
+| [test-loop](../../skills/test-loop/SKILL.md) | general | 109 | 811 | 950 | 0 |
 | [token-saver](../../skills/token-saver/SKILL.md) | general | 105 | 772 | 900 | 0 |
 | [tracker-write](../../skills/tracker-write/SKILL.md) | general | 123 | 472 | 550 | 0 |
 | [train-skills](../../skills/train-skills/SKILL.md) | general | 186 | 1012 | 1150 | 0 |

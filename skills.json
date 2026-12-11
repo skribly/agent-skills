@@ -1508,7 +1508,7 @@
         "evidence"
       ],
       "stacks": [],
-      "tokens": 474,
+      "tokens": 487,
       "budget": 500
     },
     {
@@ -1844,7 +1844,7 @@
         "handoff"
       ],
       "stacks": [],
-      "tokens": 1914,
+      "tokens": 1925,
       "budget": 2200
     },
     {
@@ -1880,7 +1880,7 @@
         "logs"
       ],
       "stacks": [],
-      "tokens": 805,
+      "tokens": 811,
       "budget": 950
     },
     {

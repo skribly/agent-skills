@@ -84,6 +84,7 @@ const FINDINGS_USERS = ['review', 'security-audit']
 const LESSON_USERS = ['debug', 'gate-convention', 'learn', 'review', 'task', 'test-loop']
 const YAML_USERS = ['api-tests', 'ci-setup', 'docker', 'i18n']
 const APP_REFERENCE_USERS = ['seed', 'slice']
+const TASK_PATH_USERS = ['report', 'task', 'test-loop']
 const LAUNCH_USERS = [
   ...new Set([
     ...STACK_USERS,
@@ -123,6 +124,7 @@ export const SHARED_COPIES = [
   ['shared/scripts/lessons.mjs', LESSON_USERS.map((s) => `skills/${s}/scripts/lessons.mjs`)],
   ['shared/scripts/findings.mjs', FINDINGS_USERS.map((s) => `skills/${s}/scripts/findings.mjs`)],
   ['shared/scripts/app-reference.mjs', APP_REFERENCE_USERS.map((s) => `skills/${s}/scripts/app-reference.mjs`)],
+  ['shared/scripts/task-paths.mjs', TASK_PATH_USERS.map((s) => `skills/${s}/scripts/task-paths.mjs`)],
   ['cli/lang/en/tasks.json', ['skills/task/scripts/lang/en.json']],
   ['cli/lang/pl/tasks.json', ['skills/task/scripts/lang/pl.json']],
   ['cli/lang/en/project.json', ['shared/scripts/lang/en.json', 'skills/project/scripts/lang/en.json']],

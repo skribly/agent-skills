@@ -66,6 +66,10 @@
     "prettier": "^3.10.2"
   },
   "skribly": {
-    "kind": "cli"
+    "kind": "cli",
+    "rootExceptions": {
+      "plugin.json": ".docs/adr/0005-one-plugin-over-the-agent-plugins-root-manifest-and-an-empty-hooks-file.md",
+      "hooks": ".docs/adr/0005-one-plugin-over-the-agent-plugins-root-manifest-and-an-empty-hooks-file.md"
+    }
   }
 }
