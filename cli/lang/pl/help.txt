@@ -87,10 +87,12 @@ Użycie: agent-skills <polecenie> [opcje]
                                         skan bezpieczeństwa folderów skilli (ukryty albo dwukierunkowy unicode,
                                         prompt injection, pobieranie przekazywane do powłoki, sekrety); kod
                                         wyjścia 1 przy błędzie
-  audit [--json] [--lang en|pl]
+  audit [<path|repo>] [--project <dir>] [--json] [--lang en|pl]
                                         każda zapisana instalacja ze źródłem, wersją i commitem: zgodna,
                                         zmieniona, brakująca albo folder skilla, którego zapis nie zna; kod
-                                        wyjścia 1 przy zmienionej albo brakującej
+                                        wyjścia 1 przy zmienionej albo brakującej; z folderem albo repozytorium
+                                        porównuje z nim zainstalowane skille (użytkownika albo --project):
+                                        zgodny, zmieniony (oba hashe i pliki), dodany albo brakujący
   lock [--project <dir>] [--check] [--json] [--lang en|pl]
                                         skills-lock.json (hashe treści w formacie CLI skills): pokazuje każdy
                                         skill jako zgodny, zmieniony albo brakujący; --check kończy się kodem 1

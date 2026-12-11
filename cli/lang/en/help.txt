@@ -83,10 +83,12 @@ Usage: agent-skills <command> [options]
   scan <folder>... [--json] [--lang en|pl]
                                         security scan of skill folders (hidden or bidirectional unicode,
                                         prompt injection, downloads piped to a shell, secrets); exit 1 on an error
-  audit [--json] [--lang en|pl]
+  audit [<path|repo>] [--project <dir>] [--json] [--lang en|pl]
                                         every recorded install with its source, version and commit: ok,
                                         modified, missing, or a skill folder the record does not name;
-                                        exit 1 on a modified or missing one
+                                        exit 1 on a modified or missing one; with a folder or repository, the
+                                        installed skills (user, or --project) against it: same, modified (both
+                                        hashes and the files), added or missing
   lock [--project <dir>] [--check] [--json] [--lang en|pl]
                                         skills-lock.json (content hashes in the skills CLI format): show each
                                         skill as tracked, modified or missing; --check exits 1 on a difference (CI)

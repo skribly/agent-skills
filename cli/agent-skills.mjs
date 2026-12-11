@@ -523,7 +523,12 @@ async function main(argv) {
 
     case 'audit': {
       const say = await wordsFor(opts)
-      const { audit, formatAudit } = await import('./lib/provenance.mjs')
+      const { audit, auditAgainst, formatAudit, formatAuditAgainst } = await import('./lib/provenance.mjs')
+      if (opts._[0]) {
+        const against = auditAgainst(opts._[0], { project: opts.project })
+        print(opts.json ? JSON.stringify(against, null, 2) : formatAuditAgainst(against, say))
+        return against.problems ? 1 : 0
+      }
       const report = audit()
       print(opts.json ? JSON.stringify(report, null, 2) : formatAudit(report, say))
       return report.problems ? 1 : 0

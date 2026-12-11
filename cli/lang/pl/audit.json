@@ -4,5 +4,13 @@
   "audit.missing": "brakujący",
   "audit.unknown": "niezapisany",
   "audit.none": "brak zapisanych instalacji (zapis tworzy agent-skills install)",
-  "audit.total": "{ok} zgodnych, {modified} zmienionych, {missing} brakujących, {unknown} niezapisanych."
+  "audit.total": "{ok} zgodnych, {modified} zmienionych, {missing} brakujących, {unknown} niezapisanych.",
+  "audit.against.header": "Zainstalowane skille ({scope}) wobec {reference}{commit}:",
+  "audit.against.same": "zgodny",
+  "audit.against.modified": "zmieniony",
+  "audit.against.added": "dodany (nie ma go we wzorcu)",
+  "audit.against.missing": "brakujący (jest we wzorcu, nie jest zainstalowany)",
+  "audit.against.hashes": "zainstalowany {installed} · wzorzec {reference}",
+  "audit.against.files": "różniące się pliki: {files}",
+  "audit.against.total": "{same} zgodnych, {modified} zmienionych, {added} dodanych, {missing} brakujących."
 }

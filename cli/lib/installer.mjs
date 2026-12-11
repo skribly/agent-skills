@@ -100,7 +100,7 @@ export function hashPath(p, overrides = {}) {
   return `sha256:${hash.digest('hex')}`
 }
 
-const manualOverrides = (source) => ({
+export const manualOverrides = (source) => ({
   'SKILL.md': withManualFields(readFileSync(path.join(source, 'SKILL.md'), 'utf8'))
 })
 
