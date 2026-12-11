@@ -19,7 +19,16 @@
  * The root entries a kind of repository may have (ROOT_KIND) are the ones the Skribly repositories really keep at
  * their root, read from .tools/repos.json and the folders of the id, tracker, agent and api repositories and the app
  * template; the names of the older layout (ROOT_PENDING) stay allowed until every repository has moved off it.
- * An app may keep npm workspaces in `packages/` at its root (the MCP repository ships its conformance kit there).
+ * An app may keep npm workspaces in `packages/` at its root (the MCP repository ships its conformance kit there), and
+ * the top folder of every entry of `workspaces` in package.json passes in any kind (the sites repository keeps one
+ * workspace per site, the newsletter its `site` and `server`). A repository without package.json (docs, or an app
+ * that is only planned) may keep the shared `.tools/` and `.claude/` of sync-tools at its root, which the
+ * code-repository checks ask for. The community and licence files of a public repository (AUTHORS.md,
+ * CODE_OF_CONDUCT.md, CONTRIBUTING.md, and THIRD_PARTY_NOTICES.md, which a build writes and an installer ships) pass in
+ * every kind. One repository may keep a root entry that is off its allowlist only as a named exception:
+ * `"skribly": { "rootExceptions": { "<entry>": "<file under .docs/>" } }` in package.json, where the file (an ADR or a
+ * reference page) exists and names the entry (`<entry>/` for a folder), the entry is at the root, and the allowlist
+ * does not already hold it; anything else about an exception is a root finding of its own.
  * The quality gate of knowledge/quality.md in the starter (checkGate) is read from files only, nothing is run: every
  * repository runs the agent-skills rules check (a package.json script or a workflow step); a site also has test:e2e
  * with an axe check, lighthouse-budget.json and an seo.spec test; an app has test:e2e with an axe check and API tests
@@ -91,8 +100,13 @@ Root entries: package.json carries "skribly": { "kind": "library" | "app" | "sit
 "cli" | "infrastructure" | "tool" };
 without a package.json the kind is docs. Every root entry (files git lists, or the
 folder's entries outside git) must be on the allowlist of that kind; an entry off it is
-named. Some names of the older layout stay allowed until every repository has moved
-off it.
+named. The top folder of each "workspaces" entry of package.json passes too. Some names
+of the older layout stay allowed until every repository has moved off it. AUTHORS.md,
+CODE_OF_CONDUCT.md, CONTRIBUTING.md and THIRD_PARTY_NOTICES.md pass in every kind.
+An entry off the allowlist passes only as a named exception of the repository:
+"skribly": { "rootExceptions": { "<entry>": "<file under .docs/>" } }, where the file
+exists and names the entry ("<entry>/" for a folder), the entry is at the root and the
+allowlist does not already hold it.
 
 README.md must open with a "# Name" line, or with a centred logo block (<p align="center">
 holding an image) followed by the name as an <h1> element. There is exactly one top-level
@@ -318,6 +332,10 @@ const ROOT_SHARED = [
   'SECURITY.md',
   'LICENSE',
   'CREDITS.md',
+  'AUTHORS.md',
+  'CODE_OF_CONDUCT.md',
+  'CONTRIBUTING.md',
+  'THIRD_PARTY_NOTICES.md',
   'catalog-info.yaml',
   '.editorconfig',
   '.gitignore',
@@ -338,7 +356,7 @@ const ROOT_CODE = [
   'scripts'
 ]
 const ROOT_KIND = {
-  docs: [],
+  docs: ['.tools', '.claude'],
   library: ['presets', 'generated', 'css', 'astro', 'fonts', 'tokens', 'site', 'migrations', 'compat.json', 'patterns'],
   app: [
     'migrations',
@@ -381,9 +399,6 @@ const ROOT_KIND = {
     'schema',
     'templates',
     'assets',
-    'AUTHORS.md',
-    'CODE_OF_CONDUCT.md',
-    'CONTRIBUTING.md',
     '.gitattributes',
     '.gitleaksignore',
     '.claude-plugin',
@@ -491,6 +506,32 @@ function checkClutter(dir, advice) {
   }
 }
 
+function rootExceptions(dir, manifest, entries, allowed, advice) {
+  const listed = manifest?.skribly?.rootExceptions
+  if (listed === undefined) return new Set()
+  if (listed === null || typeof listed !== 'object' || Array.isArray(listed)) {
+    advice.push('root: "rootExceptions" must map a root entry to the file under .docs/ that records why it stays')
+    return new Set()
+  }
+  const kept = new Set()
+  for (const [name, doc] of Object.entries(listed)) {
+    const path = typeof doc === 'string' ? doc.replace(/^\.\//, '') : ''
+    const inside = path.startsWith('.docs/') && !path.split('/').includes('..')
+    if (!entries.includes(name)) {
+      advice.push(`root: the exception for ${name} names no root entry; remove it`)
+    } else if (allowed.has(name)) {
+      advice.push(`root: ${name} is on the allowlist already; remove its exception`)
+    } else if (!inside || !isFile(join(dir, path))) {
+      advice.push(`root: the exception for ${name} must name a file under .docs/ that exists`)
+    } else {
+      const named = isDir(join(dir, name)) ? `${name}/` : name
+      if (read(join(dir, path)).includes(named)) kept.add(name)
+      else advice.push(`root: ${path} does not name ${named}, so it does not record why ${name} stays`)
+    }
+  }
+  return kept
+}
+
 function checkRoot(dir, advice) {
   const found = readKind(dir)
   if (found.invalid) return
@@ -503,16 +544,21 @@ function checkRoot(dir, advice) {
     advice.push(`root: package.json names the unknown kind "${kind}" (${KIND_NAMES})`)
     return
   }
+  const manifest = readJson(join(dir, 'package.json'))
   const allowed = new Set([
     ...ROOT_SHARED,
     ...(kind === 'docs' ? [] : ROOT_CODE),
     ...ROOT_KIND[kind],
     ...ROOT_PENDING[kind],
-    ...ROOT_PENDING_ALL
+    ...ROOT_PENDING_ALL,
+    ...workspaceRoots(manifest)
   ])
-  for (const name of rootEntries(dir).toSorted()) {
-    if (!allowed.has(name) && !(kind !== 'docs' && ROOT_CONFIG.test(name)) && !ROOT_PATTERN[kind]?.test(name))
-      advice.push(`root: ${name} is not on the allowlist of a ${kind} repository`)
+  const passes = (name) =>
+    allowed.has(name) || (kind !== 'docs' && ROOT_CONFIG.test(name)) || ROOT_PATTERN[kind]?.test(name) === true
+  const entries = rootEntries(dir).toSorted()
+  const kept = rootExceptions(dir, manifest, entries, new Set(entries.filter(passes)), advice)
+  for (const name of entries) {
+    if (!passes(name) && !kept.has(name)) advice.push(`root: ${name} is not on the allowlist of a ${kind} repository`)
   }
 }
 
@@ -566,6 +612,14 @@ function workspaceDirs(dir, manifest) {
     } else if (isDir(join(dir, pattern))) found.push(join(dir, pattern))
   }
   return found
+}
+
+function workspaceRoots(manifest) {
+  const patterns = Array.isArray(manifest?.workspaces) ? manifest.workspaces : (manifest?.workspaces?.packages ?? [])
+  return patterns
+    .filter((pattern) => typeof pattern === 'string')
+    .map((pattern) => pattern.replace(/^\.\//, '').split('/')[0])
+    .filter((name) => name !== '' && name !== '.' && name !== '..' && !/[*?[{]/.test(name))
 }
 
 function walkFiles(dir, root, found) {
