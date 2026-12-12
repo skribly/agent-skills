@@ -421,6 +421,7 @@ Commits follow Conventional Commits in English, without AI co-author trailers. W
 | [Rule dictionary](.docs/reference/rules.md)                                                | every rule by technology with its severity, versions, pattern check and source, generated from `rules/`       |
 | [Agent files](.docs/reference/agent-files.md)                                              | `agent-skills agent-files`: the files each coding agent needs, generated from one `AGENTS.md`                 |
 | [Drift check](.docs/reference/drift.md)                                                    | `agent-skills drift`: the paths and `npm run` scripts that `AGENTS.md` names and the repository no longer has |
+| [Findings file](.docs/reference/findings.md)                                               | `.skribly/findings/<skill>.json`, the findings that `review` and `security-audit` keep as data                |
 | [Writing skills](.docs/how-to/writing-skills.md) · [Adapters](.docs/reference/adapters.md) | authoring a skill; where each agent looks for skills                                                          |
 | [FAQ](.docs/reference/faq.md) · [Changelog](CHANGELOG.md)                                  | common questions; what changed in each release                                                                |
 | [AGENTS.md](AGENTS.md) · [Contributing](CONTRIBUTING.md)                                   | the short rules for coding agents; how to contribute                                                          |
