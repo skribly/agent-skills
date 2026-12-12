@@ -1,11 +1,11 @@
-permissions: {}
-
-name: CI
-
 # CI runs once per pull request (a push to develop or main always comes from a merged pull request). In the public
 # repository every pull request runs on Linux, macOS and Windows (free minutes); in a private copy only pull requests
 # into main and runs by hand add macOS and Windows. Markdown is this repository's product (the skills), so no path is
 # skipped.
+permissions: {}
+
+name: CI
+
 on:
   pull_request:
   workflow_dispatch:

@@ -1,6 +1,6 @@
 # Skills catalog
 
-57 skills in six groups. Every skill is a folder `skills/<name>/` with a short `SKILL.md` (read when the skill runs),
+58 skills in six groups. Every skill is a folder `skills/<name>/` with a short `SKILL.md` (read when the skill runs),
 optional `reference/*.md` (read only when needed) and `scripts/*.mjs` (Node, no dependencies) that do the mechanical
 work and print short results. Invoke them as `/name` (Claude Code, Cursor, Gemini, OpenCode, Copilot, Devin) or
 `$name` (Codex), or just describe what you want: agents pick skills by their description.
@@ -162,7 +162,7 @@ subagents or worktrees, merges and verifies.
 
 ### estimate
 
-Read-only estimate: deliverables, O/L/P hours, PERT total and range, assumptions, risks, questions for the client.
+Read-only estimate: deliverables, O/L/P hours, PERT total and range, assumptions, risks, questions for whoever asked for the work.
 
 - **Use when** you need a quote or sizing before planning.
 - **Examples**: `/estimate 482` · `/estimate add CSV export to the orders page` · "wycena tego ticketu".
@@ -378,7 +378,8 @@ Turns a mistake agents keep making into a type, a lint rule, a test or a check s
 
 Framework code for the version the project has installed: the version from the `AGENTS.md` docs index or the lock
 file, the docs that ship with it, each API confirmed in the installed package, and the common errors of that major in
-one file per framework (Next.js, React, Vue, Angular, Express, Tailwind CSS, Laravel, Django, Pydantic, SQLAlchemy),
+one file per framework (Next.js, React, Vue, Angular, Express, Tailwind CSS, Laravel, Django, Pydantic, SQLAlchemy,
+Rails, Spring Boot, .NET, Flutter, Kubernetes manifests and more),
 each rule with an id, a severity, the versions it applies to and its source.
 
 - **Use when** an agent writes against a framework API it may remember from another version.
