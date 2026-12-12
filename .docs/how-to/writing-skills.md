@@ -39,6 +39,9 @@ metadata:
 commit. `compatibility` names what the skill's scripts need (Node.js 20+, git, Playwright, network access); a skill
 without scripts says so.
 
+A skill that commits, pushes, posts or merges also sets `metadata.invocation: manual` and is added to `MANUAL_SKILLS`
+in `cli/lib/skills.mjs`; `manifest --check` fails when the two disagree. Agents then start it only when a person names it.
+
 The **description is the trigger**: agents decide to load a skill from it. Say what the skill does and when to use
 it, including the phrases people type (`/name`, `$name`, natural requests). Max 1,024 characters, no `<` or `>`
 (some agents read them as XML), and plain YAML values must not contain `: ` or ` #` (quote the value if they must).
