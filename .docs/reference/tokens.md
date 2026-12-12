@@ -14,7 +14,7 @@ The estimate is characters / 4, the rule of thumb of the `token-saver` skill. Th
 - **On demand**: the other `reference/*.md` files, read only when a step needs them.
 - **Stacks**: the project stacks a skill fits (`metadata.stacks`); `general` skills fit every project.
 
-Totals for 58 skills: listing 7706 tokens, runs 54459 tokens, on demand 25939 tokens.
+Totals for 58 skills: listing 7706 tokens, runs 54477 tokens, on demand 25974 tokens.
 
 | Skill | Stacks | Listing | Run | Budget | On demand |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -67,12 +67,12 @@ Totals for 58 skills: listing 7706 tokens, runs 54459 tokens, on demand 25939 to
 | [slice](../../skills/slice/SKILL.md) | skribly-app | 177 | 1527 | 1800 | 804 |
 | [spec](../../skills/spec/SKILL.md) | general | 150 | 1132 | 1300 | 0 |
 | [standard](../../skills/standard/SKILL.md) | general | 156 | 1332 | 1550 | 1762 |
-| [task](../../skills/task/SKILL.md) | general | 136 | 1989 | 2200 | 1790 |
+| [task](../../skills/task/SKILL.md) | general | 136 | 1925 | 2200 | 1825 |
 | [test-loop](../../skills/test-loop/SKILL.md) | general | 109 | 811 | 950 | 0 |
 | [token-saver](../../skills/token-saver/SKILL.md) | general | 105 | 772 | 900 | 0 |
 | [tracker-write](../../skills/tracker-write/SKILL.md) | general | 123 | 472 | 550 | 0 |
 | [train-skills](../../skills/train-skills/SKILL.md) | general | 186 | 1012 | 1150 | 0 |
 | [upgrade](../../skills/upgrade/SKILL.md) | general | 130 | 935 | 1100 | 0 |
 | [verify](../../skills/verify/SKILL.md) | general | 135 | 669 | 700 | 0 |
-| [wcag-audit](../../skills/wcag-audit/SKILL.md) | web | 104 | 716 | 850 | 1281 |
+| [wcag-audit](../../skills/wcag-audit/SKILL.md) | web | 104 | 798 | 850 | 1281 |
 | [writing](../../skills/writing/SKILL.md) | general | 134 | 1357 | 1600 | 580 |
