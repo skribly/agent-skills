@@ -1,6 +1,6 @@
 /*
- * Shared Skribly WCAG 2.2 target-size rule (SC 2.5.8 Target Size Minimum, W4-B-T03) matching
- * skribly/extension .docs/reference/skribly-wcag-rules.md. Flags visible interactive targets
+ * Shared Skribly WCAG 2.2 target-size rule (SC 2.5.8 Target Size Minimum, W4-B-T03), defined in
+ * this folder's README.md. Flags visible interactive targets
  * smaller than 24x24 CSS px unless a 24 px diameter circle centered on the target intersects
  * neither any other target bounding box nor the 24 px circle of another undersized target.
  * Inline text links smaller than 24x24 CSS px are reported as needs-review rather than fails.

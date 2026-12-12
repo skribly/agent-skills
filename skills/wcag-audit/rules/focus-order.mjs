@@ -1,8 +1,8 @@
 /*
- * Shared Skribly WCAG 2.2 focus-order rule (SC 2.4.3 Focus Order, W4-B-T03) matching
- * skribly/extension .docs/reference/skribly-wcag-rules.md. Flags positive tabindex (> 0)
- * attributes and large backward vertical jumps (y_next < y_prev - 240 px) across consecutive
- * tab stops inside the same landmark container, emitting the AuditReportV1 finding shape.
+ * Shared Skribly WCAG 2.2 focus-order rule (SC 2.4.3 Focus Order, W4-B-T03), defined in this
+ * folder's README.md. Flags positive tabindex (> 0) attributes and large backward vertical jumps
+ * (y_next < y_prev - 240 px) across consecutive tab stops inside the same landmark container,
+ * emitting the AuditReportV1 finding shape. The input must be the tab stops in sequential focus order.
  */
 
 export const FOCUS_ORDER_RULE = Object.freeze({

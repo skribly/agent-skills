@@ -107,6 +107,15 @@ describe('shared Skribly WCAG 2.2 rules (W4-B-T03)', () => {
     )
   })
 
+  it('flags two undersized targets whose 24px circles overlap without touching the other rectangle', () => {
+    const result = checkTargetSize([
+      { selector: 'button#a', snippet: '<button id="a">a</button>', rect: { x: 0, y: 0, width: 12, height: 12 } },
+      { selector: 'button#b', snippet: '<button id="b">b</button>', rect: { x: 20, y: 0, width: 12, height: 12 } }
+    ])
+    assert.equal(result.findings.length, 1)
+    assert.deepEqual(result.findings[0].occurrences.map((o) => o.selector).sort(), ['button#a', 'button#b'])
+  })
+
   it('reports undersized inline text links as needsReview and passes well-spaced targets', () => {
     const result = checkTargetSize([
       {
