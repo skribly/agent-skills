@@ -36,6 +36,8 @@ User notes in STATE.md override this skill. Never shorten or drop them.
 
 Read `.skribly/project.json` (commands, base branch, commit style), `.skribly/lessons.md` and `workflow.md` (`.skribly/workflow.md`, else `.tasks/workflow.md`); workflow.md wins where both set a value. No workflow.md: run [reference/setup.md](reference/setup.md) first. No profile: run the `project` skill first.
 
+Task folders: these scripts still write `.tasks/<id>/` (`# KEY: title`, `## Description`, `.fetch.json`); the Skribly Agent writes `.skribly/tasks/<safeKey>/` in the v1 format (`TASK.md`, `STATE.md`, `meta.json`). `agent-skills tasks validate [folder]` checks v1 folders and accepts `.tasks/` with a warning for one train.
+
 ## 1. Context, cheaply
 
 - Notes first: `tasks notes <id>` prints `.tasks/<id>/NOTES.md`, the person's own notes (what it is about, where to look). Read them before any search or fetch and search only for what they leave open. None: offer `tasks notes <id> --init` once ([templates/NOTES.md](templates/NOTES.md)).

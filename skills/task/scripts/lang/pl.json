@@ -56,5 +56,8 @@
   "tasks.checkConfigured": "skonfigurowany",
   "tasks.checkOk": "ok, zalogowano jako {who}",
   "tasks.checkError": "błąd: {error}",
-  "tasks.unknownCommand": "nieznane polecenie \"{command}\". Uruchom \"tasks help\"."
+  "tasks.unknownCommand": "nieznane polecenie \"{command}\". Uruchom \"tasks help\".",
+  "tasks.validateEmpty": "Nie znaleziono katalogów zadań w {dir}.",
+  "tasks.validateOk": "OK: {key}",
+  "tasks.validateFail": "BŁĄD ({key}): {error}"
 }
