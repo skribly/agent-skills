@@ -23,6 +23,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Comments folded into headers, README brought up to date: the comment block of `ci.yml` sits at the top of the file; the README skill rows (`standard`, `estimate`, the vendor count), the CLI reference (`packs`, `scan`, `audit`, `lock`, `targets`), the `manifest` row and the folder map match the tree; `.docs/reference/skills.md` counts 58 skills; getting started names Antigravity CLI; writing skills explains `metadata.invocation: manual`.
 - `.docs/reference/agent-files.md` names the four pointer files `agent-files` writes only on request, as 0.4.0 already does: `.amazonq/rules/agents.md` (`--agents amazonq`, the Amazon Q IDE plugin), `.continue/rules/agents.md` (`--agents continue`), `.aider.conf.yml` with `read: AGENTS.md` (`--agents aider`) and `.trae/rules/agents.md` (`--agents trae`); it also counts the eight common agents (Antigravity CLI was missing) and lists Kiro, Junie, Augment, Cline and Zed among the agents that read `AGENTS.md` themselves.
 - Development: oxlint 1.96.0, prettier 3.10.2 and a newer pin of `actions/setup-node` (Dependabot); `test/lib-helpers.test.mjs` covers the small library helpers, and the JSON-file test resolves the temporary folder, so it passes where that folder is a symbolic link.
 - README: the sections in the order of the Skribly template (Updates is part of Quick start), the navigation in the same order, and neutral example paths; `check-standard` synced from the shared tooling; the record-only `.docs/archive/README.md` removed.
