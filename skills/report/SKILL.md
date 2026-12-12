@@ -16,7 +16,7 @@ Project first: read `.skribly/project.json` and `.skribly/lessons.md` when they 
 
 ## Sources
 
-The task's `.tasks/<id>/SPEC.md` or `TASK.md` (or the issue text), the branch diff (`git diff <base>...HEAD --stat`, then the hunks you cite), and the results of the checks you ran. If a check was not run, say so; do not claim it.
+The task's `SPEC.md` or `TASK.md` in `.tasks/<id>/` or the Agent's `.skribly/tasks/<id>/` (or the issue text), the branch diff (`git diff <base>...HEAD --stat`, then the hunks you cite), and the results of the checks you ran. If a check was not run, say so; do not claim it.
 
 ## Shape
 
@@ -33,4 +33,4 @@ The task's `.tasks/<id>/SPEC.md` or `TASK.md` (or the issue text), the branch di
 <two or three steps a person can follow>
 ```
 
-Start from `node scripts/report.mjs draft <id> --base <base>`: the shape with one row per acceptance criterion and the changed files to cite; fill every `?` (`--write` saves it). Write it in the language of the person who asked (the `writing` skill holds the style). Keep it to one screen. Save it as `.tasks/<id>/REPORT.md`; paste it into a tracker or a pull request only after the user's OK (the `tracker-write` skill).
+Start from `node scripts/report.mjs draft <id> --base <base>`: the shape with one row per acceptance criterion and the changed files to cite; fill every `?` (`--write` saves it). Write it in the language of the person who asked (the `writing` skill holds the style). Keep it to one screen. Save it as `REPORT.md` in that task folder; paste it into a tracker or a pull request only after the user's OK (the `tracker-write` skill).

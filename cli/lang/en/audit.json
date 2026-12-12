@@ -4,5 +4,13 @@
   "audit.missing": "missing",
   "audit.unknown": "not recorded",
   "audit.none": "no recorded install (agent-skills install writes the record)",
-  "audit.total": "{ok} ok, {modified} modified, {missing} missing, {unknown} not recorded."
+  "audit.total": "{ok} ok, {modified} modified, {missing} missing, {unknown} not recorded.",
+  "audit.against.header": "Installed skills ({scope}) against {reference}{commit}:",
+  "audit.against.same": "same",
+  "audit.against.modified": "modified",
+  "audit.against.added": "added (not in the reference)",
+  "audit.against.missing": "missing (in the reference, not installed)",
+  "audit.against.hashes": "installed {installed} · reference {reference}",
+  "audit.against.files": "files that differ: {files}",
+  "audit.against.total": "{same} same, {modified} modified, {added} added, {missing} missing."
 }

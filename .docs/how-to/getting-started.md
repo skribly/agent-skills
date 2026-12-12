@@ -3,7 +3,7 @@
 ## Requirements
 
 - **git** and **Node.js 20 or newer** (`node --version`). No npm packages are installed: the CLI and every skill script use only Node's standard library.
-- At least one supported agent: Claude Code, Codex CLI, Cursor, Gemini CLI, OpenCode, GitHub Copilot or Devin (CLI, or Devin Desktop, formerly Windsurf).
+- At least one supported agent: Claude Code, Codex CLI, Cursor, Antigravity CLI, Gemini CLI, OpenCode, GitHub Copilot, Devin (CLI, or Devin Desktop, formerly Windsurf) or another agent of the [README's table](../../README.md#supported-agents).
 
 ## Install in 60 seconds
 
@@ -47,15 +47,16 @@ so colleagues get them too. Choose explicitly with `--scope user|project`, `--li
 
 ## Per agent
 
-| Agent          | Install                                                                               | Then try                                   |
-| -------------- | ------------------------------------------------------------------------------------- | ------------------------------------------ |
-| Claude Code    | `agent-skills install --target claude`                                                | `/task 123`, `/commit`, `/review`          |
-| Codex CLI      | `agent-skills install --target codex`                                                 | `$task 123`, or pick from `/skills`        |
-| Cursor         | `agent-skills install --target cursor` (older versions: `--format rules --project .`) | `/task 123` in Agent chat                  |
-| Gemini CLI     | `agent-skills install --target gemini`                                                | `/task 123`                                |
-| OpenCode       | `agent-skills install --target opencode`                                              | `/task 123`                                |
-| GitHub Copilot | `agent-skills install --target copilot`                                               | `/task 123` in VS Code chat or Copilot CLI |
-| Devin          | `agent-skills install --target devin` (`--target windsurf` is an alias)               | `/task 123`                                |
+| Agent           | Install                                                                               | Then try                                   |
+| --------------- | ------------------------------------------------------------------------------------- | ------------------------------------------ |
+| Claude Code     | `agent-skills install --target claude`                                                | `/task 123`, `/commit`, `/review`          |
+| Codex CLI       | `agent-skills install --target codex`                                                 | `$task 123`, or pick from `/skills`        |
+| Cursor          | `agent-skills install --target cursor` (older versions: `--format rules --project .`) | `/task 123` in Agent chat                  |
+| Antigravity CLI | `agent-skills install --target antigravity`                                           | `/task 123`                                |
+| Gemini CLI      | `agent-skills install --target gemini`                                                | `/task 123`                                |
+| OpenCode        | `agent-skills install --target opencode`                                              | `/task 123`                                |
+| GitHub Copilot  | `agent-skills install --target copilot`                                               | `/task 123` in VS Code chat or Copilot CLI |
+| Devin           | `agent-skills install --target devin` (`--target windsurf` is an alias)               | `/task 123`                                |
 
 Restart the agent (or open a new chat) after installing so it re-reads its skills folder. Exact folders and file
 formats per agent, with sources: [adapters.md](../reference/adapters.md).
@@ -85,7 +86,7 @@ Trackers (Redmine, Jira, GitHub, GitLab, Linear, Skribly Tracker): [trackers.md]
 npm run typecheck   # node --check on every tracked JavaScript file
 npm run lint        # oxlint, warnings as errors
 npm run test:e2e    # the packed library, and install, doctor and uninstall in a sandbox
-npm run check       # typecheck and lint, plus the manifest, evals, unit tests, headers and format
+npm run check       # every gate: typecheck, lint, manifest, evals, unit tests, headers, format, links, rules, drift
 ```
 
 The source is plain JavaScript, so `typecheck` is `node --check` (`.tools/check-syntax.mjs`) and `test:e2e` drives
@@ -133,9 +134,9 @@ Every command that writes takes `--dry-run`. `agent-skills doctor` names each pr
 `uninstall` removes only what agent-skills installed, keeps files you edited (unless `--force`) and deletes the
 folders it leaves empty. The record lives in `~/.config/agent-skills/installs.json`.
 
-## Skribly Agent Workflow
+## Skribly Agent
 
-The desktop app [Skribly Agent Workflow](https://github.com/skribly/agent) clones this repository,
+The desktop app [Skribly Agent](https://github.com/skribly/agent) clones this repository,
 shows the catalog from `skills.json`, installs skills per project through this CLI (with a plain copy as fallback) and
 can ask an agent to adapt the installed skills and `.tasks/workflow.md` to the project's conventions. No separate Node
 installation is needed there: the app runs the CLI with its own runtime.

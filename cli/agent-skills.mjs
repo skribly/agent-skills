@@ -15,7 +15,6 @@ import { generate } from './lib/agent-files.mjs'
 import { attributionStatus, setAttribution } from './lib/attribution.mjs'
 import { doctor, formatDoctor } from './lib/doctor.mjs'
 import {
-  agentPlan,
   confirm,
   EVAL_AGENTS,
   estimate,
@@ -142,6 +141,30 @@ async function wordsFor(opts) {
 async function main(argv) {
   const [command = 'help', ...rest] = argv
   if (command === 'tasks') {
+    if (rest[0] === 'validate') {
+      const opts = parseArgs(rest.slice(1))
+      const target = opts._[0] || process.cwd()
+      const { validateTasksRoot } = await import('./lib/task-files.mjs')
+      const report = validateTasksRoot(target)
+      if (opts.json) {
+        print(JSON.stringify(report, null, 2))
+        return report.ok ? 0 : 1
+      }
+      const say = await wordsFor(opts)
+      for (const warning of report.warnings) print(say('tasks.warning', { warning }))
+      if (report.tasks.length === 0) {
+        print(say('tasks.validateEmpty', { dir: target }))
+        return 0
+      }
+      for (const task of report.tasks) {
+        if (task.ok) {
+          print(say('tasks.validateOk', { key: task.key }))
+        } else {
+          for (const err of task.errors) console.error(say('tasks.validateFail', { key: task.key, error: err }))
+        }
+      }
+      return report.ok ? 0 : 1
+    }
     const { main: tasks } = await import('../skills/task/scripts/tasks.mjs')
     return tasks(rest)
   }
@@ -523,7 +546,12 @@ async function main(argv) {
 
     case 'audit': {
       const say = await wordsFor(opts)
-      const { audit, formatAudit } = await import('./lib/provenance.mjs')
+      const { audit, auditAgainst, formatAudit, formatAuditAgainst } = await import('./lib/provenance.mjs')
+      if (opts._[0]) {
+        const against = auditAgainst(opts._[0], { project: opts.project })
+        print(opts.json ? JSON.stringify(against, null, 2) : formatAuditAgainst(against, say))
+        return against.problems ? 1 : 0
+      }
       const report = audit()
       print(opts.json ? JSON.stringify(report, null, 2) : formatAudit(report, say))
       return report.problems ? 1 : 0
@@ -775,7 +803,8 @@ async function main(argv) {
     }
 
     case 'eval': {
-      if (opts.static && opts.agent) throw new Error('choose --static or --agent, not both')
+      if (opts.static && (opts.agent || opts.live)) throw new Error('choose --static or --agent, not both')
+      if (opts.live && !opts.agent) throw new Error(`--live needs --agent ${Object.keys(EVAL_AGENTS).join('|')}`)
       const own = loadSkills(REPO)
       let skills = own
       let only = listArg(opts.skill) || []
@@ -807,7 +836,13 @@ async function main(argv) {
       if (!Number.isInteger(runs) || runs < 1 || runs > 10) throw new Error('--runs takes a whole number from 1 to 10')
       const unknown = only.filter((n) => !skills.some((s) => s.name === n))
       if (unknown.length) throw new Error(`unknown skill ${unknown.join(', ')}`)
-      const items = agentPlan(skills, { only, runs })
+      const { agentShell, livePlan, summarize, writeResults } = await import('./lib/evals-live.mjs')
+      const marker = agentShell()
+      if (marker)
+        throw new Error(
+          `the live eval costs money and is started by a person in their own terminal, not inside an agent's shell (${marker} is set); nothing ran`
+        )
+      const items = livePlan(skills, { only, runs })
       const cost = estimate(items, opts.agent)
       print(
         `agent eval with ${opts.agent}: ${cost.runs} runs, about ${cost.input} input and ${cost.output} output tokens`,
@@ -822,16 +857,21 @@ async function main(argv) {
         keep: Boolean(opts.keep),
         ...trust
       })
-      if (opts.json) print(JSON.stringify({ root, results }, null, 2))
-      for (const r of results.filter((x) => !x.ok))
+      const summary = summarize(results, { agent: opts.agent, runs })
+      const file = writeResults(path.resolve(String(opts.out || path.join('evals', 'results'))), summary)
+      if (opts.json) print(JSON.stringify({ root, file, summary, results }, null, 2))
+      for (const r of results.filter((x) => !x.ok && !x.baseline))
         print(
           `fail ${r.skill} ${r.kind === 'trigger' ? (r.expected ? 'must trigger' : 'must not trigger') : `case ${r.case}`}: ${r.prompt}`
         )
-      const manual = results.filter((r) => r.manual).length
+      const manual = results.filter((r) => r.manual && !r.baseline).length
+      const signed = (n, unit = '') => (n === null ? 'n/a' : `${n > 0 ? '+' : ''}${n}${unit}`)
       print(
-        `agent eval: ${results.filter((r) => r.ok).length}/${results.length} passed${manual ? `, ${manual} cases without checks to grade by hand` : ''}; ${root ? `workspaces in ${root}` : 'workspaces removed (--keep keeps them)'}`
+        `agent eval: ${summary.passed}/${summary.total} passed${manual ? `, ${manual} cases without checks to grade by hand` : ''}; ${root ? `workspaces in ${root}` : 'workspaces removed (--keep keeps them)'}`,
+        `with the skill against without it, per case run: tokens ${signed(summary.tokenDelta)}, cost ${signed(summary.costDelta, ' USD')}`,
+        `results: ${file}`
       )
-      return results.every((r) => r.ok) ? 0 : 1
+      return results.every((r) => r.ok || r.baseline) ? 0 : 1
     }
 
     case 'targets': {

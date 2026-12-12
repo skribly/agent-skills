@@ -39,7 +39,7 @@ Every change, by a person or a coding agent, takes the same path:
 - **English, short.** `SKILL.md` is read on every invocation, so every line costs. The budget is 110 lines
   (enforced by `manifest --check`). Rare procedures go to `reference/*.md`, linked from the text.
 - **Front matter** holds only portable keys: `name`, `description`, `license`, `compatibility` and `metadata`
-  (`title`, `category`, `tags`, `version`, optionally `targets`, `stacks` and `loads`; see the stack fit rule and the
+  (`title`, `category`, `tags`, `version`, optionally `targets`, `stacks`, `loads` and `invocation: manual` for a skill that commits, pushes, posts or merges; see the stack fit rule and the
   token budget in [.docs/how-to/writing-skills.md](.docs/how-to/writing-skills.md)); `metadata.version` equals `VERSION`. `name` is the same as the folder name. `description` has no `<` or `>`, and no `: ` or ` #`
   outside quotes.
 - **The description triggers the skill.** It must say what the skill does first and then when to use it

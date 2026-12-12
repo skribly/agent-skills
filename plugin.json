@@ -1,0 +1,24 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "agent-skills",
+  "version": "0.4.0",
+  "description": "58 portable agent skills (task workflow, commits, tests, audits, performance, devops) with one installer for 15 coding agents, among them Claude Code, Codex, Cursor, Antigravity, Gemini CLI, OpenCode, GitHub Copilot and Devin.",
+  "author": {
+    "name": "Dawid Olko",
+    "url": "https://github.com/dawidolko"
+  },
+  "homepage": "https://github.com/skribly/agent-skills#readme",
+  "repository": "https://github.com/skribly/agent-skills",
+  "license": "MIT",
+  "keywords": [
+    "agent-skills",
+    "claude-code",
+    "codex",
+    "cursor",
+    "gemini-cli",
+    "opencode",
+    "windsurf",
+    "copilot",
+    "skills"
+  ]
+}

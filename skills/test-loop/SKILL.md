@@ -16,7 +16,7 @@ Project first: read `.skribly/project.json` and `.skribly/lessons.md` when they 
 
 ## 1. Pick the checks
 
-- Commands: `commands.lint`, `typecheck`, `test` in `.skribly/project.json`, then `Lint`, `Typecheck`, `Test` in `.tasks/workflow.md`; otherwise the project's scripts (package.json, composer.json, Makefile, pyproject, go.mod).
+- Commands: `commands.lint`, `typecheck`, `test` in `.skribly/project.json`, then `Lint`, `Typecheck`, `Test` in `workflow.md` (`.skribly/`, else `.tasks/`); otherwise the project's scripts (package.json, composer.json, Makefile, pyproject, go.mod).
 - `node scripts/related.mjs [--base <branch>]` (path relative to this file) lists changed files and the test files that likely cover them.
 - Run tests for those files, lint only changed files, type-check once. Full suite only if the user asks or the change is cross-cutting (config, shared utilities, build setup); say why.
 
