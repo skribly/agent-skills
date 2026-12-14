@@ -19,6 +19,9 @@ export const STATUSES = ['draft', 'approved', 'done', 'archived'];
 export const SECTIONS = ['Goal', 'Scope', 'Touches', 'Contracts', 'Phases', 'Done when', 'Risks', 'Questions'];
 const REQUIRED = ['Goal', 'Scope', 'Phases', 'Done when'];
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const MAX_SLUG = 80;
+const tooLong = (slug) => typeof slug === 'string' && slug.length > MAX_SLUG;
+const longSlug = () => new Error(`the slug is longer than ${MAX_SLUG} characters`);
 const PLACEHOLDER = /<[a-z][^<>\n]*>/i;
 
 export const specPath = (root, slug) => path.join(root, SPECS_DIR, `SPEC-${slug}.md`);
@@ -62,6 +65,7 @@ export function checkSpec(markdown) {
 }
 
 export function newSpec(root, slug, { title, plan, source } = {}) {
+  if (tooLong(slug)) throw longSlug();
   if (!SLUG.test(slug || '')) throw new Error('the slug is short English kebab-case, such as cart-discounts');
   const file = specPath(root, slug);
   if (existsSync(file)) throw new Error(`${path.relative(root, file)} exists; edit it instead`);
@@ -76,6 +80,7 @@ export function newSpec(root, slug, { title, plan, source } = {}) {
 }
 
 export function setStatus(root, slug, status) {
+  if (tooLong(slug)) throw longSlug();
   if (!STATUSES.includes(status)) throw new Error(`status must be one of ${STATUSES.join(', ')}`);
   const file = specPath(root, slug);
   if (!existsSync(file)) throw new Error(`no ${path.relative(root, file)}`);
@@ -113,6 +118,7 @@ function main(argv) {
     }
     if (command === 'check' && opts._.length === 1) {
       const arg = opts._[0];
+      if (tooLong(arg)) throw longSlug();
       const file = SLUG.test(arg) ? specPath(root, arg) : path.resolve(root, arg);
       const { spec, problems } = checkSpec(readFileSync(file, 'utf8'));
       if (problems.length) {
