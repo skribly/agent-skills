@@ -698,6 +698,7 @@ async function main(argv) {
       const say = await wordsFor(opts)
       const timeout = opts.timeout === undefined ? 10 : Number(opts.timeout)
       if (!Number.isFinite(timeout) || timeout <= 0) throw new Error(say('mcp.badTimeout'))
+      if (timeout > 2_147_483) throw new Error(say('mcp.timeoutTooLong'))
       const r = await smoke(path.resolve(opts.project || process.cwd()), {
         timeout,
         only: opts.server,
