@@ -44,5 +44,7 @@ export function text(lang = 'en') {
   const own = words(lang)
   const en = words('en')
   return (key, values = {}) =>
-    (own[key] ?? en[key] ?? key).replace(/\{(\w+)\}/g, (_, name) => String(values[name] ?? ''))
+    (own[key] ?? en[key] ?? key).replace(/\{(\w+)\}/g, (_, name) =>
+      String(Object.hasOwn(values, name) ? values[name] : '')
+    )
 }
