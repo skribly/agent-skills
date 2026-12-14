@@ -139,7 +139,12 @@ function insertAt(lines, index, entry) {
   lines.splice(at, 0, ...block);
 }
 
-export function addLesson(root, { source, kind, text, scope = DEFAULT_SCOPE, date = new Date().toISOString().slice(0, 10) }) {
+function localDay(d = new Date()) {
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+export function addLesson(root, { source, kind, text, scope = DEFAULT_SCOPE, date = localDay() }) {
   if (!/^[a-z0-9-]+$/.test(source || '')) throw new Error('--source must be the skill name, such as test-loop');
   if (!KINDS.includes(kind)) throw new Error(`--kind must be one of ${KINDS.join(', ')}`);
   const scopeReason = scopeProblem(scope);

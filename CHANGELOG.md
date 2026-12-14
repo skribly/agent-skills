@@ -32,6 +32,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **Date of a saved lesson.** A lesson saved in `.skribly/lessons.md` was dated from the UTC clock. In a time zone east of UTC a lesson saved shortly after midnight was dated yesterday, and west of UTC one saved shortly before midnight was dated tomorrow. The date is now the local day, in the shared script and in the copies in the debug, gate-convention, learn, review, task and test-loop skills.
+
 - The plugin manifests (`.claude-plugin/plugin.json` and `marketplace.json`, `.codex-plugin/plugin.json`, `.cursor-plugin/plugin.json`, `.antigravity-plugin/plugin.json`, `gemini-extension.json`) and `package.json` described one installer for eight agents, named with Windsurf and without Antigravity, while `--target all` installs for 15. The description now says "one installer for 15 coding agents, among them Claude Code, Codex, Cursor, Antigravity, Gemini CLI, OpenCode, GitHub Copilot and Devin", and `test/plugins.test.mjs` fails when the number drifts from `TARGETS`.
 - `.tools/compat.json`, the copy of the Skribly compatibility matrix, names Skribly Agent 1.1.0 as the oldest Agent that works with trains 0.3 and 0.4; it said 0.1.0, which is not a published Agent release.
 - README: the badge no longer calls the repository private (it shows the MIT licence), and Skribly is described as a private, non-commercial project of five co-authors whose code is now open source. The README, `AGENTS.md` and the ADR index no longer point at the private core repository or its plan, `AGENTS.md` says a version tag on `main` publishes a release (not a push), and `catalog-info.yaml` and the skill-writing guide no longer speak of eight agents.
