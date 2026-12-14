@@ -10,7 +10,9 @@
  * tool wrote are kept untouched.
  * `lockStatus` compares each entry with every project copy of the skill (.agents/skills first, then the folders of
  * the agents with their own); `doctor` reports a modified or missing skill and `agent-skills lock --check` exits 1
- * over one (CI). A lock that is not valid JSON is reported, never overwritten.
+ * over one (CI). A lock that is not valid JSON is reported, never overwritten. A lock that is a symbolic link is
+ * refused as well, so a link committed to a repository never makes install, init or uninstall write or remove a file
+ * outside the project.
  */
 
 import { createHash } from 'node:crypto'
@@ -119,6 +121,8 @@ export const serializeLock = (lock) => {
 }
 
 export function updateLock(root, { set = {}, remove = [] } = {}) {
+  if (lstatSync(path.join(root, LOCK_FILE), { throwIfNoEntry: false })?.isSymbolicLink())
+    return { written: false, error: `${LOCK_FILE} is a symbolic link; refused, nothing was changed` }
   const read = readLock(root)
   if (read.error) return { written: false, error: read.error }
   const lock = { version: LOCK_VERSION, skills: { ...read.lock.skills } }
