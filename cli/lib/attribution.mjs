@@ -2,10 +2,13 @@
  * Claude Code attribution settings (https://code.claude.com/docs/en/settings-reference#attribution):
  *   "attribution": { "commit": "", "pr": "" } hides the Co-Authored-By trailer and the PR footer.
  *   "includeCoAuthoredBy": false is the deprecated pre-2.0.62 key; set too, for older versions.
+ * With --project, the settings file and its backup are checked with insideProject, so a link committed to a repository
+ * never makes the command read or write a file outside the project.
  */
 
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import { insideProject } from './json-file.mjs'
 import { claudeHome } from './paths.mjs'
 
 export const settingsFile = ({ project, env = process.env } = {}) =>
@@ -25,6 +28,10 @@ function read(file) {
 }
 
 export function attributionStatus(options) {
+  if (options.project) {
+    insideProject(options.project, path.join('.claude', 'settings.json'))
+    insideProject(options.project, path.join('.claude', 'settings.json.bak-agent-skills'))
+  }
   const file = settingsFile(options)
   const data = read(file)
   const a = data.attribution
@@ -33,6 +40,10 @@ export function attributionStatus(options) {
 }
 
 export function setAttribution(state, { dryRun = false, ...options } = {}) {
+  if (options.project) {
+    insideProject(options.project, path.join('.claude', 'settings.json'))
+    insideProject(options.project, path.join('.claude', 'settings.json.bak-agent-skills'))
+  }
   const file = settingsFile(options)
   const data = read(file)
   const next = { ...data }
