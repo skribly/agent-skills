@@ -112,7 +112,11 @@ export function problems(text) {
 }
 
 const template = (dir) => (existsSync(path.join(dir, 'template.md')) ? readFileSync(path.join(dir, 'template.md'), 'utf8') : BUILTIN_TEMPLATE);
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => {
+  const d = new Date();
+  const pad2 = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+};
 const pad = (n) => String(n).padStart(4, '0');
 const esc = (s) => s.replace(/\|/g, '\\|');
 
