@@ -13,7 +13,10 @@ const hostOf = (url) => {
 export const TRACKERS = ['redmine', 'jira', 'github', 'gitlab', 'linear', 'skribly'];
 
 const ALIASES = { skryba: 'skribly' };
-export const canonicalTracker = (name) => ALIASES[String(name ?? '').toLowerCase()] ?? name;
+export const canonicalTracker = (name) => {
+  const lower = String(name ?? '').toLowerCase();
+  return Object.hasOwn(ALIASES, lower) ? ALIASES[lower] : name;
+};
 
 const KEY_TRACKERS = ['jira', 'linear', 'skribly'];
 const KEY_LABELS = { jira: 'Jira', linear: 'Linear', skribly: 'Skribly Tracker' };
