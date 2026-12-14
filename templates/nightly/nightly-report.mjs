@@ -168,6 +168,9 @@ function agentRuns(dir, since) {
   }
 }
 
+const localDay = (date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+
 export function nightly({ dir = process.cwd(), since = 86_400_000, timeout = 900_000, now = new Date() } = {}) {
   const items = []
   for (const c of checksFor(dir)) {
@@ -190,7 +193,7 @@ export function nightly({ dir = process.cwd(), since = 86_400_000, timeout = 900
   const head = spawnSync('git', ['log', '-1', '--format=%h %s'], { cwd: dir, encoding: 'utf8' }).stdout?.trim() || ''
   return {
     repo: path.basename(dir),
-    date: now.toISOString().slice(0, 10),
+    date: localDay(now),
     head,
     items,
     failed: items.filter((i) => i.state === 'fail').length
