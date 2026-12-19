@@ -5,7 +5,8 @@
  */
 
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { describe, it } from 'node:test'
 import { install, uninstall } from '../cli/lib/installer.mjs'
@@ -151,6 +152,31 @@ describe('skills-lock.json from install, doctor and lock --check', () => {
       assert.equal(cli(['lock', '--check', '--project', box.project], { env: box.env }).code, 1)
     } finally {
       box.cleanup()
+    }
+  })
+})
+
+describe('skills-lock.json as a symbolic link', () => {
+  it('is not written through, whether it points at a file or at nothing', () => {
+    for (const dangling of [false, true]) {
+      const box = sandbox()
+      try {
+        const outside = mkdtempSync(path.join(os.tmpdir(), 'agent-skills-outside-'))
+        const target = path.join(outside, 'lock.json')
+        const before = '{"version":2,"skills":{}}\n'
+        if (!dangling) writeFileSync(target, before)
+        symlinkSync(target, path.join(box.dir, LOCK_FILE))
+        const r = cli(['install', '--project', box.dir, '--target', 'claude', '--skills', 'project-docs'], {
+          env: box.env
+        })
+        assert.equal(r.code, 0, r.out)
+        assert.ok(lstatSync(path.join(box.dir, LOCK_FILE)).isSymbolicLink())
+        if (dangling) assert.ok(!existsSync(target), 'no file created through the link')
+        else assert.equal(readFileSync(target, 'utf8'), before)
+        assert.match(r.out, /symbolic link/)
+      } finally {
+        box.cleanup()
+      }
     }
   })
 })
