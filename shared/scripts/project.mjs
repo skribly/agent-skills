@@ -47,7 +47,7 @@ export function pickDetectLanguage(flag, env = process.env) {
 export function detectText(lang = 'en') {
   const own = lang === 'en' ? {} : words(lang);
   const en = words('en');
-  return (key, values = {}) => String(own[key] ?? en[key] ?? key).replace(/\{(\w+)\}/g, (all, name) => (name in values ? String(values[name]) : all));
+  return (key, values = {}) => String(own[key] ?? en[key] ?? key).replace(/\{(\w+)\}/g, (all, name) => (Object.hasOwn(values, name) ? String(values[name]) : all));
 }
 
 const REASONS = {
