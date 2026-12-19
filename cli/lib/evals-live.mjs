@@ -45,7 +45,12 @@ function mean(results, price) {
 
 const delta = (a, b) => (a === null || b === null ? null : a - b)
 
-export function summarize(results, { agent, runs = 1, date = new Date().toISOString().slice(0, 10) } = {}) {
+function localDay(d = new Date()) {
+  const pad = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
+export function summarize(results, { agent, runs = 1, date = localDay() } = {}) {
   const price = EVAL_AGENTS[agent].price
   const names = [...new Set(results.map((r) => r.skill))].sort()
   const skills = names.map((skill) => {

@@ -1,5 +1,6 @@
 {
   "mcp.badTimeout": "--timeout potrzebuje liczby sekund",
+  "mcp.timeoutTooLong": "--timeout może wynosić najwyżej 2147483 sekund",
   "mcp.badJson": "{file} nie jest poprawnym JSON-em",
   "mcp.cwdOutside": "cwd {cwd} jest poza projektem",
   "mcp.outside": "{command} jest poza projektem",
