@@ -98,7 +98,12 @@ function gitList(repo, ...args) {
   return (r.stdout || '').split('\0').filter(Boolean);
 }
 
-export function tidy(repo, date = new Date().toISOString().slice(0, 10)) {
+function localDay(d = new Date()) {
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+export function tidy(repo, date = localDay()) {
   const untracked = gitList(repo, 'ls-files', '--others', '--exclude-standard');
   const all = [...new Set([...gitList(repo, 'ls-files'), ...untracked])].sort();
   const out = [];
