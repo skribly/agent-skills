@@ -120,7 +120,10 @@ export function decode(text) {
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
     .replace(/&#x([0-9a-f]+);/gi, (_, h) => safeChar(parseInt(h, 16)))
     .replace(/&#(\d+);/g, (_, d) => safeChar(Number(d)))
-    .replace(/&([a-z]+);/gi, (m, name) => ENTITIES[name.toLowerCase()] ?? m);
+    .replace(/&([a-z]+);/gi, (m, name) => {
+      const key = name.toLowerCase();
+      return Object.hasOwn(ENTITIES, key) ? ENTITIES[key] : m;
+    });
 }
 
 const safeChar = (code) => (code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : '');
