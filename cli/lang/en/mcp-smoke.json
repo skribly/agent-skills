@@ -1,5 +1,6 @@
 {
   "mcp.badTimeout": "--timeout needs a number of seconds",
+  "mcp.timeoutTooLong": "--timeout can be at most 2147483 seconds",
   "mcp.badJson": "{file} is not valid JSON",
   "mcp.cwdOutside": "cwd {cwd} is outside the project",
   "mcp.outside": "{command} is outside the project",
