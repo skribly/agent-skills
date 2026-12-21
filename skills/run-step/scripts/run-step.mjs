@@ -129,7 +129,9 @@ export function guard(repo) {
   if (!head.ok) return [`${repo} is not a git repository`];
   if (head.out === 'main' || head.out === 'master') problems.push(`${head.out} is checked out: never commit on it; git checkout develop`);
   if (!git(repo, 'rev-parse', '--verify', '--quiet', 'refs/heads/develop').ok) problems.push('no local develop branch; work starts from develop');
-  if (git(repo, 'status', '--porcelain').out) problems.push('the working tree is not clean; finish or stash the other work first');
+  const status = git(repo, 'status', '--porcelain');
+  if (!status.ok) problems.push('git status failed, so the working tree cannot be called clean');
+  else if (status.out) problems.push('the working tree is not clean; finish or stash the other work first');
   return problems;
 }
 

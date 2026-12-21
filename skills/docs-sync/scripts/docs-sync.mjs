@@ -130,7 +130,9 @@ function git(repo, ...args) {
 export function changedFiles(repo, base) {
   const committed = git(repo, 'diff', '--name-only', ...revArgs([`${base}...HEAD`]), '--');
   if (!committed.ok) throw new Error(`cannot diff against ${base}; pass --base <branch>`);
-  const status = runSync('git', ['-C', repo, 'status', '--porcelain', '-uall'], { encoding: 'utf8', project: repo }).stdout || '';
+  const run = runSync('git', ['-C', repo, 'status', '--porcelain', '-uall'], { encoding: 'utf8', project: repo });
+  if (run.status !== 0) throw new Error('cannot read the working tree with git status');
+  const status = run.stdout || '';
   const working = status.split('\n').filter(Boolean).map((l) => l.slice(3).replace(/^.* -> /, ''));
   return [...new Set([...committed.out.split('\n').filter(Boolean), ...working])];
 }
