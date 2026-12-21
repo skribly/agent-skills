@@ -75,7 +75,8 @@ export function listAdrs(dir) {
     .sort((a, b) => a.number - b.number);
 }
 
-export function parseAdr(text) {
+export function parseAdr(raw) {
+  const text = raw.replace(/\r\n?/g, '\n');
   const fm = text.match(/^---\n([\s\S]*?)\n---\n/);
   const meta = {};
   if (fm) for (const line of fm[1].split('\n')) { const k = line.match(/^([\w-]+):\s*(.*)$/); if (k) meta[k[1]] = k[2].trim(); }
