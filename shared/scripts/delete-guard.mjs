@@ -436,9 +436,10 @@ function gitTracked(root, specs) {
     project: root,
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,
+    timeout: 20000,
     stdio: ['ignore', 'pipe', 'ignore']
   })
-  if (r.status !== 0 || typeof r.stdout !== 'string') return 0
+  if (r.error || r.status !== 0 || typeof r.stdout !== 'string') return BULK
   return r.stdout.split('\0').filter(Boolean).length
 }
 
