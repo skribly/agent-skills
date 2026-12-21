@@ -32,6 +32,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The guard hook refuses a call that comes with an empty or blank payload (exit code 2); it ended in exit code 0 before, so a hook that lost its input let every tool call through unjudged.
 - The portable guard hook refuses a command longer than 65536 characters instead of scanning it: its regular expressions rescan the rest of the line at every match, so a megabyte of repeated `Co-Authored-By:` took minutes and the hook ended on its time limit.
 - A `skills-lock.json` that is a symbolic link is refused by install, init and uninstall, with a warning that names it. Before, a link committed to a repository made them write the lock through it, also into a file outside the project that the link pointed at, or create that file when the link pointed at nothing.
 - `config attribution off|on --project` refuses a `.claude/settings.json`, or a `.claude/settings.json.bak-agent-skills` backup, that is a symbolic link. Before, a link committed to a repository made the command write the settings, or copy the backup, through it into a file outside the project.

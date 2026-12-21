@@ -208,9 +208,13 @@ function main() {
   try {
     raw = readFileSync(0, 'utf8').trim()
   } catch {
-    process.exit(0)
+    process.stderr.write('Refused: guard could not read its payload.\n')
+    process.exit(2)
   }
-  if (!raw) process.exit(0)
+  if (!raw) {
+    process.stderr.write('Refused: guard received no payload.\n')
+    process.exit(2)
+  }
   let payload
   try {
     payload = JSON.parse(raw)
