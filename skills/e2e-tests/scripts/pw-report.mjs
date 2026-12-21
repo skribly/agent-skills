@@ -72,8 +72,14 @@ async function main(argv) {
   const file = argv.find((a, i) => !a.startsWith('--') && argv[i - 1] !== '--max');
   const max = argv.includes('--max') ? Number(argv[argv.indexOf('--max') + 1]) || 10 : 10;
   let text = '';
-  if (file) text = readFileSync(file, 'utf8');
-  else for await (const chunk of process.stdin) text += chunk;
+  if (file) {
+    try {
+      text = readFileSync(file, 'utf8');
+    } catch (error) {
+      console.error(`pw-report: cannot read ${file} (${error.code || error.message})`);
+      process.exit(2);
+    }
+  } else for await (const chunk of process.stdin) text += chunk;
   const start = text.indexOf('{');
   let report;
   try {
