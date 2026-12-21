@@ -8,12 +8,17 @@
  * - secret patterns written into a tracked file
  * - rm -rf targeting paths outside the repository root
  * - edits to .git/hooks or agent settings files (.claude/settings*, .codex/*, .gemini/settings*, .cursor/*)
+ * - a command longer than MAX_COMMAND_LENGTH (65536 characters): the regular expressions rescan the rest of the line at
+ *   every match, so their time grows with the square of the length (a megabyte of repeated trailers took minutes);
+ *   the guard cannot check it in time and refuses it
  * Exits 0 when the tool call is allowed. Zero external dependencies.
  */
 
 import { readFileSync, realpathSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+
+export const MAX_COMMAND_LENGTH = 65536
 
 const SECRET_PATTERNS = [
   { name: 'AWS access key', pattern: /\bAKIA[0-9A-Z]{16}\b/u },
@@ -161,6 +166,12 @@ export function evaluateGuard(payload, options = {}) {
   const repoRoot = options.repoRoot ?? payload?.cwd ?? process.cwd()
   const currentBranch = options.currentBranch ?? process.env.SKRIBLY_GUARD_BRANCH ?? 'develop'
   const { command, filePath, content } = extractAction(payload, agent)
+
+  if (command.length > MAX_COMMAND_LENGTH)
+    return {
+      allow: false,
+      reason: `Refused: the command is longer than ${MAX_COMMAND_LENGTH} characters and cannot be checked in time; split it or write the file with a file tool.`
+    }
 
   const gitReason = checkGitCommand(command, currentBranch)
   if (gitReason) return { allow: false, reason: gitReason }
