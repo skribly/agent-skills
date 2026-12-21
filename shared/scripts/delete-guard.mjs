@@ -146,12 +146,22 @@ const ASSIGNMENT = /^[A-Za-z_][A-Za-z0-9_]*=/
 const DRIVE = /^[A-Za-z]:/
 const SHORT_CLUSTER = /^-[A-Za-z]+$/
 const MAX_DEPTH = 6
+const MAX_WRAPPED_CANDIDATES = 64
 const UNKNOWN = Symbol('unknown folder')
 
 const WINDOWS = process.platform === 'win32'
 const realOf = realpathSync.native ?? realpathSync
 
+let realCache = null
+
 const real = (p) => {
+  if (realCache?.has(p)) return realCache.get(p)
+  const found = resolveReal(p)
+  realCache?.set(p, found)
+  return found
+}
+
+const resolveReal = (p) => {
   const rest = []
   let at = p
   for (;;) {
@@ -586,8 +596,10 @@ function analyzeSegment(raw, ctx, depth) {
   if (!words.length) return null
   const hit = analyzeCommand(words, xargs, ctx, depth)
   if (hit || !wrapped) return hit
+  let tried = 0
   for (let j = 1; j < words.length; j++) {
     if (!INTERESTING(commandName(words[j].text))) continue
+    if (++tried > MAX_WRAPPED_CANDIDATES) return 'a wrapped command with more parts than the guard reads'
     const later = analyzeCommand(words.slice(j), xargs, ctx, depth)
     if (later) return later
   }
@@ -674,6 +686,14 @@ function analyzeCommand(words, xargs, ctx, depth) {
 export function analyze(command, ctx, depth = 0) {
   if (typeof command !== 'string' || !command.trim()) return null
   if (depth > MAX_DEPTH) return 'a command nested deeper than the guard reads'
+  if (depth === 0 && !realCache) {
+    realCache = new Map()
+    try {
+      return analyze(command, ctx, depth)
+    } finally {
+      realCache = null
+    }
+  }
   const { segments, inner } = tokenize(command, ctx.vars)
   for (const code of inner) {
     const hit = analyze(code, { ...ctx }, depth + 1)
