@@ -1334,6 +1334,42 @@
       "budget": 1500
     },
     {
+      "name": "prove-tests",
+      "title": "Prove the tests can fail",
+      "description": "Proves that the tests of a change can fail, by running them in a temporary copy with the change (must pass) and without it (must fail), and names every changed hunk that no test notices. Catches tests that agents write to match the code, tests that mock away what they check and bug fixes without a regression test. Use for \"/prove-tests\", \"$prove-tests\", \"do these tests really test the change?\", \"would the new tests go red if the change was taken out?\", \"which of my changes does no test notice\", after writing tests and before a review or merge. Never changes the working tree.",
+      "category": "quality",
+      "path": "skills/prove-tests",
+      "targets": [
+        "claude",
+        "codex",
+        "cursor",
+        "antigravity",
+        "gemini",
+        "opencode",
+        "windsurf",
+        "copilot",
+        "devin",
+        "kiro",
+        "junie",
+        "augment",
+        "cline",
+        "continue",
+        "trae",
+        "zed",
+        "roo"
+      ],
+      "invocation": "auto",
+      "tags": [
+        "tests",
+        "regression",
+        "evidence",
+        "review"
+      ],
+      "stacks": [],
+      "tokens": 821,
+      "budget": 950
+    },
+    {
       "name": "record-docs",
       "title": "Record how a feature is built",
       "description": "Writes or updates the as-built documentation of an important feature or decision after it works - what it does, how it is built (the modules, the data, the flow), the decisions and their reasons, how to run and test it, and its limits, in the project documentation folder, so the next person or agent reads one page instead of the code. Short, factual, from the code as it is. Use for \"/record-docs\", \"$record-docs\", \"document this feature\", \"write down how this works\", \"record the decisions and how to test it\".",
@@ -1844,7 +1880,7 @@
         "handoff"
       ],
       "stacks": [],
-      "tokens": 2006,
+      "tokens": 2030,
       "budget": 2200
     },
     {
@@ -2063,6 +2099,44 @@
       "stacks": [],
       "tokens": 669,
       "budget": 700
+    },
+    {
+      "name": "vet-dependency",
+      "title": "Vet a new dependency",
+      "description": "Decides whether a new package should be added, before it is installed. Checks first that the platform, the standard library or a dependency the project has cannot do the job, then looks the name up in the registry (npm, PyPI, Packagist) and OSV.dev - does it exist or is the name invented, age, downloads, malicious or vulnerable versions, look-alike names, install scripts, deprecation, licence - and asks before anything is installed. Use for \"/vet-dependency\", \"$vet-dependency\", \"is this package safe to add?\", \"does this library exist?\", \"check the packages the agent added\", before npm install, pip install or composer require of something new.",
+      "category": "audit",
+      "path": "skills/vet-dependency",
+      "targets": [
+        "claude",
+        "codex",
+        "cursor",
+        "antigravity",
+        "gemini",
+        "opencode",
+        "windsurf",
+        "copilot",
+        "devin",
+        "kiro",
+        "junie",
+        "augment",
+        "cline",
+        "continue",
+        "trae",
+        "zed",
+        "roo"
+      ],
+      "invocation": "auto",
+      "tags": [
+        "dependencies",
+        "supply-chain",
+        "security",
+        "npm",
+        "pip",
+        "composer"
+      ],
+      "stacks": [],
+      "tokens": 866,
+      "budget": 1000
     },
     {
       "name": "wcag-audit",

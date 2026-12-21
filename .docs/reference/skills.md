@@ -1,6 +1,6 @@
 # Skills catalog
 
-58 skills in six groups. Every skill is a folder `skills/<name>/` with a short `SKILL.md` (read when the skill runs),
+60 skills in six groups. Every skill is a folder `skills/<name>/` with a short `SKILL.md` (read when the skill runs),
 optional `reference/*.md` (read only when needed) and `scripts/*.mjs` (Node, no dependencies) that do the mechanical
 work and print short results. Invoke them as `/name` (Claude Code, Cursor, Gemini, OpenCode, Copilot, Devin) or
 `$name` (Codex), or just describe what you want: agents pick skills by their description.
@@ -248,6 +248,14 @@ What deserves a test, the three levels (unit with mocks at the boundary, integra
 - **Examples**: `/guide-tests` · "unit or integration for this?" · "where do tests go here?".
 - **Scripts**: `test-map.mjs` (test files by level and domain, the script for each level).
 
+### prove-tests
+
+Runs the tests of a change in a temporary copy, once with the change (they must pass) and once without it (they must fail), so a test that would be green either way is caught. The working tree is never written to.
+
+- **Use when** tests were just written, above all by an agent, and before a review or a merge.
+- **Examples**: `/prove-tests` · "do these tests really test the change?" · "which of my changes does no test notice?".
+- **Scripts**: `prove.mjs` (`--base`, `--each` for one hunk at a time, `--with`, `--json`; exit 0 proved, 1 not proved, 2 usage, 3 inconclusive).
+
 ### backend-tests
 
 Writes and runs backend tests for the changed code: pytest/Django/DRF, Laravel PHPUnit or Pest, Node with supertest,
@@ -422,6 +430,14 @@ Secrets, vulnerable dependencies and dangerous code patterns, with severity, evi
 - **Use when** before a release or merge, or after adding auth, uploads or raw queries.
 - **Examples**: `/security-audit` · `/security-audit full` · "check for leaked secrets".
 - **Scripts**: `secrets.mjs` (masked), `deps.mjs` (npm, pnpm, composer, pip-audit or OSV.dev).
+
+### vet-dependency
+
+Looks a new package up before it is installed: whether the project needs it at all, whether the name exists or was invented, age, downloads, malicious or vulnerable versions, look-alike names, install scripts, deprecation and licence. Only package names and versions leave the machine; a scope with its own registry in `.npmrc` is not looked up.
+
+- **Use when** you or an agent are about to run `npm install`, `pip install` or `composer require` for something new.
+- **Examples**: `/vet-dependency csv-parse` · "does this library exist?" · "check the packages the agent added".
+- **Scripts**: `vet.mjs` (npm, PyPI, Packagist and OSV.dev; `--diff` for packages a branch added, `--json`; verdict OK, ASK or STOP).
 
 ### wcag-audit
 

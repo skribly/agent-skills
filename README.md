@@ -4,12 +4,12 @@
 
 <h1 align="center">agent-skills</h1>
 
-<p align="center"><strong>58 portable skills that take AI coding agents from a tracker ticket to a reviewed, tested commit: adapted to each project, cheap on tokens, safe by default, no AI co-author trailers.</strong></p>
+<p align="center"><strong>60 portable skills that take AI coding agents from a tracker ticket to a reviewed, tested commit: adapted to each project, cheap on tokens, safe by default, no AI co-author trailers.</strong></p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Node.js-%E2%89%A520-5FA04E?logo=nodedotjs&logoColor=white" alt="Node.js 20+">
   <img src="https://img.shields.io/badge/runtime%20deps-0-14171D" alt="Runtime dependencies: 0">
-  <img src="https://img.shields.io/badge/skills-58-14171D" alt="Skills: 58">
+  <img src="https://img.shields.io/badge/skills-60-14171D" alt="Skills: 60">
   <img src="https://img.shields.io/badge/agents-15-14171D" alt="Agents: 15">
   <img src="https://img.shields.io/badge/status-in%20active%20development-B45309" alt="Status: in active development">
   <img src="https://img.shields.io/badge/licence-MIT-14171D" alt="Licence: MIT">
@@ -62,7 +62,7 @@ manifest on purpose: install with `agent-skills install --target devin`. Adding 
 loads its `AGENTS.md` (the guide for working on agent-skills) into every session of your project
 ([ADR 0002](.docs/adr/0002-no-devin-plugin-manifest-while-devin-loads-the-root-agents-md.md)).
 
-Or with the [`skills` CLI](https://github.com/vercel-labs/skills) (Node 22.20 or newer; it finds the 58 folders in
+Or with the [`skills` CLI](https://github.com/vercel-labs/skills) (Node 22.20 or newer; it finds the 60 folders in
 `skills/` and writes `skills-lock.json` with the same content hashes `agent-skills lock --check` reads):
 
 ```bash
@@ -173,6 +173,7 @@ Full catalog with when-to-use and examples: [.docs/reference/skills.md](.docs/re
 | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [`test-loop`](skills/test-loop/SKILL.md)             | Only affected checks, max 3 fix attempts, condensed logs, never weakens tests.                                                                                          |
 | [`guide-tests`](skills/guide-tests/SKILL.md)         | What deserves a test, the three levels (unit, integration, end to end), `tests/<domain>/` and the switch for each level, from a map of the existing tests.              |
+| [`prove-tests`](skills/prove-tests/SKILL.md)         | Runs the tests of a change with it and without it in a temporary copy: they must go red without it; `--each` names every changed hunk no test notices.                  |
 | [`backend-tests`](skills/backend-tests/SKILL.md)     | pytest/Django/DRF, Laravel PHPUnit/Pest, Node + supertest, Go, Spring: test DB, factories, isolation, mocked HTTP, coverage of changed lines.                           |
 | [`api-tests`](skills/api-tests/SKILL.md)             | REST/GraphQL contract and integration tests from OpenAPI (Schemathesis, Dredd, Hurl, newman), auth and error cases.                                                     |
 | [`e2e-tests`](skills/e2e-tests/SKILL.md)             | Playwright specs for changed flows, affected specs only, traces, flaky-test root causes.                                                                                |
@@ -200,11 +201,12 @@ Full catalog with when-to-use and examples: [.docs/reference/skills.md](.docs/re
 
 #### Security and accessibility
 
-| Skill                                                      | What it does                                                                                                                            |
-| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| [`agent-config-audit`](skills/agent-config-audit/SKILL.md) | MCP files, agent permissions and hooks, instruction files: inline secrets, unpinned servers, allow-everything rules, remote-code hooks. |
-| [`security-audit`](skills/security-audit/SKILL.md)         | Masked secret scan, vulnerable dependencies (npm/pnpm/composer/pip or OSV.dev), dangerous patterns, severity and fixes.                 |
-| [`wcag-audit`](skills/wcag-audit/SKILL.md)                 | WCAG 2.2 AA of changed UI: axe-core through Playwright plus a checklist, concrete fixes.                                                |
+| Skill                                                      | What it does                                                                                                                                                     |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`agent-config-audit`](skills/agent-config-audit/SKILL.md) | MCP files, agent permissions and hooks, instruction files: inline secrets, unpinned servers, allow-everything rules, remote-code hooks.                          |
+| [`security-audit`](skills/security-audit/SKILL.md)         | Masked secret scan, vulnerable dependencies (npm/pnpm/composer/pip or OSV.dev), dangerous patterns, severity and fixes.                                          |
+| [`vet-dependency`](skills/vet-dependency/SKILL.md)         | A new package before it is installed: is it needed, does it exist, age, downloads, malicious or vulnerable versions, look-alike names, install scripts, licence. |
+| [`wcag-audit`](skills/wcag-audit/SKILL.md)                 | WCAG 2.2 AA of changed UI: axe-core through Playwright plus a checklist, concrete fixes.                                                                         |
 
 #### DevOps
 
@@ -237,7 +239,7 @@ Full catalog with when-to-use and examples: [.docs/reference/skills.md](.docs/re
 plan -> spec -> task -> verify -> e2e-check -> improve -> commit -> merge
 ```
 
-`plan` splits an initiative into tasks, `spec` turns a task into phases with a check each, `task` builds it on a branch, `verify` proves it in the running app, `e2e-check` walks it in a headless browser, `improve` polishes it with you, `commit` and `merge` finish it, each after your OK. The guardrails run along the way: `review` and `deslop` before every commit, `gate-convention` after each phase, `blast-radius` when shared code changes, `security-audit` for auth, input and dependencies, `design-review` for UI; `review pr` runs them all on the whole branch before the merge. Small work starts at `task`. The page with every step, what it writes and where each guardrail is called: [.docs/reference/pipeline.md](.docs/reference/pipeline.md).
+`plan` splits an initiative into tasks, `spec` turns a task into phases with a check each, `task` builds it on a branch, `verify` proves it in the running app, `e2e-check` walks it in a headless browser, `improve` polishes it with you, `commit` and `merge` finish it, each after your OK. The guardrails run along the way: `review` and `deslop` before every commit, `gate-convention` after each phase, `blast-radius` when shared code changes, `security-audit` for auth, input and dependencies, `vet-dependency` before a new package is installed, `prove-tests` when the change adds tests, `design-review` for UI; `review pr` runs them all on the whole branch before the merge. Small work starts at `task`. The page with every step, what it writes and where each guardrail is called: [.docs/reference/pipeline.md](.docs/reference/pipeline.md).
 
 ### Adapts to each project
 
