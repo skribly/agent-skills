@@ -7,7 +7,7 @@ metadata:
   title: Prove the tests can fail
   category: quality
   tags: tests, regression, evidence, review
-  version: 0.4.0
+  version: 0.5.0
 ---
 
 # Prove the tests can fail

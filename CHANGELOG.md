@@ -5,6 +5,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-22
+
 ### Added
 
 - **`prove-tests` skill.** A green test proves something only when it is red without the change. `scripts/prove.mjs` runs the tests of a change in a temporary copy with the change and without it, and with `--each` takes the hunks out one at a time and names those no test notices. The working tree is never written to. `task` and `review pr` call it when a change adds tests.

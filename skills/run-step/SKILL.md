@@ -8,7 +8,7 @@ metadata:
   category: workflow
   invocation: manual
   tags: planning, work-package, steps, git, branches
-  version: 0.4.0
+  version: 0.5.0
 ---
 
 # Run step

@@ -8,7 +8,7 @@ metadata:
   category: audit
   tags: seo, meta, sitemap, structured-data
   stacks: web
-  version: 0.4.0
+  version: 0.5.0
 ---
 
 # SEO audit

@@ -7,7 +7,7 @@ metadata:
   title: Clean machine leftovers from a diff
   category: quality
   tags: cleanup, style, diff
-  version: 0.4.0
+  version: 0.5.0
 ---
 
 # Deslop

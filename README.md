@@ -90,7 +90,7 @@ scope and updates: [.docs/how-to/getting-started.md](.docs/how-to/getting-starte
   no token), fast-forwards the checkout to it and re-runs `agent-skills sync`, so every user and project install
   follows. `--dry-run` shows the plan, `--channel beta` also takes `vX.Y.Z-beta.N` tags, `--remote <url>` asks a fork.
   A checkout with local changes is never touched: commit or stash first.
-- npx: `agent-skills update` prints the command, for example `npx -y github:skribly/agent-skills#v0.4.0 sync`.
+- npx: `agent-skills update` prints the command, for example `npx -y github:skribly/agent-skills#v0.5.0 sync`.
 - Plugins: Claude Code and Codex refresh their marketplaces (`claude plugin update agent-skills@skribly`,
   `codex plugin marketplace upgrade skribly`); Gemini CLI with `--auto-update`, or `gemini extensions update
 agent-skills`. The plugin version is the release version, so a plugin moves only when a release is tagged.

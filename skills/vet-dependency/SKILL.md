@@ -7,7 +7,7 @@ metadata:
   title: Vet a new dependency
   category: audit
   tags: dependencies, supply-chain, security, npm, pip, composer
-  version: 0.4.0
+  version: 0.5.0
 ---
 
 # Vet a new dependency

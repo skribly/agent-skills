@@ -8,7 +8,7 @@ metadata:
   category: quality
   tags: i18n, translations, localization, l10n
   stacks: web
-  version: 0.4.0
+  version: 0.5.0
 ---
 
 # i18n

@@ -7,7 +7,7 @@ metadata:
   title: Major upgrade by the migration guide
   category: workflow
   tags: upgrade, migration, major, framework
-  version: 0.4.0
+  version: 0.5.0
 ---
 
 # Upgrade

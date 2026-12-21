@@ -8,7 +8,7 @@ metadata:
   category: docs
   tags: documentation, agents-md, claude-md, architecture
   loads: reference/agents-md.md
-  version: 0.4.0
+  version: 0.5.0
 ---
 
 # Project docs

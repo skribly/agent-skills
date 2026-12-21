@@ -7,7 +7,7 @@ metadata:
   title: Behaviour-preserving refactor
   category: quality
   tags: refactoring, characterization-tests, clean-code
-  version: 0.4.0
+  version: 0.5.0
 ---
 
 # Refactor

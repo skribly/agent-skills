@@ -7,7 +7,7 @@ metadata:
   title: Plan a large initiative
   category: workflow
   tags: plan, epic, decomposition
-  version: 0.4.0
+  version: 0.5.0
 ---
 
 # Plan

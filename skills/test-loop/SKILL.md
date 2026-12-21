@@ -7,7 +7,7 @@ metadata:
   title: Focused test loop
   category: quality
   tags: tests, lint, ci, logs
-  version: 0.4.0
+  version: 0.5.0
 ---
 
 # Test loop
