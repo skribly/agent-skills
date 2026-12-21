@@ -52,7 +52,8 @@ export function checks(repo, version) {
   if (!git(repo, 'rev-parse', '--git-dir').ok) return [{ name: 'repository', ok: false, detail: `${repo} is not a git repository` }];
   const branch = git(repo, 'rev-parse', '--abbrev-ref', 'HEAD').out;
   add('branch', branch === 'develop' || branch.startsWith('train/'), `on ${branch}; a release is prepared on develop or a train branch, never main`);
-  add('clean tree', !git(repo, 'status', '--porcelain').out, 'commit or stash first');
+  const status = git(repo, 'status', '--porcelain');
+  add('clean tree', status.ok && !status.out, status.ok ? 'commit or stash first' : 'git status failed, so the tree cannot be called clean');
   const file = (n) => (existsSync(path.join(repo, n)) ? readFileSync(path.join(repo, n), 'utf8') : null);
   const pkg = file('package.json');
   const fileVersion = file('VERSION');
