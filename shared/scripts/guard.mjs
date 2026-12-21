@@ -11,8 +11,9 @@
  * Exits 0 when the tool call is allowed. Zero external dependencies.
  */
 
-import { readFileSync } from 'node:fs'
+import { readFileSync, realpathSync } from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const SECRET_PATTERNS = [
   { name: 'AWS access key', pattern: /\bAKIA[0-9A-Z]{16}\b/u },
@@ -215,6 +216,14 @@ function main() {
   process.exit(0)
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+function isEntry() {
+  try {
+    return realpathSync(process.argv[1] ?? '') === realpathSync(fileURLToPath(import.meta.url))
+  } catch {
+    return false
+  }
+}
+
+if (isEntry()) {
   main()
 }
