@@ -32,6 +32,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The portable guard hook checks every `rm` of a command line for `rm -rf` outside the repository, not only the first: `rm a; rm -rf /` was let through.
 - A `skills-lock.json` that is a symbolic link is refused by install, init and uninstall, with a warning that names it. Before, a link committed to a repository made them write the lock through it, also into a file outside the project that the link pointed at, or create that file when the link pointed at nothing.
 - `config attribution off|on --project` refuses a `.claude/settings.json`, or a `.claude/settings.json.bak-agent-skills` backup, that is a symbolic link. Before, a link committed to a repository made the command write the settings, or copy the backup, through it into a file outside the project.
 - **Tracker names that are built-in object properties.** `canonicalTracker` in the task skill looked the given name up in a plain alias table, so `--tracker constructor` or `Tracker: valueOf` in `workflow.md` became a value inherited from `Object.prototype` and the error named it instead of what was typed. A name the table does not own now stays as given.

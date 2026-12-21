@@ -86,16 +86,16 @@ function isOutsideRepo(target, repoRoot) {
 }
 
 function checkRmOutsideRepo(command, repoRoot) {
-  const rmMatch = /\brm\s+([^\n;&|]+)/u.exec(command)
-  if (!rmMatch) return null
-  const tokens = rmMatch[1].trim().split(/\s+/u)
-  const hasRecursive = tokens.some((t) => /^-[a-zA-Z]*r/u.test(t) || t === '--recursive')
-  const hasForce = tokens.some((t) => /^-[a-zA-Z]*f/u.test(t) || t === '--force')
-  if (!hasRecursive || !hasForce) return null
-  const targets = tokens.filter((t) => !t.startsWith('-'))
-  for (const target of targets) {
-    if (isOutsideRepo(target, repoRoot)) {
-      return `Refused: rm -rf outside the repository (${target}).`
+  for (const rmMatch of command.matchAll(/\brm\s+([^\n;&|]+)/gu)) {
+    const tokens = rmMatch[1].trim().split(/\s+/u)
+    const hasRecursive = tokens.some((t) => /^-[a-zA-Z]*r/u.test(t) || t === '--recursive')
+    const hasForce = tokens.some((t) => /^-[a-zA-Z]*f/u.test(t) || t === '--force')
+    if (!hasRecursive || !hasForce) continue
+    const targets = tokens.filter((t) => !t.startsWith('-'))
+    for (const target of targets) {
+      if (isOutsideRepo(target, repoRoot)) {
+        return `Refused: rm -rf outside the repository (${target}).`
+      }
     }
   }
   return null
