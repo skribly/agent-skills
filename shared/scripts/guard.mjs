@@ -13,6 +13,7 @@
 
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 const SECRET_PATTERNS = [
   { name: 'AWS access key', pattern: /\bAKIA[0-9A-Z]{16}\b/u },
@@ -215,6 +216,6 @@ function main() {
   process.exit(0)
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   main()
 }
