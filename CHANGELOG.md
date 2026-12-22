@@ -7,6 +7,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The tracker text cleaner trims the end of each line without a pattern that rescans a long run of spaces: 200 KB of spaces took 88 s before.
 - Comments, tags, CDATA and script or style elements are cut from tracker text, README summaries, feeds and the design review in one pass: 200 KB of unclosed openers took 2 to 14 s before.
 
 ## [0.5.0] - 2026-12-22

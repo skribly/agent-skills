@@ -21,6 +21,7 @@ describe('linear text cutters', () => {
   it('cut comments, tags, CDATA and elements of ordinary markup as before', () => {
     assert.equal(clean('a<!-- x -->b\r\n\r\n\r\nc'), 'ab\n\nc')
     assert.equal(clean('keep <!-- open'), 'keep <!-- open')
+    assert.equal(clean('a  \t\nb \n\n\n\nc  '), 'a\nb\n\nc')
     assert.equal(
       readmeSummary('<!-- c -->\n\nA plain <b>summary</b> of the project that is long enough.\n'),
       'A plain summary of the project that is long enough.'
@@ -33,6 +34,7 @@ describe('linear text cutters', () => {
 
   it('read 200 KB of unclosed openers in well under a second', () => {
     within(() => clean('<!--'.repeat(50000)))
+    within(() => clean(`x${' '.repeat(100000)}y`))
     within(() => readmeSummary('<!--'.repeat(50000)))
     within(() => skillReadmeSummary('<a '.repeat(70000)))
     within(() => plain('<a '.repeat(70000)))

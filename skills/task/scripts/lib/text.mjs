@@ -18,8 +18,15 @@ export function stripComments(text) {
   }
 }
 
-export const clean = (value) => stripComments(String(value ?? '').replace(/\r\n?/g, '\n'))
-  .replace(/[ \t]+$/gm, '')
+function trimLineEnds(text) {
+  return text.split('\n').map((line) => {
+    let end = line.length;
+    while (end > 0 && (line[end - 1] === ' ' || line[end - 1] === '\t')) end -= 1;
+    return end === line.length ? line : line.slice(0, end);
+  }).join('\n');
+}
+
+export const clean = (value) => trimLineEnds(stripComments(String(value ?? '').replace(/\r\n?/g, '\n')))
   .replace(/\n{3,}/g, '\n\n')
   .trim();
 
