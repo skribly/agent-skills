@@ -21,6 +21,24 @@ const EMOJI = /\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F/u;
 const STOCK = /(undraw\.co|storyset|unsplash\.com|pexels\.com|shutterstock|freepik|istockphoto|stock\.adobe|pixabay\.com)/i;
 const GRADIENT = /(linear|radial|conic)-gradient\(([^;{}]*)\)/gi;
 const WORDING = [[/\b\d{1,3}(?:\.\d{1,3}){3}\b(?!\.\d)/, 'holds an IP address'], [/\b(pricing|price list|cennik)\b/i, 'names prices']];
+function stripTags(text, replace = '', empty = false) {
+  let out = '';
+  let from = 0;
+  for (;;) {
+    const open = text.indexOf('<', from);
+    if (open < 0) return out + text.slice(from);
+    const close = text.indexOf('>', open + 1);
+    if (close < 0) return out + text.slice(from);
+    if (close === open + 1 && !empty) {
+      out += text.slice(from, open + 1);
+      from = open + 1;
+      continue;
+    }
+    out += text.slice(from, open) + (typeof replace === 'function' ? replace(text.slice(open, close + 1)) : replace);
+    from = close + 1;
+  }
+}
+
 const escapeTerm = (term) => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export function termRules(terms = []) {
@@ -97,7 +115,7 @@ export function scanText(text, file, { page = false, cookies = ['sk-theme', 'sk-
   const add = (i, level, rule, message) => out.push({ file, line: i + 1, level, rule, message });
   lines.forEach((l, i) => {
     if (/^\s*(\/\/|\/\*|\*|<!--)/.test(l) && !EMOJI.test(l)) return;
-    if (EMOJI.test(l.replace(/<[^>]*>/g, (t) => (/\b(aria-hidden|alt|title)=/.test(t) ? '' : t)))) add(i, 'fail', 'emoji used as icons', 'an emoji sits in the page; draw the icon on the kit grid');
+    if (EMOJI.test(stripTags(l, (t) => (/\b(aria-hidden|alt|title)=/.test(t) ? '' : t), true))) add(i, 'fail', 'emoji used as icons', 'an emoji sits in the page; draw the icon on the kit grid');
     for (const m of l.matchAll(GRADIENT)) if (coolGradient(m[2])) add(i, 'fail', 'purple and blue gradients', `gradient ${m[0].slice(0, 60)}`);
     if (/backdrop-filter|backdrop-blur|-webkit-backdrop-filter/.test(l)) add(i, 'fail', 'glass effects as decoration', 'backdrop blur found; allowed only when it carries meaning');
     if (STOCK.test(l)) add(i, 'fail', 'stock illustrations', 'a stock illustration or photo host is referenced');

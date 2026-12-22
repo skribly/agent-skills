@@ -18,6 +18,7 @@ import { loadCredentials, permissionWarning } from './lib/credentials.mjs';
 import { detect, detectFacts } from './lib/detect.mjs';
 import { revArgs } from './launch.mjs';
 import { canonical, currentBranch, git, originRemote, repoRoot } from './lib/git.mjs';
+import { stripComments } from './lib/text.mjs';
 import { request, TrackerError } from './lib/http.mjs';
 import { canonicalTracker, dirName, RefError, resolveRef, TRACKERS } from './lib/ref.mjs';
 import { diffTask, ensureExcluded, frontmatter, localTasks, META_FILE, metaFor, readJson, renderComments, renderTask, taskDir, writeFileAtomic } from './lib/store.mjs';
@@ -261,7 +262,7 @@ export async function run(argv, { cwd = process.cwd(), env = process.env, fetchI
         return 0;
       }
       const content = readFileSync(file, 'utf8');
-      const body = content.replace(/<!--[\s\S]*?-->/g, '').replace(/\n{3,}/g, '\n\n').trim();
+      const body = stripComments(content).replace(/\n{3,}/g, '\n\n').trim();
       if (!flags.post) {
         print(`${rel(file)}:\n\n${body}`);
         return 0;
