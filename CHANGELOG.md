@@ -5,6 +5,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- The tracker credentials file drops a comment that follows a quoted value (`KEY="abc" # note`) instead of keeping the quotes in the token.
+
 ## [0.5.0] - 2026-12-22
 
 ### Added
