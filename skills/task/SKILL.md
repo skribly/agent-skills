@@ -7,7 +7,7 @@ metadata:
   title: Task workflow
   category: workflow
   tags: tracker, git, planning, handoff
-  version: 0.4.0
+  version: 0.5.0
 ---
 
 # Task
@@ -72,7 +72,7 @@ Never push, merge, rebase, reset --hard, force or touch other people's branches 
 
 - Cheap checks from workflow.md: lint, types, affected tests (the `test-loop` skill does this well). Build only if workflow.md says so.
 - Visible UI change: ask once `Check it in headless Chromium (~3-5k tokens)? [y/N]`. Yes: `browser-check` skill. No: give the URL and what to look at.
-- Guardrails before the commit: `review` and `deslop` always; `gate-convention` when the project has written rules; `blast-radius` for a changed export, route, schema or config; `security-audit` for auth, input or dependency changes; `design-review` and `e2e-check` for a visible UI change. Where each fits: `.docs/reference/pipeline.md` of agent-skills.
+- Guardrails before the commit: `review` and `deslop` always; `gate-convention` when the project has written rules; `blast-radius` for a changed export, route, schema or config; `security-audit` for auth, input or dependency changes; `vet-dependency` before a new package is installed; `prove-tests` when the change adds tests; `design-review` and `e2e-check` for a visible UI change. Where each fits: `.docs/reference/pipeline.md` of agent-skills.
 - Write exact commands and results into STATE. Never report a check as passed if it did not run.
 
 ## 6. Commit (only after an explicit OK)

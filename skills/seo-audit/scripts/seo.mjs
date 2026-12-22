@@ -242,6 +242,7 @@ async function main(argv) {
       results.push({ url, checks: [{ level: 'FAIL', item: 'fetch', message: error.cause?.code || error.message }] });
     }
   }
+  if (results.some((r) => r.checks.some((c) => c.item === 'fetch' && c.level === 'FAIL'))) process.exitCode = 1;
   if (argv.includes('--json')) {
     console.log(JSON.stringify(results, null, 2));
     return;

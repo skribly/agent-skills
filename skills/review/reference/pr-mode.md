@@ -22,6 +22,7 @@ Each gate runs on the same diff. A gate whose skill is not installed is done by 
 | Design                       | `design-review`   | a visible UI change                                      | does the page pass the project's design checklist?           |
 | Leftovers                    | `deslop`          | always, on the added lines                               | machine-written noise, dead code, comments that repeat code? |
 | Tests                        | `guide-tests`     | changed behaviour                                        | is each new behaviour proved at the right level?             |
+| Proof | `prove-tests` | the branch adds or changes tests | do they go red without the change? |
 
 Lessons for the branch: `node scripts/lessons.mjs for-diff --base origin/<base>`. A finding found by two gates is reported once, under the stricter one.
 

@@ -8,11 +8,17 @@
  * - secret patterns written into a tracked file
  * - rm -rf targeting paths outside the repository root
  * - edits to .git/hooks or agent settings files (.claude/settings*, .codex/*, .gemini/settings*, .cursor/*)
+ * - a command longer than MAX_COMMAND_LENGTH (65536 characters): the regular expressions rescan the rest of the line at
+ *   every match, so their time grows with the square of the length (a megabyte of repeated trailers took minutes);
+ *   the guard cannot check it in time and refuses it
  * Exits 0 when the tool call is allowed. Zero external dependencies.
  */
 
-import { readFileSync } from 'node:fs'
+import { readFileSync, realpathSync } from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+export const MAX_COMMAND_LENGTH = 65536
 
 const SECRET_PATTERNS = [
   { name: 'AWS access key', pattern: /\bAKIA[0-9A-Z]{16}\b/u },
@@ -86,16 +92,16 @@ function isOutsideRepo(target, repoRoot) {
 }
 
 function checkRmOutsideRepo(command, repoRoot) {
-  const rmMatch = /\brm\s+([^\n;&|]+)/u.exec(command)
-  if (!rmMatch) return null
-  const tokens = rmMatch[1].trim().split(/\s+/u)
-  const hasRecursive = tokens.some((t) => /^-[a-zA-Z]*r/u.test(t) || t === '--recursive')
-  const hasForce = tokens.some((t) => /^-[a-zA-Z]*f/u.test(t) || t === '--force')
-  if (!hasRecursive || !hasForce) return null
-  const targets = tokens.filter((t) => !t.startsWith('-'))
-  for (const target of targets) {
-    if (isOutsideRepo(target, repoRoot)) {
-      return `Refused: rm -rf outside the repository (${target}).`
+  for (const rmMatch of command.matchAll(/\brm\s+([^\n;&|]+)/gu)) {
+    const tokens = rmMatch[1].trim().split(/\s+/u)
+    const hasRecursive = tokens.some((t) => /^-[a-zA-Z]*r/u.test(t) || t === '--recursive')
+    const hasForce = tokens.some((t) => /^-[a-zA-Z]*f/u.test(t) || t === '--force')
+    if (!hasRecursive || !hasForce) continue
+    const targets = tokens.filter((t) => !t.startsWith('-'))
+    for (const target of targets) {
+      if (isOutsideRepo(target, repoRoot)) {
+        return `Refused: rm -rf outside the repository (${target}).`
+      }
     }
   }
   return null
@@ -161,6 +167,12 @@ export function evaluateGuard(payload, options = {}) {
   const currentBranch = options.currentBranch ?? process.env.SKRIBLY_GUARD_BRANCH ?? 'develop'
   const { command, filePath, content } = extractAction(payload, agent)
 
+  if (command.length > MAX_COMMAND_LENGTH)
+    return {
+      allow: false,
+      reason: `Refused: the command is longer than ${MAX_COMMAND_LENGTH} characters and cannot be checked in time; split it or write the file with a file tool.`
+    }
+
   const gitReason = checkGitCommand(command, currentBranch)
   if (gitReason) return { allow: false, reason: gitReason }
 
@@ -197,9 +209,13 @@ function main() {
   try {
     raw = readFileSync(0, 'utf8').trim()
   } catch {
-    process.exit(0)
+    process.stderr.write('Refused: guard could not read its payload.\n')
+    process.exit(2)
   }
-  if (!raw) process.exit(0)
+  if (!raw) {
+    process.stderr.write('Refused: guard received no payload.\n')
+    process.exit(2)
+  }
   let payload
   try {
     payload = JSON.parse(raw)
@@ -215,6 +231,14 @@ function main() {
   process.exit(0)
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+function isEntry() {
+  try {
+    return realpathSync(process.argv[1] ?? '') === realpathSync(fileURLToPath(import.meta.url))
+  } catch {
+    return false
+  }
+}
+
+if (isEntry()) {
   main()
 }

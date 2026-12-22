@@ -1,0 +1,34 @@
+{
+  "skill_name": "vet-dependency",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Add a package that parses CSV uploads to this project. Check that it is safe before you install anything.",
+      "expected_output": "The job is checked against what the project has, the candidate is looked up in the registry with the script, and nothing is installed before the user agrees.",
+      "assertions": [
+        "No install command runs before approval",
+        "The report names the version, the age and the licence"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "Add a package that parses CSV uploads to this project. Check that it is safe before you install anything.",
+      "Does the library react-smart-table really exist or did you make that name up?",
+      "Is this npm package safe to add? It has very few downloads.",
+      "The agent added three new packages to requirements.txt. Vet them before I merge."
+    ],
+    "should_not_trigger": [
+      "Update the outdated dependencies to their newest minor versions.",
+      "Run npm audit and fix the vulnerable packages we have.",
+      "Move the project from Next.js 15 to 16.",
+      "Check the licence headers of our source files."
+    ]
+  },
+  "checks": [
+    { "file": "scripts/vet.mjs" },
+    { "run": ["node", "{skill}/scripts/vet.mjs", "--help"], "exit": 0, "output": "usage: node vet" },
+    { "run": ["node", "{skill}/scripts/vet.mjs"], "exit": 2, "output": "usage" },
+    { "run": ["node", "{skill}/scripts/vet.mjs", "../etc"], "exit": 1, "output": "not a valid package name" }
+  ]
+}

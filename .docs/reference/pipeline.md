@@ -4,7 +4,7 @@ One path from an idea to a merged branch, and the guardrails along it. Every ste
 
 ```
 plan -> spec -> task -> verify -> e2e-check -> improve -> commit -> merge
-         \________ review · gate-convention · blast-radius · security-audit · design-review · deslop ________/
+         \_ review · gate-convention · blast-radius · security-audit · vet-dependency · prove-tests · design-review · deslop _/
 ```
 
 Small work skips the early steps: a one-file fix starts at `task`, a task that fits in one sitting needs no `plan`, and a task the `task` skill can describe in five lines needs no `spec`.
@@ -34,6 +34,8 @@ The guardrails are read-only reviews. Each reports findings first, with `file:li
 | `gate-convention` | does it follow what the project wrote in AGENTS.md and the profile? | after each phase of a `spec`; `task` before a commit; `review pr`                   |
 | `blast-radius`    | what outside the diff relies on what changed?                       | `task` when an export, route, schema, config or shared module changes; `review pr`  |
 | `security-audit`  | secrets, injection, authorization, vulnerable dependencies?         | `task` when auth, input handling or dependencies change; `deps-update`; `review pr` |
+| `vet-dependency`  | does the new package exist, and is it safe to add?                  | `task` before a new package is installed; `security-audit` when a branch added one  |
+| `prove-tests`     | do the new tests go red without the change?                         | `task` when the change adds tests; `review pr`                                      |
 | `design-review`   | does a page pass the project's design checklist?                    | `task` for a visible UI change; `review pr` when the branch changes UI              |
 | `deslop`          | machine-written noise in the added lines?                           | `task` before a commit; `review pr`                                                 |
 

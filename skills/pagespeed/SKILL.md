@@ -8,7 +8,7 @@ metadata:
   category: audit
   tags: performance, lighthouse, core-web-vitals, frontend
   stacks: web
-  version: 0.4.0
+  version: 0.5.0
 ---
 
 # PageSpeed

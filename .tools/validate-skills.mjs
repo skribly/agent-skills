@@ -11,7 +11,7 @@
  * Exit codes: 0 every skill valid (or validator missing without --require), 1 a skill failed or the validator is
  * missing with --require, 2 usage error. Zero dependencies, Node 20+.
  */
-import { existsSync, readdirSync } from 'node:fs'
+import { existsSync, readdirSync, realpathSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { findProgram, runSync } from '../shared/scripts/launch.mjs'
@@ -96,7 +96,7 @@ function main(argv) {
 
 const isMain = () => {
   try {
-    return path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+    return realpathSync(process.argv[1] ?? '') === realpathSync(fileURLToPath(import.meta.url))
   } catch {
     return false
   }

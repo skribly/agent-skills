@@ -8,7 +8,7 @@ metadata:
   category: workflow
   tags: slice, module, scaffold, architecture, mcp, outbox
   stacks: skribly-app
-  version: 0.4.0
+  version: 0.5.0
 ---
 
 # Slice

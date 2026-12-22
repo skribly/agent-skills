@@ -8,7 +8,7 @@ metadata:
   category: quality
   tags: design, review, checklist, accessibility, seo
   stacks: web
-  version: 0.4.0
+  version: 0.5.0
 ---
 
 # Design review

@@ -8,6 +8,14 @@
 import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
+const isLink = (p) => {
+  try {
+    return lstatSync(p).isSymbolicLink()
+  } catch {
+    return false
+  }
+}
+
 export function insideProject(project, relative) {
   const root = realpathSync(path.resolve(project))
   const file = path.resolve(root, relative)
@@ -17,8 +25,7 @@ export function insideProject(project, relative) {
   let dir = root
   for (const part of rel.split(path.sep)) {
     dir = path.join(dir, part)
-    if (existsSync(dir) && lstatSync(dir).isSymbolicLink())
-      throw new Error(`${path.relative(root, dir)} is a symbolic link; refused, nothing was changed`)
+    if (isLink(dir)) throw new Error(`${path.relative(root, dir)} is a symbolic link; refused, nothing was changed`)
   }
   return file
 }

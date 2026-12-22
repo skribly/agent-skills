@@ -7,7 +7,7 @@ metadata:
   title: CI pipeline setup
   category: workflow
   tags: ci, github-actions, gitlab-ci, devops, security
-  version: 0.4.0
+  version: 0.5.0
 ---
 
 # CI setup

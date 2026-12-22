@@ -7,7 +7,7 @@ metadata:
   title: Train the skills for a project
   category: meta
   tags: setup, onboarding, lessons, project-skills, init
-  version: 0.4.0
+  version: 0.5.0
 ---
 
 # Train skills

@@ -8,7 +8,7 @@ metadata:
   category: audit
   tags: docker, compose, containers, devops, security
   stacks: docker
-  version: 0.4.0
+  version: 0.5.0
 ---
 
 # Docker

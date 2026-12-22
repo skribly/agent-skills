@@ -8,7 +8,7 @@ metadata:
   category: audit
   tags: security, secrets, dependencies, owasp
   loads: reference/patterns.md
-  version: 0.4.0
+  version: 0.5.0
 ---
 
 # Security audit

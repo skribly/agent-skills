@@ -7,7 +7,7 @@ metadata:
   title: Framework code for the installed version
   category: quality
   tags: framework, version, docs, api
-  version: 0.4.0
+  version: 0.5.0
 ---
 
 # Framework guide

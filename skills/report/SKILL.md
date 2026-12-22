@@ -7,7 +7,7 @@ metadata:
   title: Implementation report
   category: docs
   tags: report, delivery, evidence
-  version: 0.4.0
+  version: 0.5.0
 ---
 
 # Report

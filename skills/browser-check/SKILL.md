@@ -8,7 +8,7 @@ metadata:
   category: quality
   tags: playwright, screenshots, ui, mobile
   stacks: web
-  version: 0.4.0
+  version: 0.5.0
 ---
 
 # Browser check
