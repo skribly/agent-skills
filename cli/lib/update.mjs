@@ -19,14 +19,17 @@ export const CHANNELS = ['stable', 'beta']
 const TAG_RE = /^v(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/
 
 export function parseVersion(value) {
-  const m = TAG_RE.exec(String(value).startsWith('v') ? value : `v${value}`)
+  const text = String(value).replace(/\+.*$/u, '')
+  const m = TAG_RE.exec(text.startsWith('v') ? text : `v${text}`)
   if (!m) return null
   return { major: +m[1], minor: +m[2], patch: +m[3], pre: m[4] ? m[4].split('.') : [] }
 }
 
+const UNKNOWN = { major: 0, minor: 0, patch: 0, pre: [] }
+
 export function compareVersions(a, b) {
-  const x = typeof a === 'string' ? parseVersion(a) : a
-  const y = typeof b === 'string' ? parseVersion(b) : b
+  const x = (typeof a === 'string' ? parseVersion(a) : a) ?? UNKNOWN
+  const y = (typeof b === 'string' ? parseVersion(b) : b) ?? UNKNOWN
   for (const k of ['major', 'minor', 'patch']) if (x[k] !== y[k]) return x[k] < y[k] ? -1 : 1
   if (!x.pre.length || !y.pre.length) return x.pre.length === y.pre.length ? 0 : x.pre.length ? -1 : 1
   for (let i = 0; i < Math.max(x.pre.length, y.pre.length); i++) {

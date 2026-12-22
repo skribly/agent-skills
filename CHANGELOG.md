@@ -5,6 +5,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- The update command no longer throws when the installed version does not parse (for example `1.0`): it counts as 0.0.0, and build metadata after `+` is ignored.
+
 ## [0.5.0] - 2026-12-22
 
 ### Added
