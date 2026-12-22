@@ -10,7 +10,43 @@ import { fileURLToPath } from 'node:url';
 const UA = 'Mozilla/5.0 (compatible; agent-skills-seo/1.0)';
 
 const decode = (s) => String(s ?? '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ');
-const text = (html) => decode(html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+
+function stripTags(html) {
+  let out = '';
+  let from = 0;
+  for (;;) {
+    const open = html.indexOf('<', from);
+    if (open < 0) return out + html.slice(from);
+    const close = html.indexOf('>', open + 1);
+    if (close < 0) return out + html.slice(from);
+    if (close === open + 1) {
+      out += html.slice(from, open + 1);
+      from = open + 1;
+      continue;
+    }
+    out += html.slice(from, open) + ' ';
+    from = close + 1;
+  }
+}
+
+function dropElements(html, names) {
+  const opener = new RegExp(`<(${names.join('|')})`, 'gi');
+  let out = '';
+  let from = 0;
+  for (;;) {
+    opener.lastIndex = from;
+    const hit = opener.exec(html);
+    if (!hit) return out + html.slice(from);
+    const closer = new RegExp(`</${hit[1]}>`, 'gi');
+    closer.lastIndex = hit.index + hit[0].length;
+    const end = closer.exec(html);
+    if (!end) return out + html.slice(from);
+    out += html.slice(from, hit.index) + ' ';
+    from = end.index + end[0].length;
+  }
+}
+
+const text = (html) => decode(stripTags(dropElements(html, ['script', 'style']))).replace(/\s+/g, ' ').trim();
 
 export function attrs(tag) {
   const out = {};
@@ -20,18 +56,56 @@ export function attrs(tag) {
   return out;
 }
 
-const tags = (html, name) => [...html.matchAll(new RegExp(`<${name}\\b([^>]*)>`, 'gi'))].map((m) => attrs(m[1]));
+function openTags(html, name) {
+  const opener = new RegExp(`<${name}\\b`, 'gi');
+  const last = html.lastIndexOf('>');
+  const found = [];
+  for (let hit = opener.exec(html); hit && opener.lastIndex <= last; hit = opener.exec(html)) {
+    const close = html.indexOf('>', opener.lastIndex);
+    found.push(html.slice(opener.lastIndex, close));
+    opener.lastIndex = close + 1;
+  }
+  return found;
+}
+
+function elements(html, name, level) {
+  const opener = new RegExp(`<${name}${level ? '([1-6])' : ''}\\b`, 'gi');
+  const last = html.lastIndexOf('>');
+  const dead = new Set();
+  const found = [];
+  for (let hit = opener.exec(html); hit && opener.lastIndex <= last; hit = opener.exec(html)) {
+    const gt = html.indexOf('>', opener.lastIndex);
+    const key = level ? hit[1] : '';
+    if (dead.has(key)) {
+      opener.lastIndex = gt + 1;
+      continue;
+    }
+    const closer = new RegExp(`</${name}${key}>`, 'gi');
+    closer.lastIndex = gt + 1;
+    const end = closer.exec(html);
+    if (!end) {
+      dead.add(key);
+      opener.lastIndex = gt + 1;
+      continue;
+    }
+    found.push({ level: key, attrs: html.slice(opener.lastIndex, gt), body: html.slice(gt + 1, end.index) });
+    opener.lastIndex = end.index + end[0].length;
+  }
+  return found;
+}
+
+const tags = (html, name) => openTags(html, name).map(attrs);
 
 export function analyseHtml(html, pageUrl) {
   const checks = [];
   const add = (level, item, message) => checks.push({ level, item, message });
-  const head = (html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i) || [undefined, html])[1];
+  const head = elements(html, 'head')[0]?.body ?? html;
   const url = new URL(pageUrl);
 
-  const lang = attrs((html.match(/<html\b([^>]*)>/i) || [undefined, ''])[1]).lang;
+  const lang = attrs(openTags(html, 'html')[0] ?? '').lang;
   if (lang) add('PASS', 'lang', lang); else add('WARN', 'lang', '<html> has no lang attribute');
 
-  const titles = [...head.matchAll(/<title\b[^>]*>([\s\S]*?)<\/title>/gi)].map((m) => decode(m[1]).replace(/\s+/g, ' ').trim());
+  const titles = elements(head, 'title').map((m) => decode(m.body).replace(/\s+/g, ' ').trim());
   if (!titles.length || !titles[0]) add('FAIL', 'title', 'missing');
   else {
     const t = titles[0];
@@ -78,7 +152,7 @@ export function analyseHtml(html, pageUrl) {
   if (meta('og:image') && !/^https?:\/\//.test(meta('og:image'))) add('WARN', 'open-graph', 'og:image is not an absolute URL');
   if (!meta('twitter:card')) add('WARN', 'twitter', 'no twitter:card');
 
-  const headings = [...html.matchAll(/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>/gi)].map((m) => ({ level: Number(m[1]), text: text(m[2]).slice(0, 60) }));
+  const headings = elements(html, 'h', true).map((m) => ({ level: Number(m.level), text: text(m.body).slice(0, 60) }));
   const h1 = headings.filter((h) => h.level === 1);
   if (h1.length !== 1) add(h1.length ? 'WARN' : 'FAIL', 'h1', `${h1.length} H1${h1.length ? `: ${h1.map((h) => `"${h.text}"`).join(', ')}` : ''}`);
   else add('PASS', 'h1', `"${h1[0].text}"`);
@@ -97,7 +171,7 @@ export function analyseHtml(html, pageUrl) {
     if (images[0]?.loading === 'lazy') add('WARN', 'img-lazy', 'first image is lazy-loaded (bad if it is the LCP image)');
   }
 
-  const jsonLd = [...html.matchAll(/<script\b[^>]*type\s*=\s*["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1]);
+  const jsonLd = elements(html, 'script').filter((m) => /type\s*=\s*["']?application\/ld\+json["']?/i.test(m.attrs)).map((m) => m.body);
   if (!jsonLd.length) add('WARN', 'structured-data', 'no JSON-LD');
   jsonLd.forEach((block, i) => {
     try {
@@ -122,7 +196,7 @@ export function analyseHtml(html, pageUrl) {
   }
   add(empty ? 'WARN' : 'PASS', 'links', `${internal} internal, ${external} external, ${nofollow} nofollow${empty ? `, ${empty} without a real href` : ''}`);
 
-  const headScripts = [...head.matchAll(/<script\b([^>]*)>/gi)].map((m) => attrs(m[1])).filter((s) => s.src && s.async === undefined && s.defer === undefined && s.type !== 'module');
+  const headScripts = openTags(head, 'script').map(attrs).filter((s) => s.src && s.async === undefined && s.defer === undefined && s.type !== 'module');
   if (headScripts.length) add('WARN', 'render-blocking', `${headScripts.length} blocking script(s) in <head>: ${headScripts.slice(0, 3).map((s) => s.src.split('/').pop()).join(', ')}`);
   const stylesheets = links.filter((l) => (l.rel || '').toLowerCase() === 'stylesheet').length;
   if (stylesheets > 4) add('WARN', 'render-blocking', `${stylesheets} stylesheets in <head>`);

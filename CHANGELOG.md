@@ -5,6 +5,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- The technical SEO check reads a page in one pass: 200 KB of unclosed tags, headings, titles, scripts or `<head>` took 1 to 26 s before.
+
 ## [0.5.0] - 2026-12-22
 
 ### Added
