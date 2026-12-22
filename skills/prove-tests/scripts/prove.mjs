@@ -4,12 +4,16 @@
  * (tracked and new files, never ignored ones; node_modules, vendor and virtual environments are linked), runs the given
  * test command there with the change (must pass), then takes the change out of the source files while the tests stay and
  * runs it again (must fail). With --each it also takes out one hunk at a time and names the hunks no test notices.
- * The repository itself is never written to, so a stopped run leaves nothing to repair.
+ * The repository itself is never written to, so a stopped run leaves nothing to repair: a linked folder that holds a
+ * changed file is copied instead, and before every write the real folder is resolved and has to lie inside the copy.
+ * Tests and what only tests use stay in place, files whose change no test could notice (texts, images, lockfiles) are
+ * left out, and a hunk that does not parse alone says nothing. node_modules gets a real folder with one link per
+ * package, so a workspace package leads to its copy; caches of tools are not linked.
  * Usage: node prove.mjs [--base <ref>] [--each] [--max <n>] [--with <path>] [--json] -- <test command>
  * Exit codes: 0 proved, 1 not proved (or an unnoticed hunk with --each), 2 usage error, 3 inconclusive (nothing to
  * prove, the tests fail with the change too, or the command cannot start). Zero dependencies, Node 20+.
  */
-import { copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,15 +22,13 @@ import { revArgs, runSync } from './launch.mjs';
 const USAGE = 'usage: node prove.mjs [--base <ref>] [--each] [--max <n>] [--with <path>] [--json] [--project <dir>] -- <test command>';
 const TIMEOUT = 10 * 60 * 1000;
 const LINKED = ['node_modules', 'vendor', '.venv', 'venv'];
+const CACHE = /^\.(cache|vite|vite-temp|vitest)$/;
 
-/* A test, or something only tests use: these files stay as they are while the source goes back. */
 const TEST_FILE = /(^|\/)(tests?|__tests__|__mocks__|__snapshots__|specs?|e2e|cypress|fixtures|testdata)\/|[._-](test|spec|cy)\.[cm]?[jt]sx?$|[._-]test\.(py|go|exs?|dart)$|(^|\/)(test_[^/]*|conftest)\.py$|_spec\.rb$|(Test|Tests|IT|Spec)\.(java|kt|cs|php|swift|scala)$|(^|\/)(vitest|jest|playwright|cypress|karma)\.config\.[cm]?[jt]s$|(^|\/)(phpunit\.xml(\.dist)?|pytest\.ini)$/;
-/* Files whose change says nothing about behaviour the tests could notice. */
 const SILENT = /\.(md|mdx|txt|rst|adoc|png|jpe?g|gif|svg|webp|avif|ico|woff2?|lock)$|(^|\/)(package-lock\.json|pnpm-lock\.yaml|LICENSE|CHANGELOG[^/]*|\.gitignore|\.editorconfig)$/i;
 
 export const kindOf = (file) => (TEST_FILE.test(file) ? 'test' : SILENT.test(file) ? 'silent' : 'source');
 
-/** The hunks of a `git diff -U0` of one file: where the new lines are and what stood there before. */
 export function parseHunks(diff) {
   const hunks = [];
   let hunk = null;
@@ -40,7 +42,6 @@ export function parseHunks(diff) {
   return hunks;
 }
 
-/** The text without one hunk: the old lines are back in the place of the new ones. */
 export function without(text, hunk) {
   const lines = text.split('\n');
   const at = hunk.newCount === 0 ? hunk.newStart : hunk.newStart - 1;
@@ -48,13 +49,10 @@ export function without(text, hunk) {
   return lines.join('\n');
 }
 
-/** Comments and blank lines cannot be noticed by a test. */
 export const trivial = (lines) => lines.every((l) => /^\s*(\/\/.*|#(?!\[).*|\/?\*.*|<!--.*-->|)\s*$/.test(l));
 
-/* A hunk that breaks the syntax when it is taken out alone says nothing about the tests. */
 const UNPARSABLE = /SyntaxError|ParseError|Parse error|Unexpected token|IndentationError|error TS1\d{3}\b/;
 
-/** What the output of a failing run says: a real failed check, or only a missing file, name or module. */
 export function failureKind(output) {
   if (/AssertionError|assert(ion)? .*fail|expected|toBe|toEqual|not equal|Failed asserting|FAILED .*assert|✕|--- FAIL/i.test(output)) return 'assertion';
   if (/Cannot find module|ERR_MODULE_NOT_FOUND|does not provide an export|ModuleNotFoundError|ImportError|cannot import name|is not exported|SyntaxError|undefined: |cannot find symbol|Class ".*" not found/i.test(output)) return 'load';
@@ -67,7 +65,6 @@ function need(result, what) {
   return result.stdout;
 }
 
-/** The commit the change is compared with: the given one, else the fork point of develop or main, else HEAD. */
 export function baseOf(repo, given) {
   if (given) return need(git(repo, ['rev-parse', '--verify', '--quiet', ...revArgs([`${given}^{commit}`], { command: 'rev-parse' })]), `unknown revision ${given}`).trim().split('\n').pop();
   const head = need(git(repo, ['rev-parse', 'HEAD']), 'the repository has no commit').trim();
@@ -78,7 +75,6 @@ export function baseOf(repo, given) {
   return head;
 }
 
-/** The changed files since base, committed or not, with new files. */
 export function changed(repo, base) {
   const out = [];
   const parts = need(git(repo, ['diff', '--name-status', '--no-renames', '-z', base, '--']), 'cannot diff').split('\0').filter(Boolean);
@@ -87,16 +83,27 @@ export function changed(repo, base) {
   return out.map((c) => ({ ...c, kind: kindOf(c.file) }));
 }
 
+export function placeIn(copy, file) {
+  const target = path.resolve(copy, file);
+  let dir = path.dirname(target);
+  while (!lstatSync(dir, { throwIfNoEntry: false })) dir = path.dirname(dir);
+  const real = path.relative(realpathSync(copy), realpathSync(dir));
+  const leaves = real === '..' || real.startsWith(`..${path.sep}`) || path.isAbsolute(real);
+  if (leaves || lstatSync(target, { throwIfNoEntry: false })?.isSymbolicLink()) throw new Error(`${file} leads out of the temporary copy through a link; nothing was written there`);
+  return target;
+}
+
 const link = (target, at) => symlinkSync(target, at, process.platform === 'win32' ? 'junction' : 'dir');
 
-/* node_modules gets a real folder with one link per package; a workspace package leads to its copy, not to the original. */
-function linkPackages(from, to, repo, copy) {
+function linkPackages(from, to, repo, copy, bring) {
   mkdirSync(to, { recursive: true });
   for (const e of readdirSync(from, { withFileTypes: true })) {
     const source = path.join(from, e.name);
     const target = path.join(to, e.name);
-    if (e.name.startsWith('@') && e.isDirectory()) linkPackages(source, target, repo, copy);
-    else if (e.isDirectory()) link(source, target);
+    if (e.name.startsWith('@') && e.isDirectory()) linkPackages(source, target, repo, copy, bring);
+    else if (e.isDirectory()) {
+      if (!CACHE.test(e.name)) bring(source, target);
+    }
     else if (e.isSymbolicLink()) {
       let real;
       try {
@@ -111,8 +118,23 @@ function linkPackages(from, to, repo, copy) {
   }
 }
 
-function makeCopy(repo, extra) {
+function makeCopy(repo, extra, touched) {
   const copy = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'prove-tests-')));
+  try {
+    fillCopy(copy, repo, extra, touched);
+    return copy;
+  } catch (error) {
+    rmSync(copy, { recursive: true, force: true });
+    throw error;
+  }
+}
+
+function fillCopy(copy, repo, extra, touched) {
+  const bring = (from, to) => {
+    const inside = `${path.relative(repo, from).split(path.sep).join('/')}/`;
+    if (touched.some((f) => f.startsWith(inside))) cpSync(from, to, { recursive: true, verbatimSymlinks: true });
+    else link(from, to);
+  };
   const files = need(git(repo, ['ls-files', '--cached', '--others', '--exclude-standard', '-z']), 'cannot list the files').split('\0').filter(Boolean);
   const dirs = new Set(['']);
   for (const file of [...files, ...extra]) {
@@ -134,13 +156,11 @@ function makeCopy(repo, extra) {
       const from = path.join(repo, d, name);
       const to = path.join(copy, d, name);
       if (!existsSync(from) || existsSync(to) || !existsSync(path.dirname(to))) continue;
-      if (name === 'node_modules') linkPackages(from, to, repo, copy);
-      else link(from, to);
+      if (name === 'node_modules') linkPackages(from, to, repo, copy, bring);
+      else bring(from, to);
     }
-  return copy;
 }
 
-/** Runs the whole proof. command: [program, ...arguments]. log gets one line per step. */
 export function prove({ repo, base: given, command, each = false, max = 12, extra = [], log = () => {} }) {
   const root = realpathSync(need(git(repo, ['rev-parse', '--show-toplevel']), 'not a git repository').trim());
   const base = baseOf(root, given);
@@ -149,8 +169,7 @@ export function prove({ repo, base: given, command, each = false, max = 12, extr
   const tests = files.filter((f) => f.kind === 'test' && f.status !== 'D');
   const result = { base: base.slice(0, 12), source: source.map((f) => f.file), tests: tests.map((f) => f.file), verdict: 'inconclusive', reason: '', hunks: [] };
   if (!source.length) return { ...result, reason: 'no source file changed, so there is no change to take out' };
-  const copy = makeCopy(root, extra);
-  const at = (file) => path.join(copy, file);
+  const copy = makeCopy(root, extra, source.map((f) => f.file));
   const env = { ...process.env, CI: '1' };
   delete env.NODE_TEST_CONTEXT;
   const run = () => {
@@ -158,15 +177,16 @@ export function prove({ repo, base: given, command, each = false, max = 12, extr
     if (r.error && r.status === null) throw new Error(`cannot run ${command[0]}: ${r.error.message}`);
     return { ok: r.status === 0, output: `${r.stdout}\n${r.stderr}` };
   };
-  const now = new Map(source.map((f) => [f.file, f.status === 'D' ? null : readFileSync(at(f.file))]));
   const put = (file, content) => {
-    if (content === null) rmSync(at(file), { force: true });
+    const target = placeIn(copy, file);
+    if (content === null) rmSync(target, { force: true });
     else {
-      mkdirSync(path.dirname(at(file)), { recursive: true });
-      writeFileSync(at(file), content);
+      mkdirSync(path.dirname(target), { recursive: true });
+      writeFileSync(target, content);
     }
   };
   try {
+    const now = new Map(source.map((f) => [f.file, existsSync(placeIn(copy, f.file)) ? readFileSync(placeIn(copy, f.file)) : null]));
     const green = run();
     log(`with the change      ${green.ok ? 'pass' : 'FAIL'}`);
     if (!green.ok) return { ...result, reason: 'the tests fail with the change in place; fix them first, or name an ignored file they need with --with', output: tail(green.output) };
@@ -187,7 +207,7 @@ export function prove({ repo, base: given, command, each = false, max = 12, extr
     result.output = tail(red.output);
     if (!each) return result;
     for (const [file, content] of now) put(file, content);
-    for (const f of source.filter((x) => x.status !== 'D')) {
+    for (const f of source.filter((x) => x.status !== 'D' && now.get(x.file))) {
       const text = now.get(f.file).toString('utf8');
       if (text.includes('\0')) continue;
       const diff = f.status === 'A' ? '' : need(git(root, ['diff', '-U0', '--no-color', '--no-ext-diff', '--no-renames', base, '--', f.file]), 'cannot diff');

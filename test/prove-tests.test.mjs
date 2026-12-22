@@ -1,14 +1,15 @@
 /*
  * Tests the prove-tests skill: the parts that sort files, read hunks and take one out again, and whole proofs in small
  * git repositories. A test that checks the change is proved, one that passes without it is not, a hunk no test touches
- * is named, a red start is inconclusive, and the repository is byte for byte the same afterwards.
+ * is named, a red start is inconclusive, and the repository is byte for byte the same afterwards, also when a changed
+ * file lies in a folder the copy would link, or when a link leads out of the copy.
  */
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, it } from 'node:test'
-import { failureKind, kindOf, parseHunks, trivial, without } from '../skills/prove-tests/scripts/prove.mjs'
+import { failureKind, kindOf, parseHunks, placeIn, trivial, without } from '../skills/prove-tests/scripts/prove.mjs'
 import { git, REPO, sandbox } from './helpers.mjs'
 
 const SCRIPT = path.join(REPO, 'skills', 'prove-tests', 'scripts', 'prove.mjs')
@@ -168,6 +169,55 @@ describe('prove-tests: whole proofs', () => {
       assert.equal(code, 0, out)
       assert.match(out, /^proved/m)
       rmSync(path.join(r.project, 'node_modules'), { recursive: true })
+    } finally {
+      r.cleanup()
+    }
+  })
+
+  it('never writes through a linked folder: a changed file under vendor is put back in the copy only', () => {
+    const r = repository({
+      'vendor/lib.mjs': 'export const rate = 1\n',
+      'src/price.mjs': PRICE,
+      'test/price.test.mjs': testOf('assert.ok(true)')
+    })
+    try {
+      r.put('.gitignore', 'vendor\n')
+      r.git('rm', '-rq', '--cached', 'vendor')
+      r.put('vendor/lib.mjs', 'export const rate = 2 // mine\n')
+      r.put('src/price.mjs', CHANGED)
+      r.put('test/price.test.mjs', testOf('assert.equal(price(100, "TEN"), 90)'))
+      const { code, out } = r.prove('--each', ...RUN)
+      assert.equal(code, 0, out)
+      assert.equal(readFileSync(path.join(r.project, 'vendor/lib.mjs'), 'utf8'), 'export const rate = 2 // mine\n')
+      rmSync(path.join(r.project, 'vendor/lib.mjs'))
+      r.put('vendor/other.mjs', 'export {}\n')
+      assert.equal(r.prove(...RUN).code, 0)
+      assert.ok(!existsSync(path.join(r.project, 'vendor/lib.mjs')))
+    } finally {
+      r.cleanup()
+    }
+  })
+
+  it('refuses to write when a link leads out of the copy', () => {
+    const r = repository({ 'src/price.mjs': PRICE })
+    const outside = path.join(r.dir, 'outside')
+    const copy = path.join(r.dir, 'copy')
+    try {
+      mkdirSync(outside)
+      mkdirSync(path.join(copy, 'src'), { recursive: true })
+      writeFileSync(path.join(outside, 'price.mjs'), 'mine\n')
+      symlinkSync(outside, path.join(copy, 'linked'), 'junction')
+      assert.throws(() => placeIn(copy, 'linked/price.mjs'), /leads out of the temporary copy/)
+      assert.throws(() => placeIn(copy, 'linked/new/deep.mjs'), /leads out/)
+      assert.throws(() => placeIn(copy, '../outside/price.mjs'), /leads out/)
+      assert.equal(placeIn(copy, 'src/new/price.mjs'), path.join(copy, 'src', 'new', 'price.mjs'))
+      r.put('src/price.mjs', CHANGED)
+      const swap = `const fs = require('fs'); fs.rmSync('src', { recursive: true }); fs.symlinkSync(${JSON.stringify(outside)}, 'src', 'junction')`
+      const { code, out } = r.prove('--', 'node', '-e', swap)
+      assert.equal(code, 3, out)
+      assert.match(out, /leads out of the temporary copy/)
+      assert.equal(readFileSync(path.join(outside, 'price.mjs'), 'utf8'), 'mine\n')
+      assert.equal(readFileSync(path.join(r.project, 'src/price.mjs'), 'utf8'), CHANGED)
     } finally {
       r.cleanup()
     }

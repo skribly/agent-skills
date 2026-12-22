@@ -433,11 +433,11 @@ Secrets, vulnerable dependencies and dangerous code patterns, with severity, evi
 
 ### vet-dependency
 
-Looks a new package up before it is installed: whether the project needs it at all, whether the name exists or was invented, age, downloads, malicious or vulnerable versions, look-alike names, install scripts, deprecation and licence. Only package names and versions leave the machine; a scope with its own registry in `.npmrc` is not looked up.
+Looks a new package up before it is installed: whether the project needs it at all, whether the name exists or was invented, age, downloads, malicious or vulnerable versions, look-alike names, install scripts, deprecation and licence. Only package names and versions leave the machine; when a private source is configured (npm, pip, uv or Composer), a name is held back until you say it is public.
 
 - **Use when** you or an agent are about to run `npm install`, `pip install` or `composer require` for something new.
 - **Examples**: `/vet-dependency csv-parse` · "does this library exist?" · "check the packages the agent added".
-- **Scripts**: `vet.mjs` (npm, PyPI, Packagist and OSV.dev; `--diff` for packages a branch added, `--json`; verdict OK, ASK or STOP).
+- **Scripts**: `vet.mjs` (npm, PyPI, Packagist and OSV.dev; `--diff` for packages a branch added, `--public`, `--json`; verdict OK, ASK, STOP or SKIP), with `manifests.mjs`, `sources.mjs` and `licence.mjs`.
 
 ### wcag-audit
 

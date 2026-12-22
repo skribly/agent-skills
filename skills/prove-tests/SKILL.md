@@ -31,6 +31,7 @@ A green test proves something only when it is red without the change. The script
 
 - Red without the change shows that the tests react to it, not that they check everything (`review` and `guide-tests` do that).
 - A flaky test makes both answers worthless: when a verdict surprises you, run it twice.
+- `node_modules`, `vendor` and virtual environments are linked, not copied (a folder with a changed file is copied): a test that writes into them writes into the originals.
 - Tests against a running server or a shared database do not see the copy; for those use `verify` or `e2e-check`.
 
 ## Report

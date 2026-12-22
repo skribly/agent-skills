@@ -14,7 +14,7 @@ The estimate is characters / 4, the rule of thumb of the `token-saver` skill. Th
 - **On demand**: the other `reference/*.md` files, read only when a step needs them.
 - **Stacks**: the project stacks a skill fits (`metadata.stacks`); `general` skills fit every project.
 
-Totals for 60 skills: listing 8022 tokens, runs 56269 tokens, on demand 25999 tokens.
+Totals for 60 skills: listing 8022 tokens, runs 56408 tokens, on demand 25999 tokens.
 
 | Skill | Stacks | Listing | Run | Budget | On demand |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -54,7 +54,7 @@ Totals for 60 skills: listing 8022 tokens, runs 56269 tokens, on demand 25999 to
 | [plan-step](../../skills/plan-step/SKILL.md) | general | 133 | 1147 | 1350 | 0 |
 | [project](../../skills/project/SKILL.md) | general | 138 | 771 | 900 | 0 |
 | [project-docs](../../skills/project-docs/SKILL.md) | general | 161 | 1499 | 1500 | 996 |
-| [prove-tests](../../skills/prove-tests/SKILL.md) | general | 149 | 821 | 950 | 0 |
+| [prove-tests](../../skills/prove-tests/SKILL.md) | general | 149 | 864 | 950 | 0 |
 | [record-docs](../../skills/record-docs/SKILL.md) | general | 132 | 488 | 550 | 0 |
 | [refactor](../../skills/refactor/SKILL.md) | general | 128 | 902 | 1050 | 0 |
 | [release](../../skills/release/SKILL.md) | general | 142 | 850 | 1000 | 0 |
@@ -75,6 +75,6 @@ Totals for 60 skills: listing 8022 tokens, runs 56269 tokens, on demand 25999 to
 | [train-skills](../../skills/train-skills/SKILL.md) | general | 186 | 1012 | 1150 | 0 |
 | [upgrade](../../skills/upgrade/SKILL.md) | general | 130 | 935 | 1100 | 0 |
 | [verify](../../skills/verify/SKILL.md) | general | 135 | 669 | 700 | 0 |
-| [vet-dependency](../../skills/vet-dependency/SKILL.md) | general | 167 | 866 | 1000 | 0 |
+| [vet-dependency](../../skills/vet-dependency/SKILL.md) | general | 167 | 962 | 1000 | 0 |
 | [wcag-audit](../../skills/wcag-audit/SKILL.md) | web | 104 | 798 | 850 | 1281 |
 | [writing](../../skills/writing/SKILL.md) | general | 134 | 1357 | 1600 | 580 |
