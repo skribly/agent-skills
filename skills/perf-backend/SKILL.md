@@ -8,7 +8,7 @@ metadata:
   category: quality
   tags: performance, database, n-plus-one, indexes, caching, profiling
   stacks: backend
-  version: 0.4.0
+  version: 0.5.0
 ---
 
 # Backend performance

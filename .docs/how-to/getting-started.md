@@ -103,7 +103,7 @@ agent-skills update --channel beta     # also vX.Y.Z-beta.N tags
 `update` lists the tags with `git ls-remote` (no token for a public repository), so it follows the repository the
 clone came from; `--remote <url>` asks another one, such as a fork. It never touches a checkout with local changes
 (commit or stash them first) and stops when the branch has commits the tag does not. A copy that npx unpacked is not
-changed in place: `update` prints the command to run, such as `npx -y github:skribly/agent-skills#v0.4.0 sync`.
+changed in place: `update` prints the command to run, such as `npx -y github:skribly/agent-skills#v0.5.0 sync`.
 
 The plugins read the same `skills/` folder and carry the release version, so they move when a release is tagged:
 

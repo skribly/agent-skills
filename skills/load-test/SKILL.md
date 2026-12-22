@@ -8,7 +8,7 @@ metadata:
   category: quality
   tags: performance, k6, load-testing, autocannon
   stacks: backend
-  version: 0.4.0
+  version: 0.5.0
 ---
 
 # Load test

@@ -8,7 +8,7 @@ metadata:
   category: audit
   tags: accessibility, wcag, a11y, axe
   stacks: web
-  version: 0.4.0
+  version: 0.5.0
 ---
 
 # WCAG 2.2 AA audit

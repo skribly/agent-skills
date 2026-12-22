@@ -8,7 +8,7 @@ metadata:
   category: workflow
   invocation: manual
   tags: git, commit, conventions
-  version: 0.4.0
+  version: 0.5.0
 ---
 
 # Commit

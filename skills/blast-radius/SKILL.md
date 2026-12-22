@@ -7,7 +7,7 @@ metadata:
   title: What a change breaks outside the diff
   category: quality
   tags: impact, risk, review
-  version: 0.4.0
+  version: 0.5.0
 ---
 
 # Blast radius

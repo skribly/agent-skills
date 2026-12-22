@@ -95,11 +95,13 @@ const LAUNCH_USERS = [
     'i18n',
     'pagespeed',
     'project-docs',
+    'prove-tests',
     'release',
     'release-notes',
     'report',
     'run-step',
     'security-audit',
+    'vet-dependency',
     'wcag-audit',
     'writing'
   ])

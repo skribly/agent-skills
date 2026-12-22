@@ -7,7 +7,7 @@ metadata:
   title: Safe dependency upgrades
   category: workflow
   tags: dependencies, upgrades, npm, composer, pip, semver
-  version: 0.4.0
+  version: 0.5.0
 ---
 
 # Dependency updates

@@ -8,7 +8,7 @@ metadata:
   category: docs
   invocation: manual
   tags: newsletter, ai-news, writing, i18n, sources
-  version: 0.4.0
+  version: 0.5.0
 ---
 
 # Newsletter

@@ -7,7 +7,7 @@ metadata:
   title: Repository standard
   category: workflow
   tags: standard, checks, headers, readme, tools, repair
-  version: 0.4.0
+  version: 0.5.0
 ---
 
 # Standard

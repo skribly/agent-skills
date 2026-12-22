@@ -7,7 +7,7 @@ metadata:
   title: Handoff and resume
   category: workflow
   tags: state, resume, context, multi-agent
-  version: 0.4.0
+  version: 0.5.0
 ---
 
 # Handoff

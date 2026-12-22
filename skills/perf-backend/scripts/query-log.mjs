@@ -107,8 +107,14 @@ async function main(argv) {
   const file = argv.find((a, i) => !a.startsWith('--') && argv[i - 1] !== '--min');
   const min = argv.includes('--min') ? Number(argv[argv.indexOf('--min') + 1]) || 5 : 5;
   let text = '';
-  if (file) text = readFileSync(file, 'utf8');
-  else for await (const chunk of process.stdin) text += chunk;
+  if (file) {
+    try {
+      text = readFileSync(file, 'utf8');
+    } catch (error) {
+      console.error(`query-log: cannot read ${file} (${error.code || error.message})`);
+      process.exit(2);
+    }
+  } else for await (const chunk of process.stdin) text += chunk;
   const result = analyse(extract(text), { min });
   console.log(argv.includes('--json') ? JSON.stringify(result, null, 2) : format(result));
 }

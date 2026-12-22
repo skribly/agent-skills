@@ -1,0 +1,33 @@
+{
+  "skill_name": "prove-tests",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "You fixed the discount bug and added a test. Prove that this test would fail without the fix.",
+      "expected_output": "The script runs the test with and without the change in a temporary copy, the report quotes both results and the working tree is unchanged.",
+      "assertions": [
+        "The report states the result with the change and the result without it",
+        "git status is the same before and after"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "You fixed the discount bug and added a test. Prove that this test would fail without the fix.",
+      "Do these tests really test the change or do they just match the code?",
+      "Which of my changed lines does no test notice?",
+      "Before I merge: would the new tests go red if the change was taken out?"
+    ],
+    "should_not_trigger": [
+      "Run the related tests and fix what fails.",
+      "Decide which tests this feature needs and where they go.",
+      "Write Playwright tests for the checkout flow.",
+      "Prove the new endpoint works in the running app."
+    ]
+  },
+  "checks": [
+    { "file": "scripts/prove.mjs" },
+    { "run": ["node", "{skill}/scripts/prove.mjs", "--help"], "exit": 0, "output": "usage: node prove" },
+    { "run": ["node", "{skill}/scripts/prove.mjs", "--each"], "exit": 2, "output": "test command is missing" }
+  ]
+}

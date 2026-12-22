@@ -7,7 +7,7 @@ metadata:
   title: Project profile
   category: workflow
   tags: setup, detection, conventions, profile
-  version: 0.4.0
+  version: 0.5.0
 ---
 
 # Project

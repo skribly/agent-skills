@@ -8,7 +8,7 @@ metadata:
   category: quality
   tags: e2e, playwright, flaky-tests, ui
   stacks: web
-  version: 0.4.0
+  version: 0.5.0
 ---
 
 # E2E tests (Playwright)

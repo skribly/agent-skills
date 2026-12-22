@@ -7,7 +7,7 @@ metadata:
   title: Guard against a repeated mistake
   category: quality
   tags: lint, types, tests, lessons
-  version: 0.4.0
+  version: 0.5.0
 ---
 
 # Correct

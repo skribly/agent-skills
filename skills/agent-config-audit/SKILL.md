@@ -8,7 +8,7 @@ metadata:
   category: audit
   tags: security, mcp, agents, permissions, hooks
   loads: reference/checks.md
-  version: 0.4.0
+  version: 0.5.0
 ---
 
 # Agent config audit

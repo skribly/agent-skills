@@ -7,7 +7,7 @@ metadata:
   title: Task estimation
   category: workflow
   tags: estimate, planning, risks
-  version: 0.4.0
+  version: 0.5.0
 ---
 
 # Estimate (read-only)

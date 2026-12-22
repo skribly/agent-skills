@@ -8,7 +8,7 @@ metadata:
   category: quality
   tags: tests, pytest, phpunit, pest, jest, vitest, go, junit
   stacks: backend
-  version: 0.4.0
+  version: 0.5.0
 ---
 
 # Backend tests

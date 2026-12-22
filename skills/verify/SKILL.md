@@ -7,7 +7,7 @@ metadata:
   title: Verify a change in the running app
   category: quality
   tags: verify, smoke, run, check
-  version: 0.4.0
+  version: 0.5.0
 ---
 
 # Verify
