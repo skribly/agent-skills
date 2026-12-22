@@ -5,6 +5,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- The rules check orders a prerelease version (`2.0.0-rc.1`) before its release and ignores build metadata, so a prerelease below a rule's version floor is reported.
+
 ## [0.5.0] - 2026-12-22
 
 ### Added

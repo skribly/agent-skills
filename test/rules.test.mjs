@@ -535,6 +535,14 @@ describe('rule checks fit the project', () => {
     }
   })
 
+  it('orders a prerelease before its release', () => {
+    assert.ok(compareVersions('2.0.0-rc.1', '2.0.0') < 0)
+    assert.ok(compareVersions('2.0.0', '2.0.0-beta.2') > 0)
+    assert.ok(compareVersions('2.0.0-rc.1', '1.9.9') > 0)
+    assert.equal(compareVersions('2.0.0+build.5', '2.0.0'), 0)
+    assert.equal(compareVersions('1.2.3-4', '1.2.3-4'), 0)
+  })
+
   it('leaves Angular pipes to Angular: vue/no-filters reads only Vue files', () => {
     const box = sandbox()
     try {
