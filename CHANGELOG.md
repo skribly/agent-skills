@@ -5,6 +5,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- The findings reader parses the verdict line, a review line and an audit table row in one pass: 100 KB of blanks inside a line took 10 to 66 s before.
+
 ## [0.5.0] - 2026-12-22
 
 ### Added
