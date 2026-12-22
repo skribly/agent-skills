@@ -9,6 +9,7 @@
  * Tests and what only tests use stay in place, files whose change no test could notice (texts, images, lockfiles) are
  * left out, and a hunk that does not parse alone says nothing. node_modules gets a real folder with one link per
  * package, so a workspace package leads to its copy; caches of tools are not linked.
+ * Paths are compared in their native form, because Windows also knows a folder by a short name (RUNNER~1).
  * Usage: node prove.mjs [--base <ref>] [--each] [--max <n>] [--with <path>] [--json] -- <test command>
  * Exit codes: 0 proved, 1 not proved (or an unnoticed hunk with --each), 2 usage error, 3 inconclusive (nothing to
  * prove, the tests fail with the change too, or the command cannot start). Zero dependencies, Node 20+.
@@ -87,7 +88,7 @@ export function placeIn(copy, file) {
   const target = path.resolve(copy, file);
   let dir = path.dirname(target);
   while (!lstatSync(dir, { throwIfNoEntry: false })) dir = path.dirname(dir);
-  const real = path.relative(realpathSync(copy), realpathSync(dir));
+  const real = path.relative(realpathSync.native(copy), realpathSync.native(dir));
   const leaves = real === '..' || real.startsWith(`..${path.sep}`) || path.isAbsolute(real);
   if (leaves || lstatSync(target, { throwIfNoEntry: false })?.isSymbolicLink()) throw new Error(`${file} leads out of the temporary copy through a link; nothing was written there`);
   return target;
@@ -107,7 +108,7 @@ function linkPackages(from, to, repo, copy, bring) {
     else if (e.isSymbolicLink()) {
       let real;
       try {
-        real = realpathSync(source);
+        real = realpathSync.native(source);
       } catch {
         continue;
       }
@@ -119,7 +120,7 @@ function linkPackages(from, to, repo, copy, bring) {
 }
 
 function makeCopy(repo, extra, touched) {
-  const copy = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'prove-tests-')));
+  const copy = realpathSync.native(mkdtempSync(path.join(os.tmpdir(), 'prove-tests-')));
   try {
     fillCopy(copy, repo, extra, touched);
     return copy;
@@ -162,7 +163,7 @@ function fillCopy(copy, repo, extra, touched) {
 }
 
 export function prove({ repo, base: given, command, each = false, max = 12, extra = [], log = () => {} }) {
-  const root = realpathSync(need(git(repo, ['rev-parse', '--show-toplevel']), 'not a git repository').trim());
+  const root = realpathSync.native(need(git(repo, ['rev-parse', '--show-toplevel']), 'not a git repository').trim());
   const base = baseOf(root, given);
   const files = changed(root, base);
   const source = files.filter((f) => f.kind === 'source');
