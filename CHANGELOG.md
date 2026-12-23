@@ -12,6 +12,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - The update command no longer throws when the installed version does not parse (for example `1.0`): it counts as 0.0.0, and build metadata after `+` is ignored.
 - The tracker text cleaner trims the end of each line without a pattern that rescans a long run of spaces: 200 KB of spaces took 88 s before.
 - Comments, tags, CDATA and script or style elements are cut from tracker text, README summaries, feeds and the design review in one pass: 200 KB of unclosed openers took 2 to 14 s before.
+- The technical SEO check reads a page in one pass: 200 KB of unclosed tags, headings, titles, scripts or `<head>` took 1 to 26 s before.
 
 ## [0.5.0] - 2026-12-22
 
