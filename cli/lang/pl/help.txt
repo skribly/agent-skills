@@ -121,6 +121,10 @@ Użycie: agent-skills <polecenie> [opcje]
                                         strażnik testów dla agentów: edycja istniejącego testu, która usuwa albo
                                         osłabia asercję, dodaje .skip/.only/xit, podnosi limit czasu, albo
                                         aktualizacja snapshotu pyta osobę (claude, codex, gemini; copilot na życzenie)
+  hooks install|uninstall|status --portable-guard [--agents a,b|all] [--project <dir>] [--dry-run] [--lang en|pl]
+                                        przenośny strażnik: commit albo push prosto na main, force push, stopka AI,
+                                        sekret, rm -rf poza repozytorium albo edycja .git/hooks lub ustawień agenta
+                                        jest odmawiana (claude, codex, gemini, cursor)
   guard "<command>" [--project <dir>] [--lang en|pl]
                                         mówi, czy strażnik usuwania zatrzymałby polecenie
   permissions [--project <dir>] [--agents a,b|all] [--dry-run] [--json] [--lang en|pl]

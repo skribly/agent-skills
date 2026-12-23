@@ -33,5 +33,8 @@
   "guard.ok": "ok: ochrona przed usuwaniem przepuszcza to polecenie",
   "hooks.usageTestGuard": "użycie: agent-skills hooks install|uninstall|status --test-guard [--agents a,b|all]",
   "testGuard.none": "nie znaleziono strażnika testów agent-skills",
-  "testGuard.status": "strażnik testów {file}: {copy}; podpięty dla: {agents}; nie działa w: {cannot} (brak sprawdzonego hooka dla edycji plików)"
+  "testGuard.status": "strażnik testów {file}: {copy}; podpięty dla: {agents}; nie działa w: {cannot} (brak sprawdzonego hooka dla edycji plików)",
+  "hooks.usagePortableGuard": "użycie: agent-skills hooks install|uninstall|status --portable-guard [--agents a,b|all]",
+  "portableGuard.none": "nie znaleziono przenośnego strażnika agent-skills",
+  "portableGuard.status": "przenośny strażnik {file}: {copy}; podpięty dla: {agents}"
 }

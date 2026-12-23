@@ -5,6 +5,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Install the portable guard hook** (W3-A-T24). `shared/scripts/guard.mjs` (already on `develop` in #32) denies, with exit code 2 and a reason, a commit or push straight to `main` that is not a merge from `develop`, a force push, an AI trailer, a secret in a tracked file, `rm -rf` outside the repository, and edits to `.git/hooks` or agent settings files. A push to `develop` passes. `agent-skills hooks install --portable-guard` copies the script to `.agents/hooks/guard.mjs` and wires Claude Code, Codex, Gemini CLI and Cursor. When `--branch` is omitted the hook reads the current branch. The plugin `hooks/hooks.json` stays empty until the owner has read the guard (ADR 0005). Tests in `test/guard.test.mjs` and `test/portable-guard.test.mjs`.
+
 ### Fixed
 
 - The tracker credentials file drops a comment that follows a quoted value (`KEY="abc" # note`) instead of keeping the quotes in the token.
