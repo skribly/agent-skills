@@ -458,12 +458,18 @@ const knownVersion = (found) => {
 
 const versionParts = (v) => String(v).replace(/\+$/, '').split(/[.-]/).map(Number).filter(Number.isFinite)
 
+const isPrerelease = (v) => /^[^+]*?\d-[A-Za-z]/.test(String(v))
+const releaseOf = (v) =>
+  String(v)
+    .replace(/\+.*$/, '')
+    .replace(/-[A-Za-z].*$/, '')
+
 export function compareVersions(a, b) {
-  const x = versionParts(a)
-  const y = versionParts(b)
+  const x = versionParts(releaseOf(a))
+  const y = versionParts(releaseOf(b))
   for (let i = 0; i < Math.max(x.length, y.length); i++)
     if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) - (y[i] ?? 0)
-  return 0
+  return Number(isPrerelease(b)) - Number(isPrerelease(a))
 }
 
 export const versionBelow = (version, floor) => compareVersions(version, floor) < 0
