@@ -14,6 +14,7 @@
  * Exits 0 when the tool call is allowed. Zero external dependencies.
  */
 
+import { spawnSync } from 'node:child_process'
 import { readFileSync, realpathSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -188,9 +189,15 @@ export function evaluateGuard(payload, options = {}) {
   return { allow: true, reason: null }
 }
 
+function detectBranch(cwd) {
+  const result = spawnSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd, encoding: 'utf8' })
+  const name = `${result.stdout || ''}`.trim()
+  return result.status === 0 && name && name !== 'HEAD' ? name : 'develop'
+}
+
 function parseCli(argv) {
   let agent = 'claude'
-  let branch = process.env.SKRIBLY_GUARD_BRANCH ?? 'develop'
+  let branch = process.env.SKRIBLY_GUARD_BRANCH
   for (let i = 0; i < argv.length; i += 1) {
     if (argv[i] === '--agent' && argv[i + 1]) {
       agent = argv[i + 1]
@@ -223,7 +230,8 @@ function main() {
     process.stderr.write('Refused: guard received malformed JSON payload.\n')
     process.exit(2)
   }
-  const decision = evaluateGuard(payload, { agent, currentBranch: branch })
+  const cwd = typeof payload?.cwd === 'string' && payload.cwd ? payload.cwd : process.cwd()
+  const decision = evaluateGuard(payload, { agent, currentBranch: branch ?? detectBranch(cwd), repoRoot: cwd })
   if (!decision.allow) {
     process.stderr.write(`${decision.reason}\n`)
     process.exit(2)

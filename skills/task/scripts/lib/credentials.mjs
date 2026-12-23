@@ -37,8 +37,10 @@ export function parseEnv(text) {
     const match = line.match(/^(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/);
     if (!match) continue;
     let value = match[2].trim();
-    if (/^"(.*)"$/.test(value)) value = value.slice(1, -1).replace(/\\n/g, '\n').replace(/\\"/g, '"');
-    else if (/^'(.*)'$/.test(value)) value = value.slice(1, -1);
+    const double = value.match(/^"((?:[^"\\]|\\.)*)"\s*(?:#.*)?$/);
+    const single = value.match(/^'([^']*)'\s*(?:#.*)?$/);
+    if (double) value = double[1].replace(/\\n/g, '\n').replace(/\\"/g, '"');
+    else if (single) value = single[1];
     else value = value.replace(/\s+#.*$/, '');
     out[match[1]] = value;
   }

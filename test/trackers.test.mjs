@@ -313,6 +313,26 @@ describe('id resolution', () => {
 })
 
 describe('credentials', () => {
+  it('drops a comment that follows a quoted value', () => {
+    assert.deepEqual(parseEnv('A="abc" # token\nB=\'x y\' # c\nC="a#b"\nD="a\\"b" #x\n'), {
+      A: 'abc',
+      B: 'x y',
+      C: 'a#b',
+      D: 'a"b'
+    })
+  })
+
+  it('reads empty, unicode, very long and unterminated values in linear time', () => {
+    const started = Date.now()
+    assert.deepEqual(parseEnv(''), {})
+    assert.deepEqual(parseEnv('A=\nB=""\nC=\'\'\nD="żółć 😀" # k\n'), { A: '', B: '', C: '', D: 'żółć 😀' })
+    assert.equal(parseEnv(`A="${'a'.repeat(2e6)}"`).A.length, 2e6)
+    assert.equal(parseEnv(`A="${'a\\'.repeat(1e6)}`).A.startsWith('"a'), true)
+    assert.equal(parseEnv(`A="${'\\"'.repeat(1e6)}" # c`).A.length, 1e6)
+    assert.equal(parseEnv('A=b=c==\n').A, 'b=c==')
+    assert.ok(Date.now() - started < 3000)
+  })
+
   it('parses env files and lets the environment win', () => {
     assert.deepEqual(parseEnv('# c\nexport A=1\nB="two words"\nC=\'x\' \nD=plain # note\n'), {
       A: '1',

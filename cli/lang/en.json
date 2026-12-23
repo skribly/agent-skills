@@ -136,6 +136,10 @@
   "doctor.testGuard.missing": "missing",
   "doctor.testGuard.current": "current",
   "doctor.testGuard.outdated": "outdated (run hooks install --test-guard again)",
+  "doctor.portableGuard": "portable guard {file}: {copy}; wired for {wired}",
+  "doctor.portableGuard.missing": "missing",
+  "doctor.portableGuard.current": "current",
+  "doctor.portableGuard.outdated": "outdated (run hooks install --portable-guard again)",
   "doctor.attribution": "Claude attribution: {state}",
   "doctor.attributionOff": "off",
   "doctor.attributionOn": "on (default): agent-skills config attribution off"

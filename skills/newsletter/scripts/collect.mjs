@@ -115,9 +115,53 @@ export function loadSources(file) {
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 
+function unwrapCdata(text) {
+  let out = '';
+  let from = 0;
+  for (;;) {
+    const open = text.indexOf('<![CDATA[', from);
+    if (open < 0) return out + text.slice(from);
+    const close = text.indexOf(']]>', open + 9);
+    if (close < 0) return out + text.slice(from);
+    out += text.slice(from, open) + text.slice(open + 9, close);
+    from = close + 3;
+  }
+}
+
+function dropElement(html, name) {
+  const lower = html.replace(/[A-Z]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 32));
+  let out = '';
+  let from = 0;
+  for (;;) {
+    const open = lower.indexOf(`<${name}`, from);
+    if (open < 0) return out + html.slice(from);
+    const close = lower.indexOf(`</${name}>`, open + name.length + 1);
+    if (close < 0) return out + html.slice(from);
+    out += `${html.slice(from, open)} `;
+    from = close + name.length + 3;
+  }
+}
+
+function stripTags(text, replace = '', empty = false) {
+  let out = '';
+  let from = 0;
+  for (;;) {
+    const open = text.indexOf('<', from);
+    if (open < 0) return out + text.slice(from);
+    const close = text.indexOf('>', open + 1);
+    if (close < 0) return out + text.slice(from);
+    if (close === open + 1 && !empty) {
+      out += text.slice(from, open + 1);
+      from = open + 1;
+      continue;
+    }
+    out += text.slice(from, open) + (typeof replace === 'function' ? replace(text.slice(open, close + 1)) : replace);
+    from = close + 1;
+  }
+}
+
 export function decode(text) {
-  return String(text)
-    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+  return unwrapCdata(String(text))
     .replace(/&#x([0-9a-f]+);/gi, (_, h) => safeChar(parseInt(h, 16)))
     .replace(/&#(\d+);/g, (_, d) => safeChar(Number(d)))
     .replace(/&([a-z]+);/gi, (m, name) => {
@@ -129,9 +173,7 @@ export function decode(text) {
 const safeChar = (code) => (code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : '');
 
 export function plain(html, limit = SUMMARY) {
-  const text = decode(decode(html))
-    .replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ')
-    .replace(/<[^>]+>/g, ' ')
+  const text = stripTags(dropElement(dropElement(decode(decode(html)), 'script'), 'style'), ' ')
     .replace(/\s+/g, ' ')
     .trim();
   return text.length > limit ? `${text.slice(0, limit - 1).trimEnd()}…` : text;

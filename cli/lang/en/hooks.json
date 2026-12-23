@@ -33,5 +33,8 @@
   "guard.ok": "ok: the delete guard lets this command through",
   "hooks.usageTestGuard": "usage: agent-skills hooks install|uninstall|status --test-guard [--agents a,b|all]",
   "testGuard.none": "no agent-skills test guard found",
-  "testGuard.status": "test guard {file}: {copy}; wired for {agents}; cannot run for {cannot} (no checked hook for file edits)"
+  "testGuard.status": "test guard {file}: {copy}; wired for {agents}; cannot run for {cannot} (no checked hook for file edits)",
+  "hooks.usagePortableGuard": "usage: agent-skills hooks install|uninstall|status --portable-guard [--agents a,b|all]",
+  "portableGuard.none": "no agent-skills portable guard found",
+  "portableGuard.status": "portable guard {file}: {copy}; wired for {agents}"
 }

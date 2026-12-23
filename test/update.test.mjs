@@ -141,6 +141,10 @@ describe('version and tag helpers', () => {
     assert.equal(compareVersions('1.2.0-beta.10', '1.2.0-beta.9'), 1)
     assert.equal(compareVersions('v0.10.0', '0.9.9'), 1)
     assert.equal(compareVersions('1.0.0', 'v1.0.0'), 0)
+    assert.equal(compareVersions('1.2.0+build.7', '1.2.0'), 0)
+    assert.equal(compareVersions('v1.0.0', '1.0'), 1)
+    assert.equal(compareVersions('', 'v0.0.1'), -1)
+    assert.equal(compareVersions('nonsense', undefined), 0)
   })
 
   it('picks the newest tag of a channel and ignores other tags', () => {
