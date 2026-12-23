@@ -139,10 +139,41 @@ function projectName(root) {
     || path.basename(path.resolve(root));
 }
 
+function stripComments(text) {
+  let out = '';
+  let from = 0;
+  for (;;) {
+    const open = text.indexOf('<!--', from);
+    if (open < 0) return out + text.slice(from);
+    const close = text.indexOf('-->', open + 4);
+    if (close < 0) return out + text.slice(from);
+    out += text.slice(from, open);
+    from = close + 3;
+  }
+}
+
+function stripTags(text, replace = '', empty = false) {
+  let out = '';
+  let from = 0;
+  for (;;) {
+    const open = text.indexOf('<', from);
+    if (open < 0) return out + text.slice(from);
+    const close = text.indexOf('>', open + 1);
+    if (close < 0) return out + text.slice(from);
+    if (close === open + 1 && !empty) {
+      out += text.slice(from, open + 1);
+      from = open + 1;
+      continue;
+    }
+    out += text.slice(from, open) + (typeof replace === 'function' ? replace(text.slice(open, close + 1)) : replace);
+    from = close + 1;
+  }
+}
+
 export function readmeSummary(text) {
-  for (const block of text.replace(/<!--[\s\S]*?-->/g, '').split(/\n\s*\n/)) {
-    const plain = block.split('\n').filter((l) => !/^\s*(#|<|!\[|\[!\[|```|---|\||>)/.test(l)).join(' ')
-      .replace(/<[^>]+>/g, '').replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[*_`]/g, '').replace(/\s+/g, ' ').trim();
+  for (const block of stripComments(text).split(/\n\s*\n/)) {
+    const plain = stripTags(block.split('\n').filter((l) => !/^\s*(#|<|!\[|\[!\[|```|---|\||>)/.test(l)).join(' '))
+      .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[*_`]/g, '').replace(/\s+/g, ' ').trim();
     if (plain.length >= 20) return plain.length > 300 ? `${plain.slice(0, 297).trimEnd()}...` : plain;
   }
   return undefined;

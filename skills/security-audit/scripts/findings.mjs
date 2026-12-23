@@ -24,11 +24,40 @@ export const FINDINGS_DIR = '.skribly/findings';
 export const SEVERITIES = ['critical', 'high', 'medium', 'low', 'info'];
 const ALIASES = { crit: 'critical', med: 'medium', moderate: 'medium', warn: 'low', warning: 'low' };
 const SKILL = /^[a-z0-9][a-z0-9-]{0,63}$/;
-const LIST_LINE = /^\s*\[([a-z]+)\]\s+(\S+)\s+(.+?)\s*$/i;
-const TABLE_LINE = /^\s*\|\s*([a-z]+)\s*\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|(?:\s*([^|]*?)\s*\|)?\s*([^|]*?)\s*\|\s*$/i;
-const VERDICT = /^\s*verdict:\s*(.+?)\s*$/i;
+const LIST_LINE = /^\s*\[([a-z]+)\]\s+(\S+)\s+(\S[\s\S]*)$/i;
+const VERDICT = /^\s*verdict:\s*(\S[\s\S]*|\s)$/i;
 const SECRET = /-----BEGIN [A-Z ]*PRIVATE KEY|\b(?:AKIA|ASIA)[A-Z0-9]{16}\b|\b(?:ghp|gho|ghu|ghs|ghr|github_pat)_[A-Za-z0-9_]{20,}|\bglpat-[A-Za-z0-9_-]{20,}|\bxox[abprs]-[A-Za-z0-9-]{10,}|\bsk-[A-Za-z0-9_-]{20,}|\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.\S*/g;
 const MAX = { findings: 500, text: 500 };
+
+function splitArrows(text) {
+  const parts = [];
+  let from = 0;
+  let at = text.indexOf('->');
+  while (at >= 0) {
+    const before = text.slice(from, at);
+    if (before.trimEnd().length < before.length && before.trimEnd().length > 0 && /^\s/.test(text.slice(at + 2, at + 3))) {
+      parts.push(before.trimEnd());
+      from = at + 2;
+      while (from < text.length && /\s/.test(text[from])) from += 1;
+      at = text.indexOf('->', from);
+    } else {
+      at = text.indexOf('->', at + 2);
+    }
+  }
+  parts.push(text.slice(from));
+  return parts;
+}
+
+function tableLine(raw) {
+  const line = raw.trimEnd();
+  const start = line.trimStart();
+  if (!start.startsWith('|') || start.length < 2) return null;
+  const cells = start.slice(1, -1).split('|');
+  if (!start.endsWith('|') || (cells.length !== 4 && cells.length !== 5)) return null;
+  const cell = cells.map((c) => c.trim());
+  if (!/^[a-z]+$/i.test(cell[0]) || !cells[1] || !cells[2]) return null;
+  return cells.length === 5 ? [raw, cell[0], cell[1], cell[2], cell[3], cell[4]] : [raw, cell[0], cell[1], cell[2], undefined, cell[3]];
+}
 
 const clean = (text) => String(text).replace(SECRET, '[redacted]').replace(/\s+/g, ' ').trim().slice(0, MAX.text);
 
@@ -52,11 +81,11 @@ export function parseReport(text) {
   for (const raw of String(text).split(/\r?\n/)) {
     const v = VERDICT.exec(raw);
     if (v) {
-      verdict = clean(v[1]);
+      verdict = clean(v[1].trimEnd());
       continue;
     }
     const list = LIST_LINE.exec(raw);
-    const table = list ? null : TABLE_LINE.exec(raw);
+    const table = list ? null : tableLine(raw);
     const severity = severityOf((list ?? table)?.[1] ?? '');
     if (!severity) continue;
     const where = locationOf(list ? list[2] : table[2]);
@@ -64,7 +93,7 @@ export function parseReport(text) {
     let message;
     let fix = null;
     if (list) {
-      const [what, ...rest] = list[3].split(/\s+->\s+/);
+      const [what, ...rest] = splitArrows(list[3].trimEnd());
       message = what;
       if (rest.length) fix = rest.join(' -> ');
     } else {

@@ -136,6 +136,10 @@
   "doctor.testGuard.missing": "brak",
   "doctor.testGuard.current": "aktualny",
   "doctor.testGuard.outdated": "nieaktualny (uruchom ponownie hooks install --test-guard)",
+  "doctor.portableGuard": "przenośny strażnik {file}: {copy}; podpięty dla: {wired}",
+  "doctor.portableGuard.missing": "brak",
+  "doctor.portableGuard.current": "aktualny",
+  "doctor.portableGuard.outdated": "nieaktualny (uruchom ponownie hooks install --portable-guard)",
   "doctor.attribution": "atrybucja Claude: {state}",
   "doctor.attributionOff": "wyłączona",
   "doctor.attributionOn": "włączona (domyślnie): agent-skills config attribution off"

@@ -31,10 +31,14 @@ import {
   guardAgents,
   guardStatus,
   installGuard,
+  installPortableGuard,
   installTestGuard,
+  portableGuardAgents,
+  portableGuardStatus,
   testGuardAgents,
   testGuardStatus,
   uninstallGuard,
+  uninstallPortableGuard,
   uninstallTestGuard
 } from './lib/agent-guard.mjs'
 import { forgetGone, install, resolveTargetList, shadowProblems, sync, uninstall } from './lib/installer.mjs'
@@ -643,6 +647,22 @@ async function main(argv) {
         else throw new Error(say('hooks.usageTestGuard'))
         return 0
       }
+      if (opts['portable-guard']) {
+        const dryRun = Boolean(opts['dry-run'])
+        if (action === 'install')
+          print(...installPortableGuard(project, { agents: portableGuardAgents(opts.agents), dryRun, say }).lines)
+        else if (action === 'uninstall')
+          print(
+            ...uninstallPortableGuard(project, {
+              agents: opts.agents ? portableGuardAgents(opts.agents) : undefined,
+              dryRun,
+              say
+            }).lines
+          )
+        else if (action === 'status') print(portableGuardStatus(project, say).line)
+        else throw new Error(say('hooks.usagePortableGuard'))
+        return 0
+      }
       if (action === 'install')
         print(...installHook(project, { force: Boolean(opts.force), dryRun: Boolean(opts['dry-run']), say }).lines)
       else if (action === 'uninstall') print(...uninstallHook(project, { dryRun: Boolean(opts['dry-run']), say }).lines)
@@ -655,6 +675,7 @@ async function main(argv) {
         )
         print(guardStatus(project, say).line)
         print(testGuardStatus(project, say).line)
+        print(portableGuardStatus(project, say).line)
       } else throw new Error(say('hooks.usage'))
       return 0
     }

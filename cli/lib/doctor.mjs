@@ -15,7 +15,7 @@ import { REGISTRY } from '../../skills/task/scripts/tasks.mjs'
 import { AGENT_IDS, AGENTS, ALIASES, skillVisibility, TARGETS } from './adapters.mjs'
 import { LOCK_FILE, lockStatus } from './skills-lock.mjs'
 import { agentFilesStatus } from './agent-files.mjs'
-import { guardStatus, guardWarnings, testGuardStatus } from './agent-guard.mjs'
+import { guardStatus, guardWarnings, portableGuardStatus, testGuardStatus } from './agent-guard.mjs'
 import { attributionStatus } from './attribution.mjs'
 import { hookStatus } from './hooks.mjs'
 import { readRecord } from './installer.mjs'
@@ -209,6 +209,7 @@ export function doctor({ project, env = process.env, say = text('en') } = {}) {
   report.agentFiles = agentFilesStatus(dir, { env, say })
   report.guard = guardStatus(dir)
   report.testGuard = testGuardStatus(dir)
+  report.portableGuard = portableGuardStatus(dir)
   report.warnings.push(...guardWarnings(dir, { env, which, say }))
   report.claudeMd = existsSync(dir) ? claudeMdStatus(dir) : { state: 'none' }
   if (report.claudeMd.state === 'hides')
@@ -273,6 +274,14 @@ export function formatDoctor(r, t = text('en')) {
         copy: t(`doctor.testGuard.${r.testGuard.copy.split(' ')[0]}`),
         wired: r.testGuard.wired.length ? r.testGuard.wired.join(', ') : t('doctor.guardNone'),
         cannot: r.testGuard.cannot.join(', ')
+      })}`
+    )
+  if (r.portableGuard)
+    out.push(
+      `  ${t('doctor.portableGuard', {
+        file: r.portableGuard.file,
+        copy: t(`doctor.portableGuard.${r.portableGuard.copy.split(' ')[0]}`),
+        wired: r.portableGuard.wired.length ? r.portableGuard.wired.join(', ') : t('doctor.guardNone')
       })}`
     )
   if (r.attribution?.error) out.push(`  ${t('doctor.attribution', { state: r.attribution.error })}`)

@@ -8,6 +8,7 @@ project without being skills themselves. Everything is zero-dependency Node and 
 | `agent-skills hooks install --agent-guard`                | a delete guard hook for every agent that has hooks                                                                         |
 | `agent-skills guard "<command>"`                          | says whether the guard would stop a command                                                                                |
 | `agent-skills hooks install --test-guard`                 | a test guard hook: an edit that weakens a test asks the person                                                             |
+| `agent-skills hooks install --portable-guard`             | a portable guard: main, force push, AI trailers, secrets, rm -rf outside the repo, agent settings                          |
 | `agent-skills statusline [install]`                       | one short status line: agent, model, branch, task, session tokens                                                          |
 | `agent-skills permissions [--dry-run]`                    | allow lists of read-only commands per agent, from `.skribly/project.json`                                                  |
 | `agent-skills mcp-smoke`                                  | starts each configured MCP server, lists its tools, calls one read-only tool                                               |
@@ -175,6 +176,23 @@ a shell tool without a command ask, and a crashed guard blocks in Claude Code (`
   the guard could not be checked against it. `agent-skills hooks status --test-guard`, `hooks status` and
   `agent-skills doctor` list these agents; there the rule stays a written rule of `test-loop`. Devin still runs the
   Claude Code entry when it reads `.claude/`.
+
+## Portable guard
+
+```bash
+agent-skills hooks install --portable-guard                  # claude, codex, gemini, cursor
+agent-skills hooks status --portable-guard
+agent-skills hooks uninstall --portable-guard
+```
+
+The portable guard (`shared/scripts/guard.mjs`, copied to `.agents/hooks/guard.mjs`) denies with exit 2 and a reason: a commit or push straight to `main` that is not a merge from `develop`, a force push, an AI trailer in a commit message, a secret in a tracked file, `rm -rf` outside the repository, and edits to `.git/hooks` or agent settings files. A push to `develop` passes. The plugin `hooks/hooks.json` lists no hook until the owner has read this guard.
+
+| Agent               | File                    | Hook                                                             |
+| ------------------- | ----------------------- | ---------------------------------------------------------------- |
+| Claude Code         | `.claude/settings.json` | `PreToolUse`, matcher `Edit\|MultiEdit\|Write\|Bash\|PowerShell` |
+| Codex               | `.codex/hooks.json`     | `PreToolUse`, matcher `Bash\|apply_patch`                        |
+| Gemini CLI (legacy) | `.gemini/settings.json` | `BeforeTool`, matcher `replace\|write_file\|run_shell_command`   |
+| Cursor              | `.cursor/hooks.json`    | `preToolUse`, `failClosed: true`                                 |
 
 When an agent changes its format, update `cli/lib/agent-guard.mjs` (`TEST_WIRING`), `shared/scripts/test-guard.mjs`,
 this table, `test/fixtures/test-guard/cases.json` and `test/test-guard.test.mjs` together.

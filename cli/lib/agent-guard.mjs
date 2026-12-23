@@ -20,6 +20,11 @@
  * Bash and apply_patch), Gemini CLI (BeforeTool on replace, write_file and run_shell_command) and GitHub Copilot
  * (preToolUse, every tool, in .github/hooks/agent-skills-test-guard.json). `testGuardStatus` also names the agents it
  * cannot run for, whose documented hooks see only shell commands or no tool input at all.
+ * The portable guard (`agent-skills hooks install --portable-guard`, shared/scripts/guard.mjs copied to
+ * .agents/hooks/guard.mjs) is wired the same way for Claude Code, Codex, Gemini CLI and Cursor. It denies with exit 2
+ * a commit or push straight to main that is not a merge from develop, a force push, an AI trailer, a secret in a
+ * tracked file, rm -rf outside the repository, and edits to .git/hooks or agent settings files; a push to develop
+ * passes. The plugin hooks file stays empty until the owner has read this guard (ADR 0005).
  */
 
 import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -33,6 +38,8 @@ const MARK = 'delete-guard.mjs'
 const GUARD = '.agents/hooks/delete-guard.mjs'
 const TEST_GUARD = '.agents/hooks/test-guard.mjs'
 const TEST_NAME = 'agent-skills-test-guard'
+const PORTABLE_GUARD = '.agents/hooks/guard.mjs'
+const PORTABLE_NAME = 'agent-skills-portable-guard'
 const COPIES = [
   ['shared/scripts/delete-guard.mjs', GUARD],
   ['shared/scripts/launch.mjs', '.agents/hooks/launch.mjs']
@@ -45,6 +52,7 @@ const runOf =
     `node ${dir ? `"${dir}/${file}"` : file} --agent ${agent}`
 const run = runOf(GUARD)
 const testRun = runOf(TEST_GUARD)
+const portableRun = runOf(PORTABLE_GUARD)
 const TIMEOUT = 15
 
 export const GUARD_AGENTS = [
@@ -248,6 +256,62 @@ export const TEST_WIRING = {
   }
 }
 
+export const PORTABLE_GUARD_AGENTS = ['claude', 'codex', 'gemini', 'cursor']
+export const DEFAULT_PORTABLE_GUARD_AGENTS = ['claude', 'codex', 'gemini', 'cursor']
+
+export const PORTABLE_WIRING = {
+  claude: {
+    file: '.claude/settings.json',
+    event: 'PreToolUse',
+    entry: {
+      matcher: 'Edit|MultiEdit|Write|Bash|PowerShell',
+      hooks: [
+        {
+          type: 'command',
+          command: portableRun('claude', '${CLAUDE_PROJECT_DIR:-.}'),
+          timeout: TIMEOUT,
+          onFailure: 'block'
+        }
+      ]
+    },
+    answer: 'asks the person; a failed hook blocks'
+  },
+  codex: {
+    file: '.codex/hooks.json',
+    event: 'PreToolUse',
+    entry: {
+      matcher: 'Bash|apply_patch',
+      hooks: [{ type: 'command', command: portableRun('codex'), timeout: TIMEOUT }]
+    },
+    answer: 'blocks with exit 2 and the reason',
+    hint: WIRING.codex.hint
+  },
+  gemini: {
+    file: '.gemini/settings.json',
+    event: 'BeforeTool',
+    entry: {
+      matcher: 'replace|write_file|run_shell_command',
+      hooks: [
+        {
+          name: PORTABLE_NAME,
+          type: 'command',
+          command: portableRun('gemini', '$GEMINI_PROJECT_DIR'),
+          timeout: TIMEOUT * 1000
+        }
+      ]
+    },
+    answer: 'blocks with exit 2 and the reason',
+    hint: WIRING.gemini.hint
+  },
+  cursor: {
+    file: '.cursor/hooks.json',
+    event: 'preToolUse',
+    version: 1,
+    entry: { command: portableRun('cursor'), timeout: TIMEOUT, failClosed: true },
+    answer: 'asks the person; a failed hook blocks'
+  }
+}
+
 const DELETE_KIND = {
   mark: MARK,
   guard: GUARD,
@@ -278,6 +342,21 @@ const TEST_KIND = {
   outdated: 'outdated (run hooks install --test-guard again)'
 }
 
+const PORTABLE_KIND = {
+  mark: 'hooks/guard.mjs',
+  guard: PORTABLE_GUARD,
+  source: 'shared/scripts/guard.mjs',
+  copies: [['shared/scripts/guard.mjs', PORTABLE_GUARD]],
+  plugin: null,
+  name: PORTABLE_NAME,
+  run: portableRun,
+  wiring: PORTABLE_WIRING,
+  agents: PORTABLE_GUARD_AGENTS,
+  none: 'portableGuard.none',
+  status: 'portableGuard.status',
+  outdated: 'outdated (run hooks install --portable-guard again)'
+}
+
 const ownedBy = (kind) => (entry) => JSON.stringify(entry ?? null).includes(kind.mark)
 const same = (a, b) => existsSync(a) && existsSync(b) && readFileSync(a, 'utf8') === readFileSync(b, 'utf8')
 const readText = (file) => (existsSync(file) ? readFileSync(file, 'utf8') : null)
@@ -296,6 +375,7 @@ function agentsOf(value, known, fallback) {
 
 export const guardAgents = (value) => agentsOf(value, GUARD_AGENTS, DEFAULT_GUARD_AGENTS)
 export const testGuardAgents = (value) => agentsOf(value, TEST_GUARD_AGENTS, DEFAULT_TEST_GUARD_AGENTS)
+export const portableGuardAgents = (value) => agentsOf(value, PORTABLE_GUARD_AGENTS, DEFAULT_PORTABLE_GUARD_AGENTS)
 
 const listOf = (w, data) => (w.shape === 'root' ? data : objectAt(data, 'hooks'))
 
@@ -431,6 +511,9 @@ export const uninstallGuard = (project, options) => uninstall(DELETE_KIND, proje
 export const installTestGuard = (project, { agents = DEFAULT_TEST_GUARD_AGENTS, ...rest } = {}) =>
   install(TEST_KIND, project, { agents, ...rest })
 export const uninstallTestGuard = (project, options) => uninstall(TEST_KIND, project, options)
+export const installPortableGuard = (project, { agents = DEFAULT_PORTABLE_GUARD_AGENTS, ...rest } = {}) =>
+  install(PORTABLE_KIND, project, { agents, ...rest })
+export const uninstallPortableGuard = (project, options) => uninstall(PORTABLE_KIND, project, options)
 
 function guardWired(kind, project, agent) {
   try {
@@ -483,6 +566,18 @@ export function testGuardStatus(project, say = text('en')) {
   }
 }
 
+export function portableGuardStatus(project, say = text('en')) {
+  const r = status(PORTABLE_KIND, project)
+  return {
+    ...r,
+    line: say('portableGuard.status', {
+      file: r.file,
+      copy: say(`doctor.portableGuard.${r.copy.split(' ')[0]}`),
+      agents: r.wired.length ? r.wired.join(', ') : say('guard.noAgent')
+    })
+  }
+}
+
 export const OPENCODE_MIN = [1, 18, 29]
 
 const older = (v, min) => {
@@ -507,7 +602,8 @@ export function guardWarnings(
   } = {}
 ) {
   const wired = GUARD_AGENTS.filter((a) => guardWired(DELETE_KIND, project, a))
-  const claude = wired.includes('claude') || guardWired(TEST_KIND, project, 'claude')
+  const claude =
+    wired.includes('claude') || guardWired(TEST_KIND, project, 'claude') || guardWired(PORTABLE_KIND, project, 'claude')
   const out = []
   if (wired.includes('opencode')) {
     const v = version(env, project)

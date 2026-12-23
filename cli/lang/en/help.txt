@@ -116,6 +116,10 @@ Usage: agent-skills <command> [options]
                                         test guard for coding agents: an edit of an existing test that removes
                                         or weakens an assertion, adds .skip/.only/xit, raises a timeout, or a
                                         snapshot update asks the person (claude, codex, gemini; copilot on request)
+  hooks install|uninstall|status --portable-guard [--agents a,b|all] [--project <dir>] [--dry-run] [--lang en|pl]
+                                        portable guard: a commit or push straight to main, a force push, an AI
+                                        trailer, a secret, rm -rf outside the repository, or an edit of .git/hooks
+                                        or agent settings is denied (claude, codex, gemini, cursor)
   guard "<command>" [--project <dir>] [--lang en|pl]
                                         say whether the delete guard would stop a command
   permissions [--project <dir>] [--agents a,b|all] [--dry-run] [--json] [--lang en|pl]

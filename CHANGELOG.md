@@ -5,6 +5,20 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Install the portable guard hook** (W3-A-T24). `shared/scripts/guard.mjs` (already on `develop` in #32) denies, with exit code 2 and a reason, a commit or push straight to `main` that is not a merge from `develop`, a force push, an AI trailer, a secret in a tracked file, `rm -rf` outside the repository, and edits to `.git/hooks` or agent settings files. A push to `develop` passes. `agent-skills hooks install --portable-guard` copies the script to `.agents/hooks/guard.mjs` and wires Claude Code, Codex, Gemini CLI and Cursor. When `--branch` is omitted the hook reads the current branch. The plugin `hooks/hooks.json` stays empty until the owner has read the guard (ADR 0005). Tests in `test/guard.test.mjs` and `test/portable-guard.test.mjs`.
+
+### Fixed
+
+- The tracker credentials file drops a comment that follows a quoted value (`KEY="abc" # note`) instead of keeping the quotes in the token.
+- The rules check orders a prerelease version (`2.0.0-rc.1`) before its release and ignores build metadata, so a prerelease below a rule's version floor is reported.
+- The update command no longer throws when the installed version does not parse (for example `1.0`): it counts as 0.0.0, and build metadata after `+` is ignored.
+- The tracker text cleaner trims the end of each line without a pattern that rescans a long run of spaces: 200 KB of spaces took 88 s before.
+- Comments, tags, CDATA and script or style elements are cut from tracker text, README summaries, feeds and the design review in one pass: 200 KB of unclosed openers took 2 to 14 s before.
+- The technical SEO check reads a page in one pass: 200 KB of unclosed tags, headings, titles, scripts or `<head>` took 1 to 26 s before.
+- The findings reader parses the verdict line, a review line and an audit table row in one pass: 100 KB of blanks inside a line took 10 to 66 s before.
+
 ## [0.5.0] - 2026-12-22
 
 ### Added
