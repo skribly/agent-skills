@@ -313,6 +313,15 @@ describe('id resolution', () => {
 })
 
 describe('credentials', () => {
+  it('drops a comment that follows a quoted value', () => {
+    assert.deepEqual(parseEnv('A="abc" # token\nB=\'x y\' # c\nC="a#b"\nD="a\\"b" #x\n'), {
+      A: 'abc',
+      B: 'x y',
+      C: 'a#b',
+      D: 'a"b'
+    })
+  })
+
   it('parses env files and lets the environment win', () => {
     assert.deepEqual(parseEnv('# c\nexport A=1\nB="two words"\nC=\'x\' \nD=plain # note\n'), {
       A: '1',
