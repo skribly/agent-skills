@@ -5,9 +5,20 @@
  */
 import { createHash } from 'node:crypto';
 
-export const clean = (value) => String(value ?? '')
-  .replace(/\r\n?/g, '\n')
-  .replace(/<!--[\s\S]*?-->/g, '')
+export function stripComments(text) {
+  let out = '';
+  let from = 0;
+  for (;;) {
+    const open = text.indexOf('<!--', from);
+    if (open < 0) return out + text.slice(from);
+    const close = text.indexOf('-->', open + 4);
+    if (close < 0) return out + text.slice(from);
+    out += text.slice(from, open);
+    from = close + 3;
+  }
+}
+
+export const clean = (value) => stripComments(String(value ?? '').replace(/\r\n?/g, '\n'))
   .replace(/[ \t]+$/gm, '')
   .replace(/\n{3,}/g, '\n\n')
   .trim();
