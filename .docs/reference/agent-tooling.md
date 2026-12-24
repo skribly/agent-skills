@@ -11,6 +11,7 @@ project without being skills themselves. Everything is zero-dependency Node and 
 | `agent-skills hooks install --portable-guard`             | a portable guard: main, force push, AI trailers, secrets, rm -rf outside the repo, agent settings                          |
 | `agent-skills statusline [install]`                       | one short status line: agent, model, branch, task, session tokens                                                          |
 | `agent-skills permissions [--dry-run]`                    | allow lists of read-only commands per agent, from `.skribly/project.json`                                                  |
+| `agent-skills mcp`                                        | a local MCP server over the skill catalogue: list, describe, validate                                                      |
 | `agent-skills mcp-smoke`                                  | starts each configured MCP server, lists its tools, calls one read-only tool                                               |
 | `agent-skills scan <folder>...`                           | security scan of skill folders; `install <source>` runs it first                                                           |
 | `agent-skills audit`                                      | every recorded install with source, version and commit: ok, modified, missing or not recorded                              |
@@ -234,6 +235,27 @@ Entries are added; the person's own allow and deny entries stay. The project's c
 form for Claude Code; Codex, Gemini CLI and OpenCode match by prefix, so extra arguments pass there: keep write flags
 out of the profile's commands. `git diff --output=<file>` is the one write the git read commands can do. Cursor,
 Copilot and Devin keep their allow lists in their own settings, which this command does not write.
+
+## MCP server over the catalogue
+
+```json
+{ "mcpServers": { "agent-skills": { "command": "agent-skills", "args": ["mcp"] } } }
+```
+
+`agent-skills mcp` is a local MCP server on stdin and stdout, so an agent can look skills up without having them
+installed. An agent starts it from its MCP configuration (the entry above is the form of `.mcp.json`); it writes no
+file, starts no program and opens no connection. It has three tools, all marked read-only:
+
+| Tool             | Arguments                                | Answer                                                                      |
+| ---------------- | ---------------------------------------- | --------------------------------------------------------------------------- |
+| `list_skills`    | `category`, `target`, `query` (optional) | name, title, category and invocation of each skill that fits                |
+| `describe_skill` | `name`, `instructions` (optional)        | description, agents, stacks, tags, tokens and files; the text on request    |
+| `validate_skill` | `name` or `path`                         | `valid` and the list of errors of `manifest --check`, the security scan too |
+
+`path` is a skill folder inside the project (the folder the server was started in, or `--project <dir>`). A folder
+outside it, also through a link, and a folder that holds a symbolic link are refused. The rules are those of this
+repository, so a skill written elsewhere can be reported for a missing `metadata.category` although agents load it. The
+protocol is written by hand (`cli/lib/mcp-server.mjs`), so the library keeps zero runtime dependencies.
 
 ## MCP smoke test
 

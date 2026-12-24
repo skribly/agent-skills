@@ -9,7 +9,7 @@
  * `packs` (list.json), `scan` and `lock` (scan.json), `audit` (audit.json), `tokens` (tokens.json),
  * `project export|import` (project.json), `tasks` (tasks.json, copied into skills/task/scripts/lang/), `hooks` and `guard` (hooks.json),
  * `permissions`, `statusline install` and `config` (settings.json), `agent-files` (agent-files.json) and
- * `mcp-smoke` (mcp-smoke.json), `targets` and the install hints (targets.json) speak both, and `help` prints
+ * `mcp-smoke` (mcp-smoke.json), `mcp` (mcp-server.json), `targets` and the install hints (targets.json) speak both, and `help` prints
  * cli/lang/<lang>/help.txt; .docs/reference/cli-language.md lists the rest.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
