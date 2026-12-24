@@ -55,3 +55,8 @@ The repository's own tasks, kept by the generator: `- [ ] **Title.** One or two 
 ### Project knowledge for agents (2026-11-20)
 
 - [ ] **With and without measurement.** Five to ten fixed tasks run with and without the rules and the graph, comparing tokens, time and correctness, published with the skill's evals. Harness ready (2026-12-03: six tasks in `skills/project-docs/evals/measure.json`, `scripts/measure.mjs` scores recorded runs); left: the paid runs themselves, started by a person, and the published table.
+
+
+### Graphics and asset generation with Blender and other tools (proposal, 2026-12-24)
+
+- [ ] **Proposal, to decide: a skill for generating missing graphics and assets with Blender and other graphics programs.** Not planned for implementation yet; first decide whether to add it. The skill would describe the whole process for an agent: list the graphics that are needed but missing, generate each one from a spec through one interface with interchangeable backends (Blender run headless from a Python script with a scene template and parameters, Inkscape or ImageMagick for SVG and conversions, an image model for illustrations), and leave every result as a draft for a person to accept or reject, with the tool and parameters recorded so it can be made again. The main entry of this proposal, with the UI and CMS parts, is in the local tasks of `skribly/ui`.
