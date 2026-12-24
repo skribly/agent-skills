@@ -125,6 +125,9 @@ Usage: agent-skills <command> [options]
   permissions [--project <dir>] [--agents a,b|all] [--dry-run] [--json] [--lang en|pl]
                                         allow lists of read-only commands (git status, diff, log, grep and the
                                         profile's test, lint, typecheck) for claude, codex, gemini, opencode
+  mcp [--project <dir>] [--lang en|pl]
+                                        local MCP server on stdin and stdout with three read-only tools: list the
+                                        skills, describe one, validate a skill (of this repository or of the project)
   mcp-smoke [--project <dir>] [--server name] [--timeout s] [--no-call] [--dry-run] [--json] [--lang en|pl]
                                         start each MCP server the project configures (.mcp.json and the
                                         agents' MCP files), list its tools, call one read-only tool, stop it

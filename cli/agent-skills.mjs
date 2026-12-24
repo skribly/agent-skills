@@ -26,6 +26,7 @@ import {
 import { installHook, uninstallHook, hookStatus } from './lib/hooks.mjs'
 import { installStatusLine, statusLine } from './lib/statusline.mjs'
 import { permissionAgents, writePermissions } from './lib/permissions.mjs'
+import { createServer, serve } from './lib/mcp-server.mjs'
 import { smoke } from './lib/mcp-smoke.mjs'
 import {
   guardAgents,
@@ -712,6 +713,15 @@ async function main(argv) {
       })
       if (opts.json) print(JSON.stringify({ results: r.results, skipped: r.skipped }, null, 2))
       else print(...r.lines)
+      return 0
+    }
+
+    case 'mcp': {
+      const say = await wordsFor(opts)
+      const project = path.resolve(opts.project || process.cwd())
+      if (!existsSync(project)) throw new Error(say('mcpServer.noProject', { dir: project }))
+      if (process.stdin.isTTY) console.error(say('mcpServer.terminal'))
+      await serve(createServer({ repo: REPO, project, version: VERSION }))
       return 0
     }
 

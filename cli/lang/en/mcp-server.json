@@ -1,0 +1,4 @@
+{
+  "mcpServer.noProject": "no folder {dir}",
+  "mcpServer.terminal": "MCP server on stdin and stdout, meant to be started by an agent. Ctrl+C stops it."
+}
