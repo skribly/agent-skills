@@ -33,9 +33,9 @@ One line per check: `ok`, `fail` or `skipped: <why>`. Under the lines, each fail
 - `check-standard.mjs` the tree, README order, `.docs/TODO.md`, hooks, uniform scripts and broken Markdown links (always run with `--links`); `--docs-only` is added when there is no `package.json`.
 - `check-headers.mjs` a header block comment in every source file.
 - `check-licenses.mjs` licences inside the allowlist (needs `package.json`).
-- `check-build.mjs` and `check-wording.mjs` the build output has no comments, source maps or banned wording; skipped with `nothing built` until `dist` exists, so build first when the check matters.
+- `check-build.mjs` and `check-wording.mjs` the build output has no comments, source maps or banned wording; skipped with `nothing built` until `dist` exists, so build first when the check matters. The wording list goes to private site repositories only; elsewhere that check is skipped.
 - `sync-todos.mjs --check` the generated `.docs/TODO.md` is current (core only).
-- `synced-from.json` names the core commit the tools came from; nothing is fetched.
+- `synced-from.json` names the core commit the tools came from; nothing is fetched. A public repository names no commit, on purpose.
 - `agent-files --check` the per-agent files match `AGENTS.md`. `not checked` means the CLI is not beside this copy of the skill: run the command it prints.
 - `package.json scripts` the names `build`, `test`, `lint`, `typecheck` where the repository has the matching tool (the other uniform names belong to `check-standard.mjs`).
 - `git core.hooksPath` equals `.tools/hooks`; `npm run setup` sets it.

@@ -3,7 +3,7 @@
  * Mechanical half of the standard skill. It checks one repository against the Skribly standard by running, read-only,
  * the checks the standard ships in the repository's own .tools/ folder; a tool that core's sync-tools ships and that
  * is absent is a failure ("missing from .tools/: sync it from skribly/core"), only sync-todos.mjs, which belongs to
- * core alone, is skipped when absent: check-standard.mjs (always with --links; with --docs-only when there is no
+ * core alone, and the wording list where the record of the tools does not name it are skipped when absent: check-standard.mjs (always with --links; with --docs-only when there is no
  * package.json), check-headers.mjs, check-licenses.mjs (with a package.json), check-build.mjs and check-wording.mjs
  * (with .tools/wording.json) on a build output folder
  * (dist, site/dist, out/renderer, .next/static of a Next.js app, or the one given with --build), sync-todos.mjs --check, whether .tools/synced-from.json
@@ -102,9 +102,12 @@ function buildChecks(project, build) {
   const folders = build ? [build] : BUILD_DIRS.filter((d) => isDir(path.join(project, ...d.split('/'))));
   const existing = folders.filter((d) => isDir(path.join(project, ...d.split('/'))));
   const wording = isFile(path.join(project, '.tools', 'wording.json'));
+  const record = readJson(path.join(project, '.tools', 'synced-from.json'));
+  const noList = Array.isArray(record?.files) && !record.files.includes('.tools/wording.json');
   const abs = existing.map((d) => path.join(project, ...d.split('/')));
   const detail = existing.join(', ');
-  const wordingTool = () => (wording ? tool(project, 'check-wording.mjs', abs, detail) : failure('check-wording.mjs', [`wording.json ${MISSING}`]));
+  const listed = 'the wording list goes to private site repositories only';
+  const wordingTool = () => (!wording && noList ? skipped('check-wording.mjs', listed) : wording ? tool(project, 'check-wording.mjs', abs, detail) : failure('check-wording.mjs', [`wording.json ${MISSING}`]));
   if (!existing.length) {
     const present = (file) => isFile(path.join(project, '.tools', file));
     return [
@@ -125,6 +128,7 @@ function syncedFrom(project) {
   }
   const record = readJson(file);
   if (!record || typeof record !== 'object') return failure(name, ['.tools/synced-from.json is not valid JSON']);
+  if (record.public === true && typeof record.repo === 'string' && record.commit === undefined) return ok(name, `${record.repo}, a public repository: the source is not named on purpose`);
   if (typeof record.commit !== 'string' || !/^[0-9a-f]{7,40}$/.test(record.commit)) return failure(name, ['.tools/synced-from.json names no source commit']);
   return ok(name, `${record.source || 'unknown source'} ${record.commit.slice(0, 7)}`);
 }
