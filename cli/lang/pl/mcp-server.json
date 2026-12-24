@@ -1,0 +1,4 @@
+{
+  "mcpServer.noProject": "nie ma folderu {dir}",
+  "mcpServer.terminal": "Serwer MCP na stdin i stdout, uruchamia go agent. Ctrl+C go zatrzymuje."
+}

@@ -130,6 +130,9 @@ Użycie: agent-skills <polecenie> [opcje]
   permissions [--project <dir>] [--agents a,b|all] [--dry-run] [--json] [--lang en|pl]
                                         listy dozwolonych poleceń tylko do odczytu (git status, diff, log, grep
                                         oraz test, lint, typecheck z profilu) dla claude, codex, gemini, opencode
+  mcp [--project <dir>] [--lang en|pl]
+                                        lokalny serwer MCP na stdin i stdout, trzy narzędzia tylko do odczytu:
+                                        lista skilli, opis jednego, walidacja skilla (z tego repozytorium lub projektu)
   mcp-smoke [--project <dir>] [--server name] [--timeout s] [--no-call] [--dry-run] [--json] [--lang en|pl]
                                         uruchamia każdy serwer MCP, który projekt konfiguruje (.mcp.json i pliki
                                         MCP agentów), wypisuje jego narzędzia, wywołuje jedno tylko do odczytu,

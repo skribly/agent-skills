@@ -14,7 +14,7 @@ command group can keep its words in its own file, `cli/lang/<lang>/<group>.json`
 `install.json`, update uses `update.json`, vendors uses `vendors.json`, manifest uses `manifest.json`, list and packs
 use `list.json`, scan and lock use `scan.json`, tokens uses `tokens.json`, project export and import use
 `project.json`, tasks uses `tasks.json`, hooks and guard use `hooks.json`, permissions, statusline install and config
-use `settings.json`, agent-files uses `agent-files.json`, mcp-smoke uses `mcp-smoke.json`, drift uses `drift.json`,
+use `settings.json`, agent-files uses `agent-files.json`, mcp-smoke uses `mcp-smoke.json`, mcp uses `mcp-server.json`, drift uses `drift.json`,
 eval uses `eval.json`, rules --write uses `rules-files.json`, targets and the install hints use `targets.json`),
 merged into the language. The help is one plain text per language, `cli/lang/<lang>/help.txt`; `test/lang-help.test.mjs`
 holds both to the same commands, options and examples.
@@ -43,6 +43,7 @@ holds both to the same commands, options and examples.
 | `hooks`, `guard`                                    | every line and error; an agent's hook note and the guard's reasons stay English                    |
 | `permissions`, `statusline install`, `config`       | every line and error; the reasons a profile command is skipped stay English                        |
 | `agent-files`, `mcp-smoke`                          | every line and error; the status column of mcp-smoke and server stderr stay as they are            |
+| `mcp`                                               | the start note and the error; tool names, descriptions and answers stay English                    |
 | everything else                                     | not yet: English only                                                                              |
 
 `--json` always prints English, so a script reads the same words whatever `--lang` or `AGENT_SKILLS_LANG` says.
