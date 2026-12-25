@@ -328,7 +328,7 @@ describe('the hook as a program', () => {
         })
     } finally {
       server.close()
-      rmSync(t.box.dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 })
+      rmSync(t.box.dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 })
     }
   })
 })
