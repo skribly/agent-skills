@@ -286,6 +286,26 @@ describe('standard script', () => {
     }
   })
 
+  it('skips the wording list where the record of the tools leaves it out, and accepts the record of a public repository', () => {
+    const box = sandbox()
+    try {
+      fake(box, 'check-build.mjs')
+      fake(box, 'check-wording.mjs')
+      const check = (name) => JSON.parse(run(box, '--json').out).checks.find((c) => c.name === name)
+      const record = (value) => put(box, '.tools/synced-from.json', JSON.stringify(value))
+      record({ public: true, repo: 'o/r', files: ['.tools/check-wording.mjs'] })
+      assert.equal(check('check-wording.mjs').status, 'skipped')
+      assert.equal(check('synced-from.json').status, 'ok')
+      put(box, 'dist/index.html', '<p>x</p>')
+      assert.equal(check('check-wording.mjs').status, 'skipped')
+      record({ public: true, files: ['.tools/wording.json'] })
+      assert.equal(check('check-wording.mjs').status, 'fail')
+      assert.equal(check('synced-from.json').status, 'fail')
+    } finally {
+      box.cleanup()
+    }
+  })
+
   it('reports the source commit of the tools and fails when there is none', () => {
     const box = sandbox()
     try {

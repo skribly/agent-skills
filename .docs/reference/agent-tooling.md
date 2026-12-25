@@ -9,6 +9,7 @@ project without being skills themselves. Everything is zero-dependency Node and 
 | `agent-skills guard "<command>"`                          | says whether the guard would stop a command                                                                                |
 | `agent-skills hooks install --test-guard`                 | a test guard hook: an edit that weakens a test asks the person                                                             |
 | `agent-skills hooks install --portable-guard`             | a portable guard: main, force push, AI trailers, secrets, rm -rf outside the repo, agent settings                          |
+| `agent-skills hooks install --work-record --paid api`     | tokens and check results of a session go to your Skribly Tracker                                                           |
 | `agent-skills statusline [install]`                       | one short status line: agent, model, branch, task, session tokens                                                          |
 | `agent-skills permissions [--dry-run]`                    | allow lists of read-only commands per agent, from `.skribly/project.json`                                                  |
 | `agent-skills mcp`                                        | a local MCP server over the skill catalogue: list, describe, validate                                                      |
@@ -68,6 +69,12 @@ Notes per agent:
 - **Codex** runs a project hook only in a trusted project and only after the person approves it in `/hooks`; a later
   change to `.codex/hooks.json` needs approval again. Hooks are on by default. Its `ask` is parsed but not supported
   (the tool would run), so the guard blocks with exit 2 and a reason that tells the agent to ask the person.
+  It runs a hook in the folder the session was started in and names no project folder variable, so the command
+  (`cli/lib/codex-hook.mjs`, used by every Codex hook here) finds the project first. It goes up to the nearest folder
+  with a `.git` entry and takes, of the folders on that way, the outermost that holds the hook file and a
+  `.codex/hooks.json` naming it; without git only the folder Codex was started in counts. A guard that is missing,
+  breaks or has no `node` to run it blocks with exit 2 and says so; the work record then ends with 0. `commandWindows`
+  does the same through `cmd /c`.
 - **Antigravity CLI** replaced Gemini CLI on 2026-06-18. It sends `toolCall.name` and `toolCall.args.CommandLine` in
   camelCase and documents no exit codes, so the guard always answers in JSON. Its timeout is in seconds. The hook runs
   `node .agents/hooks/delete-guard.mjs` from the workspace folder, since Antigravity names no project folder variable.
@@ -186,7 +193,7 @@ agent-skills hooks status --portable-guard
 agent-skills hooks uninstall --portable-guard
 ```
 
-The portable guard (`shared/scripts/guard.mjs`, copied to `.agents/hooks/guard.mjs`) denies with exit 2 and a reason: a commit or push straight to `main` that is not a merge from `develop`, a force push, an AI trailer in a commit message, a secret in a tracked file, `rm -rf` outside the repository, and edits to `.git/hooks` or agent settings files. A push to `develop` passes. The plugin `hooks/hooks.json` lists no hook until the owner has read this guard.
+The portable guard (`shared/scripts/guard.mjs`, copied to `.agents/hooks/guard.mjs`) denies with exit 2 and a reason: a commit or push straight to `main` that is not a merge from `develop`, a force push, an AI trailer in a commit message, a secret in a tracked file, `rm -rf` outside the repository, and edits to `.git/hooks`, `.agents/hooks/` or agent settings files (file tools, patches and the shell commands that usually write; reading them passes). It is a seat belt, not a sandbox: a script or an interpreter can still do all of this. A push to `develop` passes. The plugin `hooks/hooks.json` lists no hook until the owner has read this guard.
 
 | Agent               | File                    | Hook                                                             |
 | ------------------- | ----------------------- | ---------------------------------------------------------------- |
@@ -197,6 +204,59 @@ The portable guard (`shared/scripts/guard.mjs`, copied to `.agents/hooks/guard.m
 
 When an agent changes its format, update `cli/lib/agent-guard.mjs` (`TEST_WIRING`), `shared/scripts/test-guard.mjs`,
 this table, `test/fixtures/test-guard/cases.json` and `test/test-guard.test.mjs` together.
+
+## Work record
+
+```bash
+agent-skills hooks install --work-record --paid subscription  # or api: how your agents are paid for
+agent-skills hooks status --work-record                       # wired where, on for you or not, the last try
+agent-skills hooks install --work-record --paid off           # off for you, the hook files stay for the others
+agent-skills hooks uninstall --work-record
+```
+
+Not a guard: this hook (`shared/scripts/work-record.mjs`, copied to `.agents/hooks/work-record.mjs`) tells Skribly
+Tracker what a session used and which checks it ran, so an issue shows what its work cost and what was tested. It
+always exits 0 and prints nothing.
+
+**Who decides.** The files are the repository's, the choice is the person's and lives outside it, in
+`~/.config/agent-skills/work-record.json`, by project path (a linked worktree follows its main checkout). The address and
+the token are the ones of the `task` skill (`SKRIBLY_TRACKER_URL`, `SKRIBLY_TRACKER_TOKEN`), from the environment or
+`credentials.env`, and never from the repository. The address must be `https`, or `http` on this computer.
+
+**On which issue.** The one task in `.tasks/` that came from Skribly Tracker and whose `STATE.md` names the current
+branch. With none or several nothing is sent, and what was used meanwhile is not counted later. After a change of
+branch the session of the old issue ends and one of the new issue starts.
+
+| Sent                   | From                                                                                                                             |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| tokens by model        | the agent's own counts in its transcript: Claude Code with its subagents, every message once; Codex the difference of its totals |
+| a check and its result | Claude Code only: `test`, `lint`, `typecheck`, `build` of `.skribly/project.json`, or a package script of such a name or `check` |
+| the rules in force     | the name and SHA-256 of `AGENTS.md`, once per session                                                                            |
+
+There is no price table here, so tokens of a paid API carry no amount and the Tracker counts them as unpriced; Skribly
+Agent, which has one, sends amounts. Never sent: a prompt, an answer, the output of a command, a file. Of a check only
+the known part of its command is sent, with `…` for arguments, since an argument can hold a key.
+
+**A result is sent only where it is certain.** A command with a pipe, `;`, `||` or a second line, one in the background
+and one that timed out say nothing about the check; of a failed `a && b` nobody knows which part failed. Codex does not
+document an exit code in its hook input, so its checks are not sent.
+
+| Agent       | File                    | Events                                                                                        |
+| ----------- | ----------------------- | --------------------------------------------------------------------------------------------- |
+| Claude Code | `.claude/settings.json` | `SessionStart`, `PostToolUse` and `PostToolUseFailure` (matcher `Bash`), `Stop`, `SessionEnd` |
+| Codex       | `.codex/hooks.json`     | `SessionStart`, `Stop`, `SessionEnd`                                                          |
+
+- The entries run with `async: true`. `SessionEnd` cannot, so the hook hands the end over to a process of its own and
+  returns at once.
+- What does not arrive waits in `~/.config/agent-skills/work-record/` and goes out at the next event of the same session.
+  An entry the Tracker refuses for good is dropped. A session's file is deleted after 30 days.
+- Inside Skribly Agent the hook is silent, because the app reports itself.
+- Not known to it: approvals a person gave in the terminal, and the tokens of a Codex subagent, which has its own file.
+
+The transcript of Codex is no stable interface by its own documentation. When a format changes, update
+`shared/scripts/work-record.mjs`, the samples in `test/fixtures/work-record/` and `test/work-record.test.mjs` together.
+Vendor pages read on 2026-12-25: [Claude Code hooks](https://code.claude.com/docs/en/hooks),
+[Codex hooks](https://learn.chatgpt.com/docs/hooks).
 
 ## Status line
 
