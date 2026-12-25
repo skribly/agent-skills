@@ -103,7 +103,8 @@ function hookCommand(box, agent) {
   if (agent === 'antigravity') return data['agent-skills-delete-guard'].PreToolUse[0].hooks[0].command
   const list = (w.shape === 'root' ? data : data.hooks)[w.event]
   const entry = list.find((e) => JSON.stringify(e).includes('delete-guard.mjs'))
-  return entry.hooks ? entry.hooks[0].command : (entry.command ?? entry.bash)
+  const hook = entry.hooks?.[0] ?? entry
+  return hook.commandWindows ?? hook.command ?? hook.bash
 }
 
 function runHook(box, agent, input, { as = agent, vars } = {}) {

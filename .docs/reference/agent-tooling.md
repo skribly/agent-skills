@@ -69,6 +69,9 @@ Notes per agent:
 - **Codex** runs a project hook only in a trusted project and only after the person approves it in `/hooks`; a later
   change to `.codex/hooks.json` needs approval again. Hooks are on by default. Its `ask` is parsed but not supported
   (the tool would run), so the guard blocks with exit 2 and a reason that tells the agent to ask the person.
+  It runs a hook in the folder the session was started in and names no project folder variable, so the command looks for
+  the hook file from there upwards (`cli/lib/codex-hook.mjs`, used by every Codex hook here). On Windows
+  (`commandWindows`) the path stays relative: start Codex in the project folder there.
 - **Antigravity CLI** replaced Gemini CLI on 2026-06-18. It sends `toolCall.name` and `toolCall.args.CommandLine` in
   camelCase and documents no exit codes, so the guard always answers in JSON. Its timeout is in seconds. The hook runs
   `node .agents/hooks/delete-guard.mjs` from the workspace folder, since Antigravity names no project folder variable.

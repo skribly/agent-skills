@@ -20,6 +20,7 @@ import {
   PAID,
   paidIn
 } from '../../shared/scripts/work-record.mjs'
+import { codexHook } from './codex-hook.mjs'
 import { insideProject, objectAt, readJsonObject, writeJsonObject } from './json-file.mjs'
 import { REPO } from './paths.mjs'
 import { text } from './lang.mjs'
@@ -30,13 +31,13 @@ const SOURCE = path.join(REPO, 'shared', 'scripts', 'work-record.mjs')
 const TIMEOUT = 120
 const END_TIMEOUT = 3
 
-const entry = (command, { matcher, end = false } = {}) => ({
+const entry = (run, { matcher, end = false } = {}) => ({
   ...(matcher ? { matcher } : {}),
-  hooks: [{ type: 'command', command, ...(end ? { timeout: END_TIMEOUT } : { async: true, timeout: TIMEOUT }) }]
+  hooks: [{ type: 'command', ...run, ...(end ? { timeout: END_TIMEOUT } : { async: true, timeout: TIMEOUT }) }]
 })
 
-const CLAUDE = `node "\${CLAUDE_PROJECT_DIR:-.}/${HOOK}" --agent claude`
-const CODEX = `node ${HOOK} --agent codex`
+const CLAUDE = { command: `node "\${CLAUDE_PROJECT_DIR:-.}/${HOOK}" --agent claude` }
+const CODEX = codexHook(HOOK)
 
 export const WORK_RECORD_WIRING = {
   claude: {

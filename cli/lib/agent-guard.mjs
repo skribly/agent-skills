@@ -29,6 +29,7 @@
 
 import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import { codexHook } from './codex-hook.mjs'
 import { insideProject, objectAt, readJsonObject, writeJsonObject } from './json-file.mjs'
 import { runSync } from '../../shared/scripts/launch.mjs'
 import { REPO } from './paths.mjs'
@@ -98,7 +99,7 @@ export const WIRING = {
   codex: {
     file: '.codex/hooks.json',
     event: 'PreToolUse',
-    entry: { matcher: 'Bash', hooks: [{ type: 'command', command: run('codex'), timeout: TIMEOUT }] },
+    entry: { matcher: 'Bash', hooks: [{ type: 'command', ...codexHook(GUARD), timeout: TIMEOUT }] },
     answer: 'blocks with exit 2 and the reason',
     hint: 'Codex runs a project hook only in a trusted project and only after you approve it in /hooks; approve it again after every change to .codex/hooks.json.'
   },
@@ -220,7 +221,7 @@ export const TEST_WIRING = {
   codex: {
     file: '.codex/hooks.json',
     event: 'PreToolUse',
-    entry: { matcher: 'Bash|apply_patch', hooks: [{ type: 'command', command: testRun('codex'), timeout: TIMEOUT }] },
+    entry: { matcher: 'Bash|apply_patch', hooks: [{ type: 'command', ...codexHook(TEST_GUARD), timeout: TIMEOUT }] },
     answer: 'blocks with exit 2 and the reason',
     hint: `${WIRING.codex.hint} File edits are checked where Codex sends apply_patch to PreToolUse; shell commands always.`
   },
@@ -281,7 +282,7 @@ export const PORTABLE_WIRING = {
     event: 'PreToolUse',
     entry: {
       matcher: 'Bash|apply_patch',
-      hooks: [{ type: 'command', command: portableRun('codex'), timeout: TIMEOUT }]
+      hooks: [{ type: 'command', ...codexHook(PORTABLE_GUARD), timeout: TIMEOUT }]
     },
     answer: 'blocks with exit 2 and the reason',
     hint: WIRING.codex.hint
