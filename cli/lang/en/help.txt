@@ -120,6 +120,10 @@ Usage: agent-skills <command> [options]
                                         portable guard: a commit or push straight to main, a force push, an AI
                                         trailer, a secret, rm -rf outside the repository, or an edit of .git/hooks
                                         or agent settings is denied (claude, codex, gemini, cursor)
+  hooks install|uninstall|status --work-record [--paid api|subscription|off] [--agents a,b|all] [--project <dir>]
+                                        work record: tells your Skribly Tracker the tokens and the check results of
+                                        a session, on the issue of its branch; on only for who chooses it
+                                        (claude, codex; --dry-run, --lang en|pl)
   guard "<command>" [--project <dir>] [--lang en|pl]
                                         say whether the delete guard would stop a command
   permissions [--project <dir>] [--agents a,b|all] [--dry-run] [--json] [--lang en|pl]

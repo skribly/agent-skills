@@ -125,6 +125,10 @@ Użycie: agent-skills <polecenie> [opcje]
                                         przenośny strażnik: commit albo push prosto na main, force push, stopka AI,
                                         sekret, rm -rf poza repozytorium albo edycja .git/hooks lub ustawień agenta
                                         jest odmawiana (claude, codex, gemini, cursor)
+  hooks install|uninstall|status --work-record [--paid api|subscription|off] [--agents a,b|all] [--project <dir>]
+                                        zapis pracy: przekazuje Twojemu Skribly Tracker tokeny i wyniki sprawdzeń
+                                        sesji, do zadania z jej gałęzi; działa tylko u osoby, która to wybierze
+                                        (claude, codex; --dry-run, --lang en|pl)
   guard "<command>" [--project <dir>] [--lang en|pl]
                                         mówi, czy strażnik usuwania zatrzymałby polecenie
   permissions [--project <dir>] [--agents a,b|all] [--dry-run] [--json] [--lang en|pl]
