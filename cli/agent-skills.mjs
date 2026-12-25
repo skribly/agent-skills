@@ -42,6 +42,7 @@ import {
   uninstallPortableGuard,
   uninstallTestGuard
 } from './lib/agent-guard.mjs'
+import { installWorkRecord, uninstallWorkRecord, workRecordAgents, workRecordStatus } from './lib/work-record.mjs'
 import { forgetGone, install, resolveTargetList, shadowProblems, sync, uninstall } from './lib/installer.mjs'
 import { REPO } from './lib/paths.mjs'
 import { formatFinding, scanSkills } from './lib/skill-scan.mjs'
@@ -97,6 +98,7 @@ export function parseArgs(argv) {
     'skills-dir',
     'pack',
     'out',
+    'paid',
     'lang'
   ])
   for (let i = 0; i < argv.length; i++) {
@@ -664,6 +666,15 @@ async function main(argv) {
         else throw new Error(say('hooks.usagePortableGuard'))
         return 0
       }
+      if (opts['work-record']) {
+        const agents = opts.agents ? workRecordAgents(opts.agents) : undefined
+        const choices = { agents, dryRun: Boolean(opts['dry-run']), say }
+        if (action === 'install') print(...installWorkRecord(project, { ...choices, paid: opts.paid }).lines)
+        else if (action === 'uninstall') print(...uninstallWorkRecord(project, choices).lines)
+        else if (action === 'status') print(...workRecordStatus(project, { say }).lines)
+        else throw new Error(say('hooks.usageWorkRecord'))
+        return 0
+      }
       if (action === 'install')
         print(...installHook(project, { force: Boolean(opts.force), dryRun: Boolean(opts['dry-run']), say }).lines)
       else if (action === 'uninstall') print(...uninstallHook(project, { dryRun: Boolean(opts['dry-run']), say }).lines)
@@ -677,6 +688,7 @@ async function main(argv) {
         print(guardStatus(project, say).line)
         print(testGuardStatus(project, say).line)
         print(portableGuardStatus(project, say).line)
+        print(...workRecordStatus(project, { say }).lines)
       } else throw new Error(say('hooks.usage'))
       return 0
     }

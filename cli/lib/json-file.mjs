@@ -2,10 +2,20 @@
  * Reads and writes the JSON settings files of coding agents (.claude/settings.json, .gemini/settings.json,
  * .codex/hooks.json, opencode.json and their like) for the commands that merge entries into them. A file that is not
  * a JSON object stops the command with a message and is never overwritten; the first write keeps a
- * <file>.bak-agent-skills copy. Every path is checked to stay inside the project folder, symbolic links included.
+ * <file>.bak-agent-skills copy, never through a link that already has that name. Every path is checked to stay inside
+ * the project folder, symbolic links included.
  */
 
-import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
+import {
+  constants,
+  copyFileSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  writeFileSync
+} from 'node:fs'
 import path from 'node:path'
 
 const isLink = (p) => {
@@ -43,9 +53,17 @@ export function readJsonObject(file) {
   }
 }
 
+function keepFirst(file) {
+  try {
+    copyFileSync(file, `${file}.bak-agent-skills`, constants.COPYFILE_EXCL)
+  } catch (error) {
+    if (error.code !== 'EEXIST') throw error
+  }
+}
+
 export function writeJsonObject(file, data) {
   mkdirSync(path.dirname(file), { recursive: true })
-  if (existsSync(file) && !existsSync(`${file}.bak-agent-skills`)) copyFileSync(file, `${file}.bak-agent-skills`)
+  if (existsSync(file)) keepFirst(file)
   writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`)
 }
 

@@ -1,0 +1,4 @@
+{"timestamp": "2026-12-25T10:00:00.000Z", "type": "turn_context", "payload": {"cwd": "/work", "model": "gpt-5.2-codex"}}
+{"timestamp": "2026-12-25T10:00:00.000Z", "type": "event_msg", "payload": {"type": "token_count", "info": {"total_token_usage": {"input_tokens": 1500, "cached_input_tokens": 900, "output_tokens": 80, "reasoning_output_tokens": 0, "total_tokens": 1580}}}}
+{"type": "event_msg", "payload": {"type": "token_count", "info": null}}
+{"timestamp": "2026-12-25T10:00:00.000Z", "type": "event_msg", "payload": {"type": "token_count", "info": {"total_token_usage": {"input_tokens": 1700, "cached_input_tokens": 1000, "output_tokens": 95, "reasoning_output_tokens": 0, "total_tokens": 1795}}}}
