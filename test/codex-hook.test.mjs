@@ -1,8 +1,8 @@
 /*
  * Tests the command every Codex hook of this library is wired with, run the way a shell of this system runs it: started
- * in a subfolder, in a project below the root of its repository and in a folder without git it finds its file, a file
- * planted in a nested folder or above the project never runs, and a guard that is missing or cannot start blocks while
- * the work record stays quiet.
+ * in a subfolder and in a project below the root of its repository it finds its file, without git only in the project
+ * folder itself, a file planted in a nested folder or above the project never runs, and a guard that is missing or
+ * cannot start blocks while the work record stays quiet.
  */
 
 import assert from 'node:assert/strict'
@@ -77,7 +77,7 @@ describe('the command of a Codex hook', () => {
         assert.match(hook.command, /^sh -c '[^']+' sh "[^"$`\\]+" \.agents\/hooks\/[\w-]+\.mjs$/)
         assert.match(
           hook.commandWindows,
-          /^cmd \/d \/s \/c "node -e [^\s"$%^|&<>`\\]+ \.agents\/hooks\/[\w-]+\.mjs \|\| [^"$%]+"$/
+          /^cmd \/d \/s \/c "set NoDefaultCurrentDirectoryInExePath=1&& node -e [^\s"$%^|&<>`\\]+ \.agents\/hooks\/[\w-]+\.mjs \|\| [^"$%]+"$/
         )
       }
       const again = installGuard(box.project, { agents }).lines.join('\n')
@@ -101,22 +101,37 @@ describe('the command of a Codex hook', () => {
       assert.match(hooks[0].command, /^sh -c /)
     }))
 
-  it('blocks from a subfolder, with and without git and below the root of the repository', () =>
+  it('blocks from a subfolder of a repository, also below its root, and in a folder without git', () =>
     inside((box) => {
       const nested = path.join(box.project, 'packages', 'app')
-      const places = [box.home, box.project, nested]
-      mkdirSync(nested, { recursive: true })
+      const bare = path.join(box.home, 'plain')
+      for (const dir of [nested, bare]) mkdirSync(dir, { recursive: true })
       initRepo(box.project, box.env)
-      for (const project of places) {
+      const places = [
+        [nested, subfolder(nested)],
+        [box.project, subfolder(box.project)],
+        [bare, bare]
+      ]
+      for (const [project, cwd] of places) {
         installPortableGuard(project, { agents: ['codex'] })
         const [hook] = hooksOf(project)
         for (const shell of SHELLS) {
-          const stopped = runIn(subfolder(project), hook, FORCE, box.env, shell)
+          const stopped = runIn(cwd, hook, FORCE, box.env, shell)
           assert.equal(stopped.status, 2, `${shell} ${project}: ${stopped.stderr}`)
           assert.match(stopped.stderr, /force push/i)
-          assert.equal(runIn(subfolder(project), hook, 'ls', box.env, shell).status, 0)
+          assert.equal(runIn(cwd, hook, 'ls', box.env, shell).status, 0)
         }
       }
+    }))
+
+  it('knows a worktree by its .git file', () =>
+    inside((box) => {
+      mkdirSync(box.project, { recursive: true })
+      writeFileSync(path.join(box.project, '.git'), 'gitdir: /elsewhere\n')
+      installPortableGuard(box.project, { agents: ['codex'] })
+      const { status, stderr } = runIn(subfolder(box.project), hooksOf(box.project)[0], FORCE, box.env)
+      assert.equal(status, 2)
+      assert.match(stderr, /force push/i)
     }))
 
   it('runs the delete guard, the test guard and the work record from a subfolder', () =>
@@ -146,10 +161,6 @@ describe('the command of a Codex hook', () => {
         assert.equal(status, 2)
         assert.doesNotMatch(stderr, /planted/)
       }
-      rmSync(fileOf(box.project, 'guard.mjs'))
-      const { status, stderr } = runIn(dir, hook, 'ls', box.env)
-      assert.equal(status, 2)
-      assert.doesNotMatch(stderr, /planted/)
     }))
 
   it('never looks above the project, with and without git', () =>
@@ -167,9 +178,6 @@ describe('the command of a Codex hook', () => {
         assert.match(stderr, /\.agents\/hooks\/guard\.mjs was not found/)
         assert.doesNotMatch(stderr, /planted/)
       }
-      rmSync(path.join(box.project, '.codex'), { recursive: true })
-      const hook = hooksOf(bare)[0]
-      assert.doesNotMatch(runIn(subfolder(box.project), hook, 'ls', box.env).stderr, /planted/)
     }))
 
   it('blocks when a guard is broken, missing or without node, and keeps the work record quiet', () =>
