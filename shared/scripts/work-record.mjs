@@ -6,7 +6,8 @@
  * Off until a person chooses it. `agent-skills hooks install --work-record --paid api|subscription` writes the choice
  * to work-record.json in the person's own config folder, by project path, so a colleague who has the same hook file from
  * the repository sends nothing. The address and the token come from the person's environment or credentials.env, as for
- * the task skill, and never from the repository. Inside Skribly Agent the hook is silent: the app reports itself.
+ * the task skill, and never from the repository. A token with a character no header can carry counts as none, since the
+ * error of the request would repeat it. Inside Skribly Agent the hook is silent: the app reports itself.
  *
  * What is sent, and what is not
  * - The issue is the one task of `.tasks/` whose STATE.md names the current branch and that came from Skribly Tracker.
@@ -144,9 +145,9 @@ export function credentials(env = process.env) {
   const value = (name) =>
     env[`SKRIBLY_${name}`] || env[`SKRYBA_${name}`] || kept[`SKRIBLY_${name}`] || kept[`SKRYBA_${name}`] || ''
   const url = value('TRACKER_URL').replace(/\/+$/u, '')
-  const token = value('TRACKER_TOKEN')
+  const token = value('TRACKER_TOKEN').trim()
   const safe = /^https:\/\//u.test(url) || /^http:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:\/|$)/u.test(url)
-  return safe && token ? { url, token } : null
+  return safe && /^[\x20-\x7e]+$/u.test(token) ? { url, token } : null
 }
 
 export function issueOf({ root, main, branch }) {

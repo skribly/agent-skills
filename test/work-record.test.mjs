@@ -10,7 +10,7 @@ import { createServer } from 'node:http'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { describe, it } from 'node:test'
-import { checksOf, credentials, report } from '../shared/scripts/work-record.mjs'
+import { checksOf, credentials, gitPlaces, report } from '../shared/scripts/work-record.mjs'
 import { git, initRepo, REPO, sandbox } from './helpers.mjs'
 
 const FIXTURES = path.join(REPO, 'test', 'fixtures', 'work-record')
@@ -31,7 +31,7 @@ function setUp({ paid = 'subscription', agent = 'claude' } = {}) {
   task(box, 'WEB-1', 'feat/web-1')
   const config = box.env.AGENT_SKILLS_CONFIG_DIR
   mkdirSync(config, { recursive: true })
-  const root = git(['rev-parse', '--show-toplevel'], { cwd: box.project, env: box.env })
+  const root = gitPlaces(box.project).main
   if (paid) writeFileSync(path.join(config, 'work-record.json'), JSON.stringify({ projects: { [root]: { paid } } }))
   const env = { ...box.env, SKRIBLY_TRACKER_URL: 'https://tracker.test/', SKRIBLY_TRACKER_TOKEN: 'test-token' }
   delete env.SKRIBLY_TERMINAL
@@ -280,6 +280,8 @@ describe('the parts', () => {
         url: 'https://t.test',
         token: 'a b'
       })
+      const broken = { ...box.env, SKRIBLY_TRACKER_URL: 'https://t.test', SKRIBLY_TRACKER_TOKEN: 'a\nb' }
+      assert.equal(credentials(broken), null)
     } finally {
       box.cleanup()
     }

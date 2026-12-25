@@ -28,7 +28,7 @@ const MARK = 'hooks/work-record.mjs'
 const HOOK = '.agents/hooks/work-record.mjs'
 const SOURCE = path.join(REPO, 'shared', 'scripts', 'work-record.mjs')
 const TIMEOUT = 120
-const END_TIMEOUT = 5
+const END_TIMEOUT = 3
 
 const entry = (command, { matcher, end = false } = {}) => ({
   ...(matcher ? { matcher } : {}),
