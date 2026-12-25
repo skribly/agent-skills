@@ -69,6 +69,12 @@ Notes per agent:
 - **Codex** runs a project hook only in a trusted project and only after the person approves it in `/hooks`; a later
   change to `.codex/hooks.json` needs approval again. Hooks are on by default. Its `ask` is parsed but not supported
   (the tool would run), so the guard blocks with exit 2 and a reason that tells the agent to ask the person.
+  It runs a hook in the folder the session was started in and names no project folder variable, so the command
+  (`cli/lib/codex-hook.mjs`, used by every Codex hook here) finds the project first. It goes up to the nearest folder
+  with a `.git` entry and takes, of the folders on that way, the outermost that holds the hook file and a
+  `.codex/hooks.json` naming it; without git only the folder Codex was started in counts. A guard that is missing,
+  breaks or has no `node` to run it blocks with exit 2 and says so; the work record then ends with 0. `commandWindows`
+  does the same through `cmd /c`.
 - **Antigravity CLI** replaced Gemini CLI on 2026-06-18. It sends `toolCall.name` and `toolCall.args.CommandLine` in
   camelCase and documents no exit codes, so the guard always answers in JSON. Its timeout is in seconds. The hook runs
   `node .agents/hooks/delete-guard.mjs` from the workspace folder, since Antigravity names no project folder variable.
@@ -187,7 +193,7 @@ agent-skills hooks status --portable-guard
 agent-skills hooks uninstall --portable-guard
 ```
 
-The portable guard (`shared/scripts/guard.mjs`, copied to `.agents/hooks/guard.mjs`) denies with exit 2 and a reason: a commit or push straight to `main` that is not a merge from `develop`, a force push, an AI trailer in a commit message, a secret in a tracked file, `rm -rf` outside the repository, and edits to `.git/hooks` or agent settings files. A push to `develop` passes. The plugin `hooks/hooks.json` lists no hook until the owner has read this guard.
+The portable guard (`shared/scripts/guard.mjs`, copied to `.agents/hooks/guard.mjs`) denies with exit 2 and a reason: a commit or push straight to `main` that is not a merge from `develop`, a force push, an AI trailer in a commit message, a secret in a tracked file, `rm -rf` outside the repository, and edits to `.git/hooks`, `.agents/hooks/` or agent settings files (file tools, patches and the shell commands that usually write; reading them passes). It is a seat belt, not a sandbox: a script or an interpreter can still do all of this. A push to `develop` passes. The plugin `hooks/hooks.json` lists no hook until the owner has read this guard.
 
 | Agent               | File                    | Hook                                                             |
 | ------------------- | ----------------------- | ---------------------------------------------------------------- |
