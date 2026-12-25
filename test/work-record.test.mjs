@@ -60,6 +60,21 @@ function setUp({ paid = 'subscription', agent = 'claude' } = {}) {
   return { box, env, transcript, calls, answers, send, bash, add, of, config }
 }
 
+async function removeFreed(dir) {
+  const until = Date.now() + 10_000
+  for (;;) {
+    try {
+      rmSync(dir, { recursive: true, force: true })
+      return
+    } catch (error) {
+      if (error.code !== 'EBUSY' || Date.now() > until) throw error
+      await new Promise((resolve) => {
+        setTimeout(resolve, 100)
+      })
+    }
+  }
+}
+
 async function inside(options, work) {
   const t = setUp(options)
   try {
@@ -328,7 +343,7 @@ describe('the hook as a program', () => {
         })
     } finally {
       server.close()
-      rmSync(t.box.dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 })
+      await removeFreed(t.box.dir)
     }
   })
 })
