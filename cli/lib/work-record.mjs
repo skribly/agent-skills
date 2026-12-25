@@ -37,7 +37,7 @@ const entry = (run, { matcher, end = false } = {}) => ({
 })
 
 const CLAUDE = { command: `node "\${CLAUDE_PROJECT_DIR:-.}/${HOOK}" --agent claude` }
-const CODEX = codexHook(HOOK)
+const CODEX = codexHook(HOOK, { guard: false })
 
 export const WORK_RECORD_WIRING = {
   claude: {

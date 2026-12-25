@@ -13,7 +13,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
-- **Codex hooks run from a subfolder.** The guards and the work record were wired with a path relative to the folder Codex was started in, so in a subfolder the file was not found and a guard did not run. The command now looks for it upwards. Run `hooks install` again and approve the hooks once more in `/hooks`; on Windows Codex still has to be started in the project folder.
+- **Codex hooks run from a subfolder.** The guards and the work record were wired with a path relative to the folder Codex was started in, so in a subfolder the file was not found and a guard let the command through. The command now finds the project by its own `.codex/hooks.json`, never above the root of the repository, on Windows too. A guard that is missing, breaks or has no `node` blocks with a message instead of letting the command through. Run `hooks install` again and approve the hooks once more in `/hooks`.
+- **The portable guard protects the hook files.** An edit to a file in `.agents/hooks/` or to `.agents/hooks.json` is refused like one to the agent settings.
 - The standard check no longer calls two correct repositories wrong: one whose record of the tools leaves out the wording list, and a public one whose record names no source commit.
 - The tracker credentials file drops a comment that follows a quoted value (`KEY="abc" # note`) instead of keeping the quotes in the token.
 - The rules check orders a prerelease version (`2.0.0-rc.1`) before its release and ignores build metadata, so a prerelease below a rule's version floor is reported.

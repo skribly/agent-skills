@@ -104,21 +104,25 @@ function hookCommand(box, agent) {
   const list = (w.shape === 'root' ? data : data.hooks)[w.event]
   const entry = list.find((e) => JSON.stringify(e).includes('delete-guard.mjs'))
   const hook = entry.hooks?.[0] ?? entry
-  return hook.commandWindows ?? hook.command ?? hook.bash
+  return (process.platform === 'win32' && hook.commandWindows) || (hook.command ?? hook.bash)
 }
 
 function runHook(box, agent, input, { as = agent, vars } = {}) {
   const env = { ...box.env }
   for (const key of PROJECT_VARS) delete env[key]
   Object.assign(env, vars ?? (PROJECT_DIR[as] ? { [PROJECT_DIR[as]]: box.project } : {}))
-  const [node, script, ...args] = words(expand(hookCommand(box, agent), env))
-  assert.equal(node, 'node')
-  const r = spawnSync(process.execPath, [script, ...args], {
+  const command = hookCommand(box, agent)
+  const options = {
     cwd: box.project,
     env,
     input: typeof input === 'string' ? input : JSON.stringify(input),
     encoding: 'utf8'
-  })
+  }
+  const [node, script, ...args] = agent === 'codex' ? ['node'] : words(expand(command, env))
+  assert.equal(node, 'node')
+  const r = script
+    ? spawnSync(process.execPath, [script, ...args], options)
+    : spawnSync(command, { ...options, shell: true })
   return { code: r.status, stdout: r.stdout.trim(), stderr: r.stderr.trim() }
 }
 

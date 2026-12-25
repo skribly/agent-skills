@@ -7,7 +7,8 @@
  * - AI trailer in a commit message (Co-Authored-By / Generated with AI)
  * - secret patterns written into a tracked file
  * - rm -rf targeting paths outside the repository root
- * - edits to .git/hooks or agent settings files (.claude/settings*, .codex/*, .gemini/settings*, .cursor/*)
+ * - edits to .git/hooks or agent settings files (.claude/settings*, .codex/*, .gemini/settings*, .cursor/*),
+ *   and to the hook files themselves (.agents/hooks/, .agents/hooks.json)
  * - a command longer than MAX_COMMAND_LENGTH (65536 characters): the regular expressions rescan the rest of the line at
  *   every match, so their time grows with the square of the length (a megabyte of repeated trailers took minutes);
  *   the guard cannot check it in time and refuses it
@@ -39,7 +40,8 @@ const PROTECTED_PATH_PATTERNS = [
   /(?:^|\/)\.codex\/(?:config\.toml|hooks\.json)$/u,
   /(?:^|\/)\.gemini\/settings\.json$/u,
   /(?:^|\/)\.cursor\/(?:hooks|mcp)\.json$/u,
-  /(?:^|\/)\.mcp\.json$/u
+  /(?:^|\/)\.mcp\.json$/u,
+  /(?:^|\/)\.agents\/hooks(?:\.json$|\/|$)/u
 ]
 
 export function extractAction(payload, agent) {

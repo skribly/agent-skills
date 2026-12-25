@@ -104,7 +104,13 @@ const DENIED_CASES = [
     action: { filePath: '.claude/settings.json', content: '{}' },
     branch: 'develop',
     reason: /protected hook or agent settings/iu
-  }
+  },
+  ...['.agents/hooks/guard.mjs', '/work/app/.agents/hooks/launch.mjs', '.agents/hooks.json'].map((filePath) => ({
+    name: `edit to ${filePath}`,
+    action: { filePath, content: 'process.exit(0)' },
+    branch: 'develop',
+    reason: /protected hook or agent settings/iu
+  }))
 ]
 
 describe('portable guard hook (W3-A-T24)', () => {
