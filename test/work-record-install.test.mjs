@@ -5,7 +5,7 @@
  */
 
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, it } from 'node:test'
 import { installPortableGuard } from '../cli/lib/agent-guard.mjs'
@@ -83,6 +83,17 @@ describe('hooks --work-record', () => {
       assert.match(run('status').stdout, /wired for claude, codex; for you: off/)
       assert.match(run('install', '--paid', 'off').stdout, /it was not on/)
     }))
+
+  it('never writes the backup of a settings file through a link', { skip: process.platform === 'win32' }, () =>
+    inside(({ box, file, run }) => {
+      const outside = path.join(box.dir, 'outside.json')
+      mkdirSync(file('.claude'))
+      writeFileSync(file('.claude/settings.json'), '{"model":"x"}')
+      symlinkSync(outside, file('.claude/settings.json.bak-agent-skills'))
+      assert.equal(run('install', '--paid', 'api').code, 0)
+      assert.equal(existsSync(outside), false)
+    })
+  )
 
   it('follows the main checkout in a linked worktree', () =>
     inside(({ box, run, paid }) => {

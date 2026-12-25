@@ -140,7 +140,7 @@ describe('work record of Claude Code', () => {
       assert.deepEqual(
         t.of('checks').map(({ command, passed }) => [command, passed]),
         [
-          ['npm test 2>&1', true],
+          ['npm test', true],
           ['npm run lint', false]
         ]
       )
@@ -252,7 +252,7 @@ describe('the parts', () => {
 
   it('knows a check from a command whose result says nothing about it', () => {
     assert.deepEqual(checks('cd app && CI=1 npm run test:unit -- a.test.js && npm run lint'), [
-      '+npm run test:unit -- a.test.js',
+      '+npm run test:unit …',
       '+npm run lint'
     ])
     assert.deepEqual(failed('cd app && npm test'), ['-npm test'])
@@ -266,10 +266,9 @@ describe('the parts', () => {
     assert.deepEqual(checks('npm test', { tool_response: { backgroundTaskId: 'b1' } }), [])
   })
 
-  it('hides a key and an address in a command', () => {
-    assert.deepEqual(checks('npm test -- --token=abc123 --mail a.b@example.test'), [
-      '+npm test -- --token=•••• --mail ••••'
-    ])
+  it('sends the known part of a command and never its arguments', () => {
+    assert.deepEqual(checks('npm test -- --token=abc123 --db https://me:pass@db.test "a secret"'), ['+npm test …'])
+    assert.deepEqual(checks('npm test > out.txt 2>&1'), ['+npm test …'])
   })
 
   it('reads the credentials file the way the task skill does', () => {

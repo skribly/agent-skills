@@ -228,8 +228,8 @@ branch the session of the old issue ends and one of the new issue starts.
 | the rules in force     | the name and SHA-256 of `AGENTS.md`, once per session                                                                            |
 
 There is no price table here, so tokens of a paid API carry no amount and the Tracker counts them as unpriced; Skribly
-Agent, which has one, sends amounts. Never sent: a prompt, an answer, the output of a command, a file. A key or an e-mail
-address in the command of a check is replaced by dots.
+Agent, which has one, sends amounts. Never sent: a prompt, an answer, the output of a command, a file. Of a check only
+the known part of its command is sent, with `…` for arguments, since an argument can hold a key.
 
 **A result is sent only where it is certain.** A command with a pipe, `;`, `||` or a second line, one in the background
 and one that timed out say nothing about the check; of a failed `a && b` nobody knows which part failed. Codex does not

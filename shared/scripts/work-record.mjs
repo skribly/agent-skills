@@ -18,7 +18,8 @@
  * - A check is a Bash command that is a `test`, `lint`, `typecheck` or `build` command of `.skribly/project.json`, or a
  *   package script of such a name or `check`. Its result is sent only where it is certain: no pipe, no `;`, no `||`, not
  *   in the background, and in a failed `&&` chain only when the check was its one command. Claude Code only: Codex does
- *   not document the exit code in its hook input.
+ *   not document the exit code in its hook input. Only the known part of the command is sent, with `…` for arguments,
+ *   since an argument can hold a key.
  * - The name and SHA-256 of AGENTS.md, once per session. Never a prompt, an answer, output of a command or a file.
  *
  * The state of a session is kept in work-record/ of the config folder, behind a lock, since hooks run at the same time.
@@ -64,8 +65,6 @@ const COMMAND_MAX = 2000
 
 const COUNTS = ['input_tokens', 'output_tokens', 'cache_read_tokens', 'cache_write_tokens']
 const LATER = new Set([401, 403, 408, 409, 425, 429])
-const PRIVATE =
-  /\b(?:AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|sk-[A-Za-z0-9_-]{20,})|(?<=(?:token|password|secret|key)[= ])\S+|[\w.+-]+@[\w-]+\.[\w.-]+/giu
 
 const num = (value) => (Number.isFinite(value) && value > 0 ? Math.round(value) : 0)
 const sha = (text) => createHash('sha256').update(text).digest('hex')
@@ -304,13 +303,15 @@ const words = (command) => command.trim().replace(/\s+/gu, ' ')
 const PACKAGE_SCRIPT =
   /^(?:npm|pnpm|yarn|bun)(?: run)?(?: -s| --silent)? (?:check|test|lint|typecheck|type-check|build)(?::[\w:.-]+)?(?: |$)/u
 
-function isCheck(command, root) {
-  if (PACKAGE_SCRIPT.test(command)) return true
+function checkIn(command, root) {
   const commands = readJson(path.join(root, '.skribly', 'project.json'))?.commands ?? {}
-  return ['test', 'lint', 'typecheck', 'build'].some((name) => {
-    const known = typeof commands[name] === 'string' ? words(commands[name]) : ''
-    return known && (command === known || command.startsWith(`${known} `))
-  })
+  const known = ['test', 'lint', 'typecheck', 'build']
+    .map((name) => (typeof commands[name] === 'string' ? words(commands[name]) : ''))
+    .find((name) => name && (command === name || command.startsWith(`${name} `)))
+  const name = known || command.match(PACKAGE_SCRIPT)?.[0].trim()
+  if (!name) return null
+  const more = command.slice(name.length).replace(/ \d?>&\d/gu, '')
+  return `${name.slice(0, COMMAND_MAX)}${more.trim() ? ' …' : ''}`
 }
 
 export function checksOf(payload, root) {
@@ -330,8 +331,9 @@ export function checksOf(payload, root) {
     .filter((step) => !/^cd(?: |$)/u.test(step))
   if (failed && steps.length !== 1) return []
   return steps
-    .filter((step) => isCheck(step, root))
-    .map((step) => ({ command: step.replace(PRIVATE, '••••').slice(0, COMMAND_MAX), passed: !failed }))
+    .map((step) => checkIn(step, root))
+    .filter(Boolean)
+    .map((name) => ({ command: name, passed: !failed }))
 }
 
 function newRun(root, issue, at) {
