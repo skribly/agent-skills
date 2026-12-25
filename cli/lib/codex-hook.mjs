@@ -12,9 +12,9 @@
  * becomes exit code 2 with a message. A hook that only records (`guard: false`) always ends with 0.
  *
  * FIND is written without spaces, double quotes and the signs that sh, cmd.exe or PowerShell read (`$`, `%`, `|`, `&`,
- * `<`, `>`, `^`, a backquote), because Codex does not say which shell runs `commandWindows`: `cmd /c "…"` means the same
- * in both and without any. There the current folder is first taken out of the search for programs, so a `node.exe`
- * lying in it is not started.
+ * `<`, `>`, `^`, a backquote). Codex runs `commandWindows` with cmd.exe unless the person chose another shell, and
+ * `cmd /c "…"` means the same in both. There the current folder is first taken out of the search for programs, so a
+ * `node.exe` lying in it is not started.
  */
 
 const FIND = [
@@ -38,7 +38,7 @@ export function codexHook(file, { guard = true } = {}) {
   const [end, endWindows] = guard
     ? [
         `[ $s = 0 ] || [ $s = 2 ] && exit $s; echo "${say}" >&2; exit 2`,
-        `if errorlevel 3 (echo ${say} 1>&2 & exit 2) else exit 2`
+        `((if errorlevel 2 if not errorlevel 3 exit 2) & echo ${say} 1>&2 & exit 2)`
       ]
     : ['exit 0', 'exit 0']
   return {

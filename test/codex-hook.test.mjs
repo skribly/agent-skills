@@ -1,5 +1,6 @@
 /*
- * Tests the command every Codex hook of this library is wired with, run the way a shell of this system runs it: started
+ * Tests the command every Codex hook of this library is wired with, run the way Codex runs it on this system (in
+ * PowerShell it passes the exit code of the last program on): started
  * in a subfolder and in a project below the root of its repository it finds its file, without git only in the project
  * folder itself, a file planted in a nested folder or above the project never runs, and a guard that is missing or
  * cannot start blocks while the work record stays quiet.
@@ -33,7 +34,9 @@ const hooksOf = (project) =>
 
 function runIn(cwd, hook, command, env, shell = SHELLS[0]) {
   const input = JSON.stringify({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command }, cwd })
-  return spawnSync(WINDOWS ? hook.commandWindows : hook.command, { cwd, env, input, encoding: 'utf8', shell })
+  const line = WINDOWS ? hook.commandWindows : hook.command
+  const wired = shell === 'powershell.exe' ? `${line}; if ($LASTEXITCODE) { exit $LASTEXITCODE }` : line
+  return spawnSync(wired, { cwd, env, input, encoding: 'utf8', shell })
 }
 
 function plant(dir, name, wiring) {
