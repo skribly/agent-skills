@@ -1,5 +1,5 @@
 /*
- * Installs, removes and reports the work record hook of a project (`agent-skills hooks install --work-record`, CR-M0-7).
+ * Installs, removes and reports the work record hook of a project (`agent-skills hooks install --work-record`).
  * The hook (shared/scripts/work-record.mjs) is copied to .agents/hooks/work-record.mjs and wired for the events it
  * needs: Claude Code in .claude/settings.json (session start and end, the end of a turn, a shell command that ended),
  * Codex in .codex/hooks.json (session start and end, the end of a turn). The entries run in the background, the end of a

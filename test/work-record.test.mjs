@@ -1,5 +1,5 @@
 /*
- * Tests the work record hook (CR-M0-7, shared/scripts/work-record.mjs) against a Tracker of the test's own: which tokens
+ * Tests the work record hook (shared/scripts/work-record.mjs) against a Tracker of the test's own: which tokens
  * and checks of a Claude Code and a Codex session leave the computer, on which issue, and when nothing does. The
  * transcripts are test/fixtures/work-record/: lines in the form the agents write them, with made-up numbers.
  *
