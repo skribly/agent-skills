@@ -1,5 +1,5 @@
 /*
- * Work record hook for Claude Code and Codex (CR-M0-7, core ADR 0072): tells Skribly Tracker what a session used and
+ * Work record hook for Claude Code and Codex (core ADR 0072): tells Skribly Tracker what a session used and
  * which checks it ran, on the issue the person works on. Reads the agent's hook payload from stdin, prints nothing and
  * always exits 0, so it can never stop the agent. Zero dependencies, one file: a copy lives in .agents/hooks/.
  *
