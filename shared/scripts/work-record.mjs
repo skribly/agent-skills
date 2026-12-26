@@ -24,14 +24,17 @@
  * - The name and SHA-256 of AGENTS.md, once per session. Never a prompt, an answer, output of a command or a file.
  *
  * The state of a session is kept in work-record/ of the config folder, behind a lock, since hooks run at the same time.
- * Every entry has an Idempotency-Key and waits there until the Tracker took it; one the Tracker refuses is dropped. A
+ * Every entry has an Idempotency-Key and waits there until the Tracker took it; one the Tracker refuses is dropped. What
+ * a session that has ended could not send goes out when a later one starts in the same project. Every entry belongs to the
+ * address and the token it was recorded under, kept as a salted one-way hash and never as the token: with another token,
+ * a renewed one too, it stays on the computer, `hooks status` says so, and the session starts again for the new one. A
  * refusal that can pass (no access, a monthly limit, too many requests) is tried again under a new key, since the
  * Tracker answers a key it has seen with the same refusal. The end of a session is sent by a process of its own, so
  * closing the agent never waits for the network.
  */
 
 import { spawn } from 'node:child_process'
-import { createHash, randomUUID } from 'node:crypto'
+import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto'
 import {
   closeSync,
   existsSync,
@@ -63,6 +66,7 @@ const REQUEST_TIMEOUT = 8_000
 const KEEP_DAYS = 30
 const DAY_MS = 86_400_000
 const COMMAND_MAX = 2000
+const LEFT_MAX = 20
 
 const COUNTS = ['input_tokens', 'output_tokens', 'cache_read_tokens', 'cache_write_tokens']
 const LATER = new Set([401, 403, 408, 409, 425, 429])
@@ -337,19 +341,26 @@ export function checksOf(payload, root) {
     .map((name) => ({ command: name, passed: !failed }))
 }
 
-function newRun(root, issue, at) {
+function sealOf({ url, token }, salt = randomBytes(16).toString('hex')) {
+  return { salt, hash: createHmac('sha256', salt).update(`${url}\0${token}`).digest('hex') }
+}
+
+const fits = (seal, to) => Boolean(seal?.salt) && sealOf(to, seal.salt).hash === seal.hash
+
+function newRun({ root, main, issue, seal }, at) {
   const entries = []
   try {
     const sha256 = sha(readFileSync(path.join(root, 'AGENTS.md')))
     entries.push({ kind: 'rules', body: { name: 'AGENTS.md', version: sha256.slice(0, 12), sha256, at } })
   } catch {}
-  return { id: randomUUID(), issue, session: null, count: 0, tries: 0, entries, ended: false }
+  const place = { root, main }
+  return { id: randomUUID(), place, seal, issue, session: null, count: 0, tries: 0, entries, ended: false }
 }
 
-function record(state, { root, issue }, kind, body) {
+function record(state, on, kind, body) {
   let run = state.runs.at(-1)
   if (!run || run.ended) {
-    run = newRun(root, issue, body.at)
+    run = newRun({ ...on, seal: state.seal }, body.at)
     state.runs.push(run)
   }
   run.entries.push({ kind, body })
@@ -404,23 +415,32 @@ async function deliverRun(run, agent, to, save) {
   return lost
 }
 
-async function deliver(state, agent, to, save) {
+async function deliver(state, agent, to, save, mine) {
   let lost = null
-  while (state.runs.length) {
-    const run = state.runs[0]
+  for (const run of state.runs.filter(mine)) {
     const refused = await deliverRun(run, agent, to, save)
     lost ??= refused
-    if (!run.ended && run.session) break
-    state.runs.shift()
+    if (!run.ended && run.session) continue
+    state.runs = state.runs.filter((one) => one !== run)
     save()
   }
   return lost
 }
 
-async function locked(file, work) {
+async function send(state, agent, to, save, mine) {
+  try {
+    const refused = await deliver(state, agent, to, save, mine)
+    return refused ? `refused: ${refused}` : null
+  } catch (error) {
+    save()
+    return String(error?.cause?.code || error?.message || error).slice(0, 200)
+  }
+}
+
+async function locked(file, work, wait = LOCK_WAIT) {
   const lock = `${file}.lock`
   mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 })
-  const until = Date.now() + LOCK_WAIT
+  const until = Date.now() + wait
   for (;;) {
     try {
       mkdirSync(lock)
@@ -429,7 +449,7 @@ async function locked(file, work) {
       try {
         if (Date.now() - statSync(lock).mtimeMs > LOCK_STALE) rmSync(lock, { recursive: true, force: true })
       } catch {}
-      if (Date.now() > until) return
+      if (Date.now() >= until) return
       await new Promise((resolve) => {
         setTimeout(resolve, 50)
       })
@@ -451,10 +471,49 @@ function forgetOld(dir, now) {
 
 function openState(file) {
   const kept = readJson(file)
-  const fresh = { issue: null, files: {}, seen: [], recent: [], total: null, model: '', runs: [] }
+  const sender = { agent: '', seal: null }
+  const fresh = { ...sender, issue: null, files: {}, seen: [], recent: [], total: null, model: '', runs: [] }
   const state = { ...fresh, ...kept }
   state.seen = new Set(state.seen)
   return { state, isNew: !kept }
+}
+
+function stateFiles(dir) {
+  try {
+    return readdirSync(dir)
+      .filter((name) => /^[0-9a-f]{32}\.json$/u.test(name))
+      .map((name) => path.join(dir, name))
+  } catch {
+    return []
+  }
+}
+
+const isUnsent = (run) => run.entries.length > 0 || Boolean(run.ended && run.session)
+
+export const waitingForOther = (env, to) =>
+  stateFiles(path.join(configDir(env), 'work-record'))
+    .flatMap((file) => readJson(file)?.runs ?? [])
+    .filter((run) => isUnsent(run) && !fits(run.seal, to)).length
+
+async function deliverLeft(dir, own, to, { env, at, main }) {
+  const mine = (run) => run.ended && run.place?.main === main && fits(run.seal, to)
+  const isLeft = (state) => Boolean(KINDS[state?.agent] && state.runs?.some(mine))
+  const files = stateFiles(dir).filter((file) => file !== own && isLeft(readJson(file)))
+  let problem = null
+  for (const file of files.slice(0, LEFT_MAX)) {
+    if (problem) return
+    await locked(
+      file,
+      async () => {
+        const { state } = openState(file)
+        if (!isLeft(state)) return
+        const save = () => writeJson(file, { ...state, seen: [...state.seen] })
+        problem = await send(state, state.agent, to, save, mine)
+        writeJson(lastFile(env), { at, problem })
+      },
+      0
+    )
+  }
 }
 
 function endRun(state) {
@@ -462,16 +521,17 @@ function endRun(state) {
   if (run) run.ended = true
 }
 
-function collect(state, { payload, agent, places, paid, checks, isNew, at }) {
+function collect(state, { payload, agent, places, paid, to, checks, isNew, at }) {
   const event = payload.hook_event_name
   const issue = issueOf(places)
-  const { root } = places
-  const moved = issue !== state.issue || event === 'SessionStart'
+  const { root, main } = places
+  const isOther = !fits(state.seal, to)
+  const moved = isOther || issue !== state.issue || event === 'SessionStart'
   if (isNew || moved || !event.startsWith('PostToolUse')) {
     const use = usedSince(state, agent, payload.transcript_path)
-    const counted = !isNew && event !== 'SessionStart' && state.issue ? Object.entries(use) : []
+    const counted = !isOther && event !== 'SessionStart' && state.issue ? Object.entries(use) : []
     for (const [model, tokens] of counted)
-      record(state, { root, issue: state.issue }, 'usage', {
+      record(state, { root, main, issue: state.issue }, 'usage', {
         source: paid,
         model: model.slice(0, 200),
         ...tokens,
@@ -480,8 +540,9 @@ function collect(state, { payload, agent, places, paid, checks, isNew, at }) {
       })
   }
   if (moved) endRun(state)
+  if (isOther) state.seal = sealOf(to)
   state.issue = issue
-  if (issue) for (const check of checks) record(state, { root, issue }, 'checks', { ...check, at })
+  if (issue) for (const check of checks) record(state, { root, main, issue }, 'checks', { ...check, at })
   if (event === 'SessionEnd') endRun(state)
 }
 
@@ -501,20 +562,17 @@ export async function report(payload, agent, { env = process.env, fetchImpl = gl
     const at = new Date(now()).toISOString()
     const { state, isNew } = openState(file)
     const save = () => writeJson(file, { ...state, seen: [...state.seen] })
-    collect(state, { payload, agent, places, paid, checks, isNew, at })
+    state.agent = agent
+    collect(state, { payload, agent, places, paid, to, checks, isNew, at })
     save()
     if (isNew) forgetOld(dir, now())
-    if (!state.runs.length) return
-    let problem
-    try {
-      const refused = await deliver(state, agent, { ...to, fetchImpl }, save)
-      problem = refused ? `refused: ${refused}` : null
-    } catch (error) {
-      problem = String(error?.cause?.code || error?.message || error).slice(0, 200)
-      save()
-    }
-    writeJson(lastFile(env), { at, problem })
+    const mine = (run) => fits(run.seal, to) && paidIn(run.place, env) !== null
+    if (!state.runs.some(mine)) return
+    writeJson(lastFile(env), { at, problem: await send(state, agent, { ...to, fetchImpl }, save, mine) })
   })
+  if (payload.hook_event_name !== 'SessionStart') return
+  const at = new Date(now()).toISOString()
+  await deliverLeft(dir, file, { ...to, fetchImpl }, { env, at, main: places.main })
 }
 
 const invoked = (() => {

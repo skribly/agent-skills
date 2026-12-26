@@ -55,7 +55,10 @@
   "workRecord.paid.api": "API, za tokeny",
   "workRecord.paid.subscription": "abonament",
   "workRecord.paid.off": "wyłączony",
+  "workRecord.issue": "gałąź {branch} wysyła do zadania {issue}",
+  "workRecord.noIssue": "żadne jedno zadanie w .tasks/ nie ma gałęzi {branch} w swoim STATE.md, więc nic z niej nie jest wysyłane",
   "workRecord.lastSent": "ostatnio wysłano {at}",
   "workRecord.lastProblem": "ostatnia próba {at} nie dotarła ({problem}); czeka na następną, chyba że Tracker ją odrzucił",
+  "workRecord.otherToken": "sesje zapisane przy innym adresie lub tokenie: {count}; nie wyjdą z obecnym, czekają na swój i znikną po 30 dniach",
   "workRecord.forgotten": "Twój wybór dla tego projektu został zapomniany"
 }

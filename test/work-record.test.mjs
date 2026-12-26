@@ -2,19 +2,77 @@
  * Tests the work record hook (CR-M0-7, shared/scripts/work-record.mjs) against a Tracker of the test's own: which tokens
  * and checks of a Claude Code and a Codex session leave the computer, on which issue, and when nothing does. The
  * transcripts are test/fixtures/work-record/: lines in the form the agents write them, with made-up numbers.
+ *
+ * Every body the hook sends in these tests is also held against `contract.json` beside the transcripts, the input
+ * schemas of the Tracker's published API (`components.schemas` of its OpenAPI file, without titles and descriptions).
+ * `misfits` knows the few keywords these schemas use, fails on any other, and takes a field the schema does not name as a
+ * mistake, since the Tracker would drop it without a word. When the API changes, the file is copied again.
  */
 
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { appendFileSync, copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { describe, it } from 'node:test'
-import { checksOf, credentials, gitPlaces, report } from '../shared/scripts/work-record.mjs'
+import { checksOf, credentials, gitPlaces, report, waitingForOther } from '../shared/scripts/work-record.mjs'
 import { git, initRepo, REPO, sandbox } from './helpers.mjs'
 
 const FIXTURES = path.join(REPO, 'test', 'fixtures', 'work-record')
 const sample = (name) => readFileSync(path.join(FIXTURES, name), 'utf8')
+
+const { schemas } = JSON.parse(sample('contract.json')).components
+const INPUTS = {
+  'agent-sessions': 'StartAgentSessionInput',
+  usage: 'PostWorkUsageInput',
+  checks: 'PostWorkCheckInput',
+  rules: 'PostWorkRulesInput',
+  finish: 'FinishAgentSessionInput'
+}
+const KNOWN_KEYWORDS =
+  /^(?:\$ref|type|const|enum|properties|required|additionalProperties|items|maxItems|minLength|maxLength|minimum|maximum|pattern|format|default|oneOf|anyOf)$/u
+const typeOf = (value) =>
+  value === null ? 'null' : Array.isArray(value) ? 'array' : Number.isInteger(value) ? 'integer' : typeof value
+
+function misfits(schema, value, at = 'body') {
+  const unknown = Object.keys(schema).filter((name) => !KNOWN_KEYWORDS.test(name))
+  if (unknown.length) return [`${at}: the test does not know the keyword ${unknown}`]
+  if (schema.$ref) return misfits(schemas[schema.$ref.split('/').at(-1)], value, at)
+  const ways = schema.oneOf ?? schema.anyOf
+  if (ways) {
+    const tried = ways.map((way) => misfits(way, value, at))
+    return tried.some((found) => !found.length) ? [] : tried.flat()
+  }
+  const found = []
+  const need = (holds, what) => {
+    if (!holds) found.push(`${at}: ${what}`)
+  }
+  need(typeOf(value) === schema.type, `is ${typeOf(value)}, not ${schema.type}`)
+  if (found.length) return found
+  if ('const' in schema) need(value === schema.const, `is not ${schema.const}`)
+  if (schema.enum) need(schema.enum.includes(value), `is not one of ${schema.enum}`)
+  if (schema.pattern) need(new RegExp(schema.pattern, 'u').test(value), 'does not fit the pattern')
+  if (value === null) return found
+  need(!(value.length < schema.minLength) && !(value.length > schema.maxLength), 'has a wrong length')
+  need(!(value < schema.minimum) && !(value > schema.maximum), 'is out of range')
+  if (schema.type === 'array') return [...found, ...value.flatMap((entry) => misfits(schema.items, entry, `${at}[]`))]
+  if (schema.type !== 'object') return found
+  for (const name of schema.required ?? []) need(name in value, `has no ${name}`)
+  for (const [name, part] of Object.entries(value)) {
+    if (schema.properties[name]) found.push(...misfits(schema.properties[name], part, `${at}.${name}`))
+    else need(false, `the API does not know ${name}`)
+  }
+  return found
+}
+
+function fitsContract(calls) {
+  for (const { route, body } of calls) {
+    const input = INPUTS[route.split('/').at(-1)]
+    assert.ok(input, `the API has no input for ${route}`)
+    assert.deepEqual(misfits(schemas[input], body), [], `${route} ${JSON.stringify(body)}`)
+  }
+}
 
 function task(box, key, branch, tracker = 'skribly') {
   const dir = path.join(box.project, '.tasks', key)
@@ -42,7 +100,8 @@ function setUp({ paid = 'subscription', agent = 'claude' } = {}) {
   let sessions = 0
   const fetchImpl = async (url, init) => {
     const route = new URL(url).pathname.replace('/api/v1', '')
-    calls.push({ route, body: JSON.parse(init.body), key: init.headers['idempotency-key'], url: String(url) })
+    const { authorization: token, 'idempotency-key': key } = init.headers
+    calls.push({ route, body: JSON.parse(init.body), key, token, url: String(url) })
     const status = answers.shift() ?? 200
     if (status === 'offline') throw new TypeError('fetch failed')
     if (route.endsWith('/agent-sessions') && status === 200) sessions += 1
@@ -79,6 +138,7 @@ async function inside(options, work) {
   const t = setUp(options)
   try {
     await work(t)
+    fitsContract(t.calls)
   } finally {
     t.box.cleanup()
   }
@@ -224,6 +284,146 @@ describe('when the Tracker does not take it', () => {
       await t.send('Stop')
       assert.equal(t.calls.length, 5)
     }))
+})
+
+describe('the end of a session that was offline', () => {
+  const after = (t, session_id, event) => t.send(event, { session_id })
+  const offlineEnd = async (t) => {
+    await t.send('SessionStart')
+    t.add('claude-turn.jsonl')
+    t.answers.push('offline')
+    await t.send('SessionEnd')
+    t.calls.length = 0
+  }
+
+  it('is sent by the next session, once', () =>
+    inside({}, async (t) => {
+      await offlineEnd(t)
+      await after(t, 's2', 'SessionStart')
+      assert.deepEqual(
+        t.calls.map(({ route }) => route.split('/').at(-1)),
+        ['agent-sessions', 'rules', 'usage', 'finish']
+      )
+      assert.equal(t.of('usage')[0].output_tokens, 500)
+      const last = JSON.parse(readFileSync(path.join(t.config, 'work-record', 'last.json'), 'utf8'))
+      assert.equal(last.problem, null)
+      await after(t, 's3', 'SessionStart')
+      assert.equal(t.calls.length, 4)
+    }))
+
+  it('waits on while the next session is offline too', () =>
+    inside({}, async (t) => {
+      await offlineEnd(t)
+      t.answers.push('offline')
+      await after(t, 's2', 'SessionStart')
+      assert.equal(t.calls.length, 1)
+      await after(t, 's3', 'SessionStart')
+      assert.equal(t.calls.at(-1).route, '/agent-sessions/ses-1/finish')
+      assert.equal(t.calls[0].key, t.calls[1].key)
+    }))
+
+  it('waits for its own project, while that is switched on', () =>
+    inside({}, async (t) => {
+      await offlineEnd(t)
+      const file = path.join(t.config, 'work-record.json')
+      const own = gitPlaces(t.box.project).main
+      const other = path.join(t.box.dir, 'other')
+      mkdirSync(other)
+      initRepo(other, t.box.env)
+      const on = { [gitPlaces(other).main]: { paid: 'api' }, [own]: { paid: 'subscription' } }
+      writeFileSync(file, JSON.stringify({ projects: on }))
+      await t.send('SessionStart', { session_id: 's2', cwd: other })
+      assert.equal(t.calls.length, 0)
+      await after(t, 's3', 'SessionStart')
+      assert.equal(t.of('usage').length, 1)
+    }))
+
+  it('never goes to another address', () =>
+    inside({}, async (t) => {
+      await offlineEnd(t)
+      t.env.SKRIBLY_TRACKER_URL = 'https://another.test'
+      await after(t, 's2', 'SessionStart')
+      assert.equal(t.calls.length, 0)
+    }))
+})
+
+describe('two tokens for one address', () => {
+  const unsent = (t) => waitingForOther(t.env, credentials(t.env))
+  const stored = (t) => {
+    const dir = path.join(t.config, 'work-record')
+    return readdirSync(dir)
+      .map((name) => readFileSync(path.join(dir, name), 'utf8'))
+      .join('\n')
+  }
+
+  it('sends nothing of the first with the second, says so, and sends it with the first again', () =>
+    inside({}, async (t) => {
+      await t.send('SessionStart')
+      t.add('claude-turn.jsonl')
+      t.answers.push('offline')
+      await t.send('SessionEnd')
+      assert.equal(unsent(t), 0)
+      t.calls.length = 0
+      t.env.SKRIBLY_TRACKER_TOKEN = 'second-token'
+      await t.send('SessionStart', { session_id: 's2' })
+      await t.send('SessionEnd', { session_id: 's2' })
+      assert.equal(t.calls.length, 0)
+      assert.equal(unsent(t), 1)
+      t.env.SKRIBLY_TRACKER_TOKEN = 'test-token'
+      assert.equal(unsent(t), 0)
+      await t.send('SessionStart', { session_id: 's3' })
+      assert.equal(t.of('usage')[0].output_tokens, 500)
+      assert.ok(t.calls.every(({ token }) => token === 'Bearer test-token'))
+    }))
+
+  it('starts again after a token was replaced during a session, a rotated one too', () =>
+    inside({}, async (t) => {
+      await t.send('SessionStart')
+      t.answers.push('offline')
+      await t.bash('npm test')
+      t.add('claude-turn.jsonl')
+      t.calls.length = 0
+      t.env.SKRIBLY_TRACKER_TOKEN = 'second-token'
+      await t.send('Stop')
+      assert.equal(t.calls.length, 0)
+      await t.bash('npm run build')
+      t.add('claude-before.jsonl')
+      await t.send('SessionEnd')
+      assert.ok(t.calls.every(({ token }) => token === 'Bearer second-token'))
+      assert.deepEqual(
+        t.of('checks').map(({ command }) => command),
+        ['npm run build']
+      )
+      assert.deepEqual(
+        t.of('usage').map(({ input_tokens }) => input_tokens),
+        [900]
+      )
+      assert.equal(unsent(t), 1)
+    }))
+
+  it('keeps neither the token nor a plain hash of it', () =>
+    inside({}, async (t) => {
+      t.answers.push('offline')
+      await t.bash('npm test')
+      const hash = (text) => createHash('sha256').update(text).digest('hex')
+      const { url, token } = credentials(t.env)
+      for (const text of [token, hash(token), hash(`${url}${token}`), hash(`${url}\0${token}`)])
+        assert.equal(stored(t).includes(text), false)
+    }))
+})
+
+describe('the contract with the Tracker', () => {
+  it('refuses what the Tracker would refuse, so a body that passes says something', () => {
+    const usage = { source: 'subscription', model: 'm', amount: null, at: '2026-12-26T10:00:00.000Z' }
+    const counts = { input_tokens: 1, output_tokens: 0, cache_read_tokens: 0, cache_write_tokens: 0 }
+    const wrong = (body) => misfits(schemas.PostWorkUsageInput, body).length > 0
+    assert.equal(wrong({ ...usage, ...counts }), false)
+    assert.equal(wrong(usage), true)
+    assert.equal(wrong({ ...usage, ...counts, input_tokens: 1.5 }), true)
+    assert.equal(wrong({ ...usage, ...counts, tokens: 1 }), true)
+    assert.equal(wrong({ ...usage, ...counts, at: 'today' }), true)
+    assert.equal(wrong({ ...usage, ...counts, amount: { micros: 1, currency: 'USD', prices_of: '2026-12-01' } }), true)
+  })
 })
 
 describe('when nothing may leave the computer', () => {
