@@ -20,7 +20,8 @@ import {
   issueOf,
   lastFile,
   PAID,
-  paidIn
+  paidIn,
+  waitingForOther
 } from '../../shared/scripts/work-record.mjs'
 import { codexHook } from './codex-hook.mjs'
 import { insideProject, objectAt, readJsonObject, writeJsonObject } from './json-file.mjs'
@@ -235,8 +236,11 @@ export function workRecordStatus(project, { env = process.env, say = text('en') 
       paid: say(`workRecord.paid.${paid}`)
     })
   ]
-  if (paid !== 'off' && !credentials(env)) lines.push(`  ${say('workRecord.noTracker')}`)
+  const to = paid === 'off' ? null : credentials(env)
+  const count = to ? waitingForOther(env, to) : 0
+  if (paid !== 'off' && !to) lines.push(`  ${say('workRecord.noTracker')}`)
   if (paid !== 'off') lines.push(issueLine(places, say))
   if (at) lines.push(`  ${say(problem ? 'workRecord.lastProblem' : 'workRecord.lastSent', { at, problem })}`)
+  if (count) lines.push(`  ${say('workRecord.otherToken', { count })}`)
   return { file: HOOK, copy, wired, paid, last: at ? { at, problem } : null, lines }
 }

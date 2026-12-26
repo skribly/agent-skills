@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 
 import path from 'node:path'
 import { describe, it } from 'node:test'
 import { installPortableGuard } from '../cli/lib/agent-guard.mjs'
-import { gitPlaces, paidIn } from '../shared/scripts/work-record.mjs'
+import { configDir, gitPlaces, paidIn } from '../shared/scripts/work-record.mjs'
 import { cli, git, initRepo, sandbox } from './helpers.mjs'
 
 const HOOK = '.agents/hooks/work-record.mjs'
@@ -119,6 +119,20 @@ describe('hooks --work-record', () => {
       assert.match(run('status', '--lang', 'pl').stdout, /gałąź feat\/web-1 wysyła do zadania WEB-1/)
       run('install', '--paid', 'off')
       assert.doesNotMatch(run('status').stdout, /WEB-1/)
+    }))
+
+  it('says how many sessions wait for another token', () =>
+    inside(({ box, run }) => {
+      Object.assign(box.env, { SKRIBLY_TRACKER_URL: 'https://tracker.test', SKRIBLY_TRACKER_TOKEN: 'new' })
+      run('install', '--paid', 'api')
+      assert.doesNotMatch(run('status').stdout, /another address or token/)
+      const dir = path.join(configDir(box.env), 'work-record')
+      mkdirSync(dir, { recursive: true })
+      const seal = { salt: 'a', hash: 'of the old token' }
+      const runs = [{ seal, entries: [{ kind: 'checks', body: {} }] }]
+      writeFileSync(path.join(dir, `${'a'.repeat(32)}.json`), JSON.stringify({ agent: 'claude', runs }))
+      assert.match(run('status').stdout, /recorded with another address or token: 1;/)
+      assert.match(run('status', '--lang', 'pl').stdout, /przy innym adresie lub tokenie: 1;/)
     }))
 
   it('uninstalls only itself, and says the status in Polish', () =>

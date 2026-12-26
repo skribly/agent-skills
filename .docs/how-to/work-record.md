@@ -63,7 +63,11 @@ Finish one turn of the agent, then open the issue in the Tracker and choose **Wo
 | the last try did not arrive, another error | nothing; it is sent again                                                           |
 
 The agent never waits for the hook and never sees an error of it. What did not arrive is kept and sent with the next
-event of the session, or, when that session is over, when a new one starts.
+event of the session, or, when that session is over, when a new one starts in the same project.
+
+It is sent only with the address and the token it was recorded under. After you change the token, a renewed one too, the
+old entries stay on your computer, `hooks status --work-record` says how many sessions wait, and they are deleted after 30
+days. New work is recorded with the new token at once.
 
 ## What the record does not say
 

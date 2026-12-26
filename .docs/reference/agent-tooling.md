@@ -250,8 +250,10 @@ document an exit code in its hook input, so its checks are not sent.
 - The entries run with `async: true`. `SessionEnd` cannot, so the hook hands the end over to a process of its own and
   returns at once.
 - What does not arrive waits in `~/.config/agent-skills/work-record/` and goes out at the next event of the same session.
-  What a session that has ended could not send goes out when a later one starts, in any project, only to the Tracker it
-  was meant for and only while its own project is switched on. An entry the Tracker refuses for good is dropped. A session's file is deleted after 30 days.
+  What a session that has ended could not send goes out when a later one starts in the same project. Each entry belongs to
+  the address and the token it was recorded under, kept as a salted one-way hash. With another token, a renewed one of
+  the same person too, it is not sent: one address can hold several organisations, and the hook cannot tell them apart.
+  It waits for its own token, `hooks status` says how many wait, and a running session starts a new one on the issue. An entry the Tracker refuses for good is dropped. A session's file is deleted after 30 days.
 - Inside Skribly Agent the hook is silent, because the app reports itself.
 - Not known to it: approvals a person gave in the terminal, and the tokens of a Codex subagent, which has its own file.
 

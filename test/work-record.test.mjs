@@ -10,12 +10,13 @@
  */
 
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { appendFileSync, copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { describe, it } from 'node:test'
-import { checksOf, credentials, gitPlaces, report } from '../shared/scripts/work-record.mjs'
+import { checksOf, credentials, gitPlaces, report, waitingForOther } from '../shared/scripts/work-record.mjs'
 import { git, initRepo, REPO, sandbox } from './helpers.mjs'
 
 const FIXTURES = path.join(REPO, 'test', 'fixtures', 'work-record')
@@ -99,7 +100,8 @@ function setUp({ paid = 'subscription', agent = 'claude' } = {}) {
   let sessions = 0
   const fetchImpl = async (url, init) => {
     const route = new URL(url).pathname.replace('/api/v1', '')
-    calls.push({ route, body: JSON.parse(init.body), key: init.headers['idempotency-key'], url: String(url) })
+    const { authorization: token, 'idempotency-key': key } = init.headers
+    calls.push({ route, body: JSON.parse(init.body), key, token, url: String(url) })
     const status = answers.shift() ?? 200
     if (status === 'offline') throw new TypeError('fetch failed')
     if (route.endsWith('/agent-sessions') && status === 200) sessions += 1
@@ -320,24 +322,94 @@ describe('the end of a session that was offline', () => {
       assert.equal(t.calls[0].key, t.calls[1].key)
     }))
 
-  it('stays on the computer after the person switched the project off or changed the Tracker', async () => {
-    await inside({}, async (t) => {
+  it('waits for its own project, while that is switched on', () =>
+    inside({}, async (t) => {
       await offlineEnd(t)
       const file = path.join(t.config, 'work-record.json')
+      const own = gitPlaces(t.box.project).main
       const other = path.join(t.box.dir, 'other')
       mkdirSync(other)
       initRepo(other, t.box.env)
-      writeFileSync(file, JSON.stringify({ projects: { [gitPlaces(other).main]: { paid: 'api' } } }))
+      const on = { [gitPlaces(other).main]: { paid: 'api' }, [own]: { paid: 'subscription' } }
+      writeFileSync(file, JSON.stringify({ projects: on }))
       await t.send('SessionStart', { session_id: 's2', cwd: other })
       assert.equal(t.calls.length, 0)
-    })
-    await inside({}, async (t) => {
+      await after(t, 's3', 'SessionStart')
+      assert.equal(t.of('usage').length, 1)
+    }))
+
+  it('never goes to another address', () =>
+    inside({}, async (t) => {
       await offlineEnd(t)
       t.env.SKRIBLY_TRACKER_URL = 'https://another.test'
       await after(t, 's2', 'SessionStart')
       assert.equal(t.calls.length, 0)
-    })
-  })
+    }))
+})
+
+describe('two tokens for one address', () => {
+  const unsent = (t) => waitingForOther(t.env, credentials(t.env))
+  const stored = (t) => {
+    const dir = path.join(t.config, 'work-record')
+    return readdirSync(dir)
+      .map((name) => readFileSync(path.join(dir, name), 'utf8'))
+      .join('\n')
+  }
+
+  it('sends nothing of the first with the second, says so, and sends it with the first again', () =>
+    inside({}, async (t) => {
+      await t.send('SessionStart')
+      t.add('claude-turn.jsonl')
+      t.answers.push('offline')
+      await t.send('SessionEnd')
+      assert.equal(unsent(t), 0)
+      t.calls.length = 0
+      t.env.SKRIBLY_TRACKER_TOKEN = 'second-token'
+      await t.send('SessionStart', { session_id: 's2' })
+      await t.send('SessionEnd', { session_id: 's2' })
+      assert.equal(t.calls.length, 0)
+      assert.equal(unsent(t), 1)
+      t.env.SKRIBLY_TRACKER_TOKEN = 'test-token'
+      assert.equal(unsent(t), 0)
+      await t.send('SessionStart', { session_id: 's3' })
+      assert.equal(t.of('usage')[0].output_tokens, 500)
+      assert.ok(t.calls.every(({ token }) => token === 'Bearer test-token'))
+    }))
+
+  it('starts again after a token was replaced during a session, a rotated one too', () =>
+    inside({}, async (t) => {
+      await t.send('SessionStart')
+      t.answers.push('offline')
+      await t.bash('npm test')
+      t.add('claude-turn.jsonl')
+      t.calls.length = 0
+      t.env.SKRIBLY_TRACKER_TOKEN = 'second-token'
+      await t.send('Stop')
+      assert.equal(t.calls.length, 0)
+      await t.bash('npm run build')
+      t.add('claude-before.jsonl')
+      await t.send('SessionEnd')
+      assert.ok(t.calls.every(({ token }) => token === 'Bearer second-token'))
+      assert.deepEqual(
+        t.of('checks').map(({ command }) => command),
+        ['npm run build']
+      )
+      assert.deepEqual(
+        t.of('usage').map(({ input_tokens }) => input_tokens),
+        [900]
+      )
+      assert.equal(unsent(t), 1)
+    }))
+
+  it('keeps neither the token nor a plain hash of it', () =>
+    inside({}, async (t) => {
+      t.answers.push('offline')
+      await t.bash('npm test')
+      const hash = (text) => createHash('sha256').update(text).digest('hex')
+      const { url, token } = credentials(t.env)
+      for (const text of [token, hash(token), hash(`${url}${token}`), hash(`${url}\0${token}`)])
+        assert.equal(stored(t).includes(text), false)
+    }))
 })
 
 describe('the contract with the Tracker', () => {
