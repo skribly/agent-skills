@@ -7,7 +7,7 @@ metadata:
   title: Self-review before commit
   category: quality
   tags: review, diff, bugs, conventions
-  version: 0.5.0
+  version: 0.6.0
 ---
 
 # Review

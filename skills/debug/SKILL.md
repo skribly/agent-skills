@@ -7,7 +7,7 @@ metadata:
   title: Root-cause debugging
   category: quality
   tags: bugs, debugging, bisect, regression
-  version: 0.5.0
+  version: 0.6.0
 ---
 
 # Debug

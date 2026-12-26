@@ -91,6 +91,28 @@
         "react": "19.3.1",
         "next": "16.4.6"
       }
+    },
+    {
+      "train": "0.6",
+      "released": "2026-12-26",
+      "versions": {
+        "agent-skills": "0.6.0"
+      },
+      "follows": ["core", "ui"],
+      "sites": {
+        "website": "9c9f9e5",
+        "docs": "dc77804"
+      },
+      "minimum": {
+        "agent": "1.1.0",
+        "tracker": "0.1.0"
+      },
+      "tested": {
+        "node": "26.13.0",
+        "astro": "7.4.7",
+        "react": "19.3.1",
+        "next": "16.4.6"
+      }
     }
   ]
 }
