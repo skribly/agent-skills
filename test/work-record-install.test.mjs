@@ -1,5 +1,5 @@
 /*
- * Tests `agent-skills hooks install|uninstall|status --work-record` (CR-M0-7): the hook files belong to the repository,
+ * Tests `agent-skills hooks install|uninstall|status --work-record`: the hook files belong to the repository,
  * the choice to the person. A second install changes nothing, `--paid off` stops it for one person only, uninstall
  * removes only this hook, and a linked worktree follows its main checkout.
  */
