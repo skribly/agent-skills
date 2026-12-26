@@ -216,7 +216,7 @@ agent-skills hooks uninstall --work-record
 
 Not a guard: this hook (`shared/scripts/work-record.mjs`, copied to `.agents/hooks/work-record.mjs`) tells Skribly
 Tracker what a session used and which checks it ran, so an issue shows what its work cost and what was tested. It
-always exits 0 and prints nothing.
+always exits 0 and prints nothing. How a team switches it on: [work record](../how-to/work-record.md).
 
 **Who decides.** The files are the repository's, the choice is the person's and lives outside it, in
 `~/.config/agent-skills/work-record.json`, by project path (a linked worktree follows its main checkout). The address and
@@ -225,7 +225,8 @@ the token are the ones of the `task` skill (`SKRIBLY_TRACKER_URL`, `SKRIBLY_TRAC
 
 **On which issue.** The one task in `.tasks/` that came from Skribly Tracker and whose `STATE.md` names the current
 branch. With none or several nothing is sent, and what was used meanwhile is not counted later. After a change of
-branch the session of the old issue ends and one of the new issue starts.
+branch the session of the old issue ends and one of the new issue starts. `hooks install` and `hooks status` name the
+issue of the current branch, or say that there is none.
 
 | Sent                   | From                                                                                                                             |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
@@ -249,7 +250,8 @@ document an exit code in its hook input, so its checks are not sent.
 - The entries run with `async: true`. `SessionEnd` cannot, so the hook hands the end over to a process of its own and
   returns at once.
 - What does not arrive waits in `~/.config/agent-skills/work-record/` and goes out at the next event of the same session.
-  An entry the Tracker refuses for good is dropped. A session's file is deleted after 30 days.
+  What a session that has ended could not send goes out when a later one starts, in any project, only to the Tracker it
+  was meant for and only while its own project is switched on. An entry the Tracker refuses for good is dropped. A session's file is deleted after 30 days.
 - Inside Skribly Agent the hook is silent, because the app reports itself.
 - Not known to it: approvals a person gave in the terminal, and the tokens of a Codex subagent, which has its own file.
 

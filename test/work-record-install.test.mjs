@@ -107,6 +107,20 @@ describe('hooks --work-record', () => {
       assert.equal(gitPlaces(tree).branch, 'feat/x')
     }))
 
+  it('names the issue the branch reports to, or says that there is none', () =>
+    inside(({ box, run }) => {
+      git(['checkout', '-q', '-b', 'feat/web-1'], { cwd: box.project, env: box.env })
+      assert.match(run('install', '--paid', 'api').stdout, /no single task .* names the branch feat\/web-1/)
+      const dir = path.join(box.project, '.tasks', 'WEB-1')
+      mkdirSync(dir, { recursive: true })
+      writeFileSync(path.join(dir, '.fetch.json'), '{"tracker":"skribly","key":"WEB-1"}')
+      writeFileSync(path.join(dir, 'STATE.md'), '---\nbranch: feat/web-1\n---\n')
+      assert.match(run('status').stdout, /the branch feat\/web-1 reports to WEB-1/)
+      assert.match(run('status', '--lang', 'pl').stdout, /gałąź feat\/web-1 wysyła do zadania WEB-1/)
+      run('install', '--paid', 'off')
+      assert.doesNotMatch(run('status').stdout, /WEB-1/)
+    }))
+
   it('uninstalls only itself, and says the status in Polish', () =>
     inside(({ box, file, read, run, paid }) => {
       installPortableGuard(box.project)

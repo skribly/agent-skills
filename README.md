@@ -423,6 +423,7 @@ Commits follow Conventional Commits in English, without AI co-author trailers. W
 | [Trackers](.docs/how-to/trackers.md)                                                       | setup for Redmine, Jira, GitHub, GitLab, Linear and Skribly Tracker                                           |
 | [Token saving](.docs/reference/token-saving.md)                                            | how skills keep the context small, with measurements                                                          |
 | [Commit hook](.docs/how-to/commit-hook.md)                                                 | the `commit-msg` hook that strips AI trailers                                                                 |
+| [Work record](.docs/how-to/work-record.md)                                                 | show in Skribly Tracker what an agent used and checked                                                        |
 | [Agent tooling](.docs/reference/agent-tooling.md)                                          | delete guard, status line, permission presets, MCP smoke test, the CI agent job                               |
 | [Evals](.docs/reference/evals.md)                                                          | `evals/evals.json`, the static router, the description check and the confirmed agent run                      |
 | [Rule dictionary](.docs/reference/rules.md)                                                | every rule by technology with its severity, versions, pattern check and source, generated from `rules/`       |

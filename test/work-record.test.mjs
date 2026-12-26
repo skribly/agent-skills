@@ -2,6 +2,11 @@
  * Tests the work record hook (CR-M0-7, shared/scripts/work-record.mjs) against a Tracker of the test's own: which tokens
  * and checks of a Claude Code and a Codex session leave the computer, on which issue, and when nothing does. The
  * transcripts are test/fixtures/work-record/: lines in the form the agents write them, with made-up numbers.
+ *
+ * Every body the hook sends in these tests is also held against `contract.json` beside the transcripts, the input
+ * schemas of the Tracker's published API (`components.schemas` of its OpenAPI file, without titles and descriptions).
+ * `misfits` knows the few keywords these schemas use, fails on any other, and takes a field the schema does not name as a
+ * mistake, since the Tracker would drop it without a word. When the API changes, the file is copied again.
  */
 
 import assert from 'node:assert/strict'
@@ -15,6 +20,58 @@ import { git, initRepo, REPO, sandbox } from './helpers.mjs'
 
 const FIXTURES = path.join(REPO, 'test', 'fixtures', 'work-record')
 const sample = (name) => readFileSync(path.join(FIXTURES, name), 'utf8')
+
+const { schemas } = JSON.parse(sample('contract.json')).components
+const INPUTS = {
+  'agent-sessions': 'StartAgentSessionInput',
+  usage: 'PostWorkUsageInput',
+  checks: 'PostWorkCheckInput',
+  rules: 'PostWorkRulesInput',
+  finish: 'FinishAgentSessionInput'
+}
+const KNOWN_KEYWORDS =
+  /^(?:\$ref|type|const|enum|properties|required|additionalProperties|items|maxItems|minLength|maxLength|minimum|maximum|pattern|format|default|oneOf|anyOf)$/u
+const typeOf = (value) =>
+  value === null ? 'null' : Array.isArray(value) ? 'array' : Number.isInteger(value) ? 'integer' : typeof value
+
+function misfits(schema, value, at = 'body') {
+  const unknown = Object.keys(schema).filter((name) => !KNOWN_KEYWORDS.test(name))
+  if (unknown.length) return [`${at}: the test does not know the keyword ${unknown}`]
+  if (schema.$ref) return misfits(schemas[schema.$ref.split('/').at(-1)], value, at)
+  const ways = schema.oneOf ?? schema.anyOf
+  if (ways) {
+    const tried = ways.map((way) => misfits(way, value, at))
+    return tried.some((found) => !found.length) ? [] : tried.flat()
+  }
+  const found = []
+  const need = (holds, what) => {
+    if (!holds) found.push(`${at}: ${what}`)
+  }
+  need(typeOf(value) === schema.type, `is ${typeOf(value)}, not ${schema.type}`)
+  if (found.length) return found
+  if ('const' in schema) need(value === schema.const, `is not ${schema.const}`)
+  if (schema.enum) need(schema.enum.includes(value), `is not one of ${schema.enum}`)
+  if (schema.pattern) need(new RegExp(schema.pattern, 'u').test(value), 'does not fit the pattern')
+  if (value === null) return found
+  need(!(value.length < schema.minLength) && !(value.length > schema.maxLength), 'has a wrong length')
+  need(!(value < schema.minimum) && !(value > schema.maximum), 'is out of range')
+  if (schema.type === 'array') return [...found, ...value.flatMap((entry) => misfits(schema.items, entry, `${at}[]`))]
+  if (schema.type !== 'object') return found
+  for (const name of schema.required ?? []) need(name in value, `has no ${name}`)
+  for (const [name, part] of Object.entries(value)) {
+    if (schema.properties[name]) found.push(...misfits(schema.properties[name], part, `${at}.${name}`))
+    else need(false, `the API does not know ${name}`)
+  }
+  return found
+}
+
+function fitsContract(calls) {
+  for (const { route, body } of calls) {
+    const input = INPUTS[route.split('/').at(-1)]
+    assert.ok(input, `the API has no input for ${route}`)
+    assert.deepEqual(misfits(schemas[input], body), [], `${route} ${JSON.stringify(body)}`)
+  }
+}
 
 function task(box, key, branch, tracker = 'skribly') {
   const dir = path.join(box.project, '.tasks', key)
@@ -79,6 +136,7 @@ async function inside(options, work) {
   const t = setUp(options)
   try {
     await work(t)
+    fitsContract(t.calls)
   } finally {
     t.box.cleanup()
   }
@@ -224,6 +282,76 @@ describe('when the Tracker does not take it', () => {
       await t.send('Stop')
       assert.equal(t.calls.length, 5)
     }))
+})
+
+describe('the end of a session that was offline', () => {
+  const after = (t, session_id, event) => t.send(event, { session_id })
+  const offlineEnd = async (t) => {
+    await t.send('SessionStart')
+    t.add('claude-turn.jsonl')
+    t.answers.push('offline')
+    await t.send('SessionEnd')
+    t.calls.length = 0
+  }
+
+  it('is sent by the next session, once', () =>
+    inside({}, async (t) => {
+      await offlineEnd(t)
+      await after(t, 's2', 'SessionStart')
+      assert.deepEqual(
+        t.calls.map(({ route }) => route.split('/').at(-1)),
+        ['agent-sessions', 'rules', 'usage', 'finish']
+      )
+      assert.equal(t.of('usage')[0].output_tokens, 500)
+      const last = JSON.parse(readFileSync(path.join(t.config, 'work-record', 'last.json'), 'utf8'))
+      assert.equal(last.problem, null)
+      await after(t, 's3', 'SessionStart')
+      assert.equal(t.calls.length, 4)
+    }))
+
+  it('waits on while the next session is offline too', () =>
+    inside({}, async (t) => {
+      await offlineEnd(t)
+      t.answers.push('offline')
+      await after(t, 's2', 'SessionStart')
+      assert.equal(t.calls.length, 1)
+      await after(t, 's3', 'SessionStart')
+      assert.equal(t.calls.at(-1).route, '/agent-sessions/ses-1/finish')
+      assert.equal(t.calls[0].key, t.calls[1].key)
+    }))
+
+  it('stays on the computer after the person switched the project off or changed the Tracker', async () => {
+    await inside({}, async (t) => {
+      await offlineEnd(t)
+      const file = path.join(t.config, 'work-record.json')
+      const other = path.join(t.box.dir, 'other')
+      mkdirSync(other)
+      initRepo(other, t.box.env)
+      writeFileSync(file, JSON.stringify({ projects: { [gitPlaces(other).main]: { paid: 'api' } } }))
+      await t.send('SessionStart', { session_id: 's2', cwd: other })
+      assert.equal(t.calls.length, 0)
+    })
+    await inside({}, async (t) => {
+      await offlineEnd(t)
+      t.env.SKRIBLY_TRACKER_URL = 'https://another.test'
+      await after(t, 's2', 'SessionStart')
+      assert.equal(t.calls.length, 0)
+    })
+  })
+})
+
+describe('the contract with the Tracker', () => {
+  it('refuses what the Tracker would refuse, so a body that passes says something', () => {
+    const usage = { source: 'subscription', model: 'm', amount: null, at: '2026-12-26T10:00:00.000Z' }
+    const counts = { input_tokens: 1, output_tokens: 0, cache_read_tokens: 0, cache_write_tokens: 0 }
+    const wrong = (body) => misfits(schemas.PostWorkUsageInput, body).length > 0
+    assert.equal(wrong({ ...usage, ...counts }), false)
+    assert.equal(wrong(usage), true)
+    assert.equal(wrong({ ...usage, ...counts, input_tokens: 1.5 }), true)
+    assert.equal(wrong({ ...usage, ...counts, tokens: 1 }), true)
+    assert.equal(wrong({ ...usage, ...counts, at: 'today' }), true)
+    assert.equal(wrong({ ...usage, ...counts, amount: { micros: 1, currency: 'USD', prices_of: '2026-12-01' } }), true)
+  })
 })
 
 describe('when nothing may leave the computer', () => {
