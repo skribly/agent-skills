@@ -8,7 +8,7 @@ metadata:
   category: quality
   tags: api, openapi, rest, graphql, contract-tests
   stacks: backend
-  version: 0.5.0
+  version: 0.6.0
 ---
 
 # API tests

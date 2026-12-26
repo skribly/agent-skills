@@ -6,7 +6,8 @@
  * session hands over to a process of its own, and no entry can stop the agent.
  * The files belong to the repository, the choice to the person: `--paid api|subscription` writes this project into
  * work-record.json of the person's config folder and `--paid off` takes it out, so the hook of a colleague who chose
- * nothing sends nothing. Entries are recognised by the file name of the hook; the person's own hooks stay.
+ * nothing sends nothing. Installing and the status name the issue the current branch reports to, or say that none does,
+ * since a branch without a task of its own sends nothing. Entries are recognised by the file name of the hook; the person's own hooks stay.
  */
 
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
@@ -16,9 +17,11 @@ import {
   configDir,
   credentials,
   gitPlaces,
+  issueOf,
   lastFile,
   PAID,
-  paidIn
+  paidIn,
+  waitingForOther
 } from '../../shared/scripts/work-record.mjs'
 import { codexHook } from './codex-hook.mjs'
 import { insideProject, objectAt, readJsonObject, writeJsonObject } from './json-file.mjs'
@@ -126,6 +129,12 @@ function choose(places, paid, env, dryRun) {
   return had
 }
 
+function issueLine(places, say) {
+  const issue = issueOf(places)
+  const branch = places.branch || 'HEAD'
+  return `  ${say(issue ? 'workRecord.issue' : 'workRecord.noIssue', { issue, branch })}`
+}
+
 function placesOf(project, say) {
   const places = gitPlaces(project)
   if (!places) throw new Error(say('workRecord.noGit', { dir: project }))
@@ -162,6 +171,7 @@ export function installWorkRecord(
   lines.push(say('workRecord.sends'))
   if (agents.includes('codex')) lines.push(`  ${say('guard.note', { hint: say('workRecord.codexNote') })}`)
   if (!credentials(env)) lines.push(`  ${say('guard.note', { hint: say('workRecord.noTracker') })}`)
+  lines.push(issueLine(places, say))
   lines.push(say('guard.commit', { dir: '.agents/hooks/' }))
   return { lines }
 }
@@ -226,7 +236,11 @@ export function workRecordStatus(project, { env = process.env, say = text('en') 
       paid: say(`workRecord.paid.${paid}`)
     })
   ]
-  if (paid !== 'off' && !credentials(env)) lines.push(`  ${say('workRecord.noTracker')}`)
+  const to = paid === 'off' ? null : credentials(env)
+  const count = to ? waitingForOther(env, to) : 0
+  if (paid !== 'off' && !to) lines.push(`  ${say('workRecord.noTracker')}`)
+  if (paid !== 'off') lines.push(issueLine(places, say))
   if (at) lines.push(`  ${say(problem ? 'workRecord.lastProblem' : 'workRecord.lastSent', { at, problem })}`)
+  if (count) lines.push(`  ${say('workRecord.otherToken', { count })}`)
   return { file: HOOK, copy, wired, paid, last: at ? { at, problem } : null, lines }
 }

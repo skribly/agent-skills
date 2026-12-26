@@ -7,7 +7,7 @@ metadata:
   title: Task workflow
   category: workflow
   tags: tracker, git, planning, handoff
-  version: 0.5.0
+  version: 0.6.0
 ---
 
 # Task

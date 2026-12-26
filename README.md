@@ -90,7 +90,7 @@ scope and updates: [.docs/how-to/getting-started.md](.docs/how-to/getting-starte
   no token), fast-forwards the checkout to it and re-runs `agent-skills sync`, so every user and project install
   follows. `--dry-run` shows the plan, `--channel beta` also takes `vX.Y.Z-beta.N` tags, `--remote <url>` asks a fork.
   A checkout with local changes is never touched: commit or stash first.
-- npx: `agent-skills update` prints the command, for example `npx -y github:skribly/agent-skills#v0.5.0 sync`.
+- npx: `agent-skills update` prints the command, for example `npx -y github:skribly/agent-skills#v0.6.0 sync`.
 - Plugins: Claude Code and Codex refresh their marketplaces (`claude plugin update agent-skills@skribly`,
   `codex plugin marketplace upgrade skribly`); Gemini CLI with `--auto-update`, or `gemini extensions update
 agent-skills`. The plugin version is the release version, so a plugin moves only when a release is tagged.
@@ -423,6 +423,7 @@ Commits follow Conventional Commits in English, without AI co-author trailers. W
 | [Trackers](.docs/how-to/trackers.md)                                                       | setup for Redmine, Jira, GitHub, GitLab, Linear and Skribly Tracker                                           |
 | [Token saving](.docs/reference/token-saving.md)                                            | how skills keep the context small, with measurements                                                          |
 | [Commit hook](.docs/how-to/commit-hook.md)                                                 | the `commit-msg` hook that strips AI trailers                                                                 |
+| [Work record](.docs/how-to/work-record.md)                                                 | show in Skribly Tracker what an agent used and checked                                                        |
 | [Agent tooling](.docs/reference/agent-tooling.md)                                          | delete guard, status line, permission presets, MCP smoke test, the CI agent job                               |
 | [Evals](.docs/reference/evals.md)                                                          | `evals/evals.json`, the static router, the description check and the confirmed agent run                      |
 | [Rule dictionary](.docs/reference/rules.md)                                                | every rule by technology with its severity, versions, pattern check and source, generated from `rules/`       |
