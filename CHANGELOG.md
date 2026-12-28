@@ -5,6 +5,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- The plugin manifest reads the author of `package.json` in one pass: 1 KB of blanks took 82 s before.
+
 ## [0.6.0] - 2026-12-26
 
 ### Added

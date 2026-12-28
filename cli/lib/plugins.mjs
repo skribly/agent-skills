@@ -58,11 +58,53 @@ export const MARKETPLACE = 'skribly'
 
 export const REFUSED_PLUGIN_DIRS = ['.devin-plugin']
 
+const blank = (c) => c !== undefined && /\s/.test(c)
+
+function personParts(text) {
+  let at = 0
+  while (at < text.length && blank(text[at])) at += 1
+  let stop = at
+  while (stop < text.length && text[stop] !== '<' && text[stop] !== '(') stop += 1
+  let last = stop
+  while (last > at && blank(text[last - 1])) last -= 1
+  let nameStart = at
+  while (nameStart < last && blank(text[nameStart])) nameStart += 1
+  let name
+  let rest
+  if (nameStart < last) {
+    name = text.slice(nameStart, last)
+    rest = stop
+  } else if (stop > 0 && (stop < text.length || stop >= 2)) {
+    name = text[stop - 1]
+    rest = stop
+  } else return null
+  let end = text.length
+  while (end > rest && blank(text[end - 1])) end -= 1
+  let email
+  let url
+  if (rest < end && text[rest] === '<') {
+    const close = text.indexOf('>', rest + 1)
+    if (close < 0 || close === rest + 1 || close >= end) return null
+    email = text.slice(rest + 1, close)
+    rest = close + 1
+    while (rest < end && blank(text[rest])) rest += 1
+  }
+  if (rest < end && text[rest] === '(') {
+    const close = text.indexOf(')', rest + 1)
+    if (close < 0 || close === rest + 1 || close !== end - 1) return null
+    url = text.slice(rest + 1, close)
+    rest = close + 1
+  }
+  if (rest !== end) return null
+  return { name, email, url }
+}
+
 export function parsePerson(value) {
   if (value && typeof value === 'object') return { name: value.name, ...(value.url ? { url: value.url } : {}) }
-  const m = /^\s*([^<(]+?)\s*(?:<([^>]+)>)?\s*(?:\(([^)]+)\))?\s*$/.exec(String(value || ''))
-  if (!m) return { name: String(value || '') }
-  return { name: m[1], ...(m[2] ? { email: m[2] } : {}), ...(m[3] ? { url: m[3] } : {}) }
+  const text = String(value || '')
+  const m = personParts(text)
+  if (!m) return { name: text }
+  return { name: m.name, ...(m.email ? { email: m.email } : {}), ...(m.url ? { url: m.url } : {}) }
 }
 
 export function repositoryUrl(pkg) {
