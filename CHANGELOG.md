@@ -5,6 +5,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- The plan-step, writing and report readers read headings and acceptance criteria in one pass; a line with 80 KB of blanks took 6 s to 19 s before.
+
 ## [0.6.0] - 2026-12-26
 
 ### Added

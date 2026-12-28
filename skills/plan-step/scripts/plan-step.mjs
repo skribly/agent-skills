@@ -60,10 +60,23 @@ export function parseTasks(text) {
   return out;
 }
 
+export function stepHeadings(text) {
+  const found = [];
+  for (const line of text.split(/[\n\r\u2028\u2029]/)) {
+    if (!line.startsWith('## ') || /[\r\u2028\u2029]/.test(line)) continue;
+    const at = 3;
+    if (at >= line.length) continue;
+    let end = line.length;
+    while (end > at && /\s/.test(line[end - 1])) end -= 1;
+    found.push(end > at ? line.slice(at, end) : line[at]);
+  }
+  return found;
+}
+
 export function check(text, plan, fileId) {
   const errors = [];
   const { headings } = readTemplate(plan);
-  const found = [...text.matchAll(/^## (.+?)\s*$/gm)].map((m) => m[1]);
+  const found = stepHeadings(text);
   let at = -1;
   for (const h of headings) {
     const idx = found.indexOf(h);
