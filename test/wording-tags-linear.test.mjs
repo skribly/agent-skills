@@ -4,6 +4,10 @@
  */
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { tagMatches } from '../.tools/check-wording.mjs'
 
 describe('check-wording tags in one pass', () => {
@@ -32,5 +36,20 @@ describe('check-wording tags in one pass', () => {
       tagMatches('<!-- a <!-- b -->').map((m) => m.text),
       ['<!-- a <!-- b -->']
     )
+  })
+})
+
+describe('check-wording phrases across inline tags', () => {
+  it('still finds a phrase split by an inline tag', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'wording tags '))
+    writeFileSync(join(dir, 'inline.html'), '<p>the <b>content</b> <span class="x">service</span></p>')
+    const list = join(dir, 'list.json')
+    writeFileSync(
+      list,
+      JSON.stringify({ groups: { test: { why: 'test', terms: [{ term: 'content service', match: 'phrase' }] } } })
+    )
+    const script = new URL('../.tools/check-wording.mjs', import.meta.url)
+    const result = spawnSync(process.execPath, [script.pathname, dir, '--list', list], { encoding: 'utf8' })
+    assert.match(result.stdout, /inline\.html:1: test: content service/)
   })
 })

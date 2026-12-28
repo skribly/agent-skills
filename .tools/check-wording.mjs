@@ -454,7 +454,7 @@ function textView(source) {
       const from = match.index + attribute.index + attribute[0].length - value.length - 1
       spoken.push([from, from + value.length])
     }
-    const name = match[1]?.toLowerCase()
+    const name = match.name?.toLowerCase()
     if (name && INLINE_TAGS.has(name)) continue
     push(builder, name === 'br' ? ' ' : SEPARATOR, match.index, false)
   }
