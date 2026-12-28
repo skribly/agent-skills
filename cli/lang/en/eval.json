@@ -11,5 +11,19 @@
   "eval.fail": "fail",
   "eval.skip": "skip",
   "eval.summary": "static eval: {skills} skills, {failed} failing; prompts {passed}/{prompts}, checks {checks}/{total}{skipped}",
-  "eval.summarySkipped": ", {count} skipped (outside this repository; --allow-checks runs them)"
+  "eval.summarySkipped": ", {count} skipped (outside this repository; --allow-checks runs them)",
+  "eval.resultsNone": "no results of a live eval in {dir}. A person starts one: agent-skills eval --live --agent claude --out {dir}",
+  "eval.resultsBad": "{file} is not a results file of a live eval: {reason}",
+  "eval.resultsAgent": "{agent}: {passed} of {total} prompts and cases passed ({rate}); per case {tokens} tokens, {cost} USD against a run without the skill",
+  "eval.resultsSkill": "skill",
+  "eval.resultsPrompts": "prompts",
+  "eval.resultsWith": "with",
+  "eval.resultsWithout": "without",
+  "eval.resultsTokens": "tokens",
+  "eval.resultsCost": "USD",
+  "eval.resultsRuns": "runs",
+  "eval.resultsVersion": "version",
+  "eval.resultsDate": "date",
+  "eval.resultsNote": "The newest run of every skill. ~ is a cost estimated from a list price, - was not measured.",
+  "eval.resultsMissing": "Not measured yet: {count} of {total} skills."
 }

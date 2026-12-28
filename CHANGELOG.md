@@ -5,6 +5,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **`agent-skills eval results`** shows what the live evals measured, per skill and agent: prompts and cases passed, the token and cost difference against a run without the skill, runs, version and date. A run of one skill replaces only its own row. `--json` gives the rows to a site, `--markdown` writes the page to publish. It runs no agent and costs nothing; a results file with a wrong shape is refused. The results file of a live run now names the version of agent-skills that ran it.
+
 ## [0.6.0] - 2026-12-26
 
 ### Added

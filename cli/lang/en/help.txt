@@ -158,6 +158,9 @@ Usage: agent-skills <command> [options]
                                         pass rate, token and cost delta); --skills-dir grades
                                         skills from another folder, whose script checks run only with
                                         --allow-checks
+  eval results [--out <dir>] [--markdown] [--json] [--lang en|pl]
+                                        what the live runs in <dir> measured, free: per skill and agent the
+                                        newest pass rate, token and cost delta (--markdown: the page to publish)
   targets [--scope user|project] [--lang en|pl]
                                         where each agent reads skills in that scope
   version | help [--lang en|pl]

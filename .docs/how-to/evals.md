@@ -30,7 +30,29 @@ agent-skills eval --live --agent gemini --runs 3 --out ~/eval-results
 | `skills[].cases`              | cases passed with the skill and without it                                                   |
 | `skills[].tokens`, `.cost`    | mean per case run with and without the skill, and the delta; `cost.estimated` when priced    |
 | `skills[].failed`             | the prompts and cases that failed with the skill                                             |
+| `version`                     | the version of agent-skills that ran the evals, so of its own skills too                     |
 
 Claude Code prints its cost, so its numbers are measured. Codex and Gemini CLI print tokens only; their cost is
 estimated from the assumed list price that the run also printed. Commit the file, or send it to a maintainer, to
 compare a description change against the last run.
+
+## Read and publish the results
+
+```sh
+agent-skills eval results                    # a table per agent from evals/results, runs nothing and costs nothing
+agent-skills eval results --json             # the same rows for a script or a site
+```
+
+A run may cover one skill only, so each row is the newest run of that skill, with its own date, number of runs and
+version. `~` marks a cost estimated from a list price and `-` something that was not measured.
+
+In this repository the results live in `.docs/reference/evals/` and the page made of them is
+`.docs/reference/eval-results.md`. After a run:
+
+```sh
+agent-skills eval --live --agent claude --runs 3 --out .docs/reference/evals
+agent-skills eval results --out .docs/reference/evals --markdown > .docs/reference/eval-results.md
+```
+
+Commit both. `npm test` fails when the page no longer matches the files or the list of skills; run the second command
+again then.

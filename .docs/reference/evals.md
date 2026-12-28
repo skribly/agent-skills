@@ -122,3 +122,5 @@ Cases without checks are reported for grading by hand. The temporary workspaces 
 The run writes `evals/results/<date>-<agent>.json` (or into `--out <dir>`): the pass rate, and per skill the prompts
 passed, the cases passed with and without the skill, and the token and cost delta of a case run with the skill
 against without it. [how-to/evals.md](../how-to/evals.md) walks through a run and every field.
+`agent-skills eval results` reads those files, free of charge: the newest measurement of every skill per agent as a table,
+as JSON, or with `--markdown` as the page to publish.

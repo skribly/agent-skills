@@ -850,6 +850,17 @@ async function main(argv) {
       if (opts.static && (opts.agent || opts.live)) throw new Error('choose --static or --agent, not both')
       if (opts.live && !opts.agent) throw new Error(`--live needs --agent ${Object.keys(EVAL_AGENTS).join('|')}`)
       const own = loadSkills(REPO)
+      if (opts._[0] === 'results') {
+        const report = await import('./lib/evals-report.mjs')
+        const say = await wordsFor(opts)
+        const dir = String(opts.out || report.RESULTS_DIR)
+        const rows = report.newestPerSkill(report.readResults(path.resolve(dir), say))
+        const names = own.map((s) => s.name)
+        if (opts.json) print(JSON.stringify(rows, null, 2))
+        else if (opts.markdown && rows.length) print(report.resultsMarkdown(rows, { names }).trimEnd())
+        else print(report.formatResults(rows, { dir, names }, say))
+        return rows.length ? 0 : 1
+      }
       let skills = own
       let only = listArg(opts.skill) || []
       if (opts['skills-dir']) {
@@ -901,7 +912,7 @@ async function main(argv) {
         keep: Boolean(opts.keep),
         ...trust
       })
-      const summary = summarize(results, { agent: opts.agent, runs })
+      const summary = { ...summarize(results, { agent: opts.agent, runs }), version: VERSION }
       const file = writeResults(path.resolve(String(opts.out || path.join('evals', 'results'))), summary)
       if (opts.json) print(JSON.stringify({ root, file, summary, results }, null, 2))
       for (const r of results.filter((x) => !x.ok && !x.baseline))
