@@ -5,6 +5,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- `plan-step.mjs` checks the header line of a step file in one pass; a line with many `Track: ` labels was rescanned.
+
 ## [0.6.0] - 2026-12-26
 
 ### Added
