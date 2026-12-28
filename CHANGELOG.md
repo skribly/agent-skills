@@ -5,6 +5,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- `anonymise-db.mjs` judges psql by its exit code when psql ends before it reads all of its input; such a run left EPIPE, which was read as "psql could not start", so a run that went through failed now and then.
+
 ## [0.6.0] - 2026-12-26
 
 ### Added
