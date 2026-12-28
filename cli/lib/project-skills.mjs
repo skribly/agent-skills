@@ -11,7 +11,7 @@ import { fits, projectTags, readSettings, writeSettings } from './fit.mjs'
 import { chooseTargets, projectRoot } from './init.mjs'
 import { install, readRecord, resolveTargetList, selectSkills, uninstall } from './installer.mjs'
 import { REPO } from './paths.mjs'
-import { text } from './lang.mjs'
+import { fail, text } from './lang.mjs'
 import { loadSkills } from './skills.mjs'
 
 const readProfile = (root) => {
@@ -73,7 +73,7 @@ export function switchSkills(
   names,
   { repo = REPO, project, agents, dryRun = false, env = process.env, say = text('en') } = {}
 ) {
-  if (!names?.length) throw new Error(`usage: agent-skills project ${action} <skill>[,<skill>...] [--dry-run]`)
+  if (!names?.length) throw fail('error.projectUsage', { action })
   const root = projectRoot(project, env)
   selectSkills(repo, names)
   const settings = readSettings(root)

@@ -13,6 +13,7 @@ import { AGENTS, ALIASES, TARGETS } from './adapters.mjs'
 import { which } from './doctor.mjs'
 import { readRecord } from './installer.mjs'
 import { STACK_TAGS } from './skills.mjs'
+import { fail } from './lang.mjs'
 
 export const SETTINGS_PATH = '.skribly/agent-skills.json'
 
@@ -159,7 +160,7 @@ export function readSettings(root) {
   try {
     data = JSON.parse(readFileSync(file, 'utf8'))
   } catch (error) {
-    throw new Error(`${SETTINGS_PATH} is not valid JSON (${error.message}); fix it by hand, nothing was written`)
+    throw fail('error.fileJsonKept', { file: SETTINGS_PATH, reason: error.message })
   }
   return { version: 1, enabled: list(data?.enabled), disabled: list(data?.disabled) }
 }
@@ -174,8 +175,7 @@ export function insideProject(root, rel) {
 }
 
 export function writeSettings(root, settings, { dryRun = false } = {}) {
-  if (!insideProject(root, SETTINGS_PATH))
-    throw new Error(`${SETTINGS_PATH} would land outside the project (a symbolic link on the way); nothing was written`)
+  if (!insideProject(root, SETTINGS_PATH)) throw fail('error.outsideLink', { file: SETTINGS_PATH })
   const clean = {
     version: 1,
     enabled: [...new Set(settings.enabled)].sort(),

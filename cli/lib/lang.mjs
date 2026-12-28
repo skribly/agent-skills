@@ -10,7 +10,9 @@
  * `project export|import` (project.json), `tasks` (tasks.json, copied into skills/task/scripts/lang/), `hooks` and `guard` (hooks.json),
  * `permissions`, `statusline install` and `config` (settings.json), `agent-files` (agent-files.json) and
  * `mcp-smoke` (mcp-smoke.json), `mcp` (mcp-server.json), `targets` and the install hints (targets.json) speak both, and `help` prints
- * cli/lang/<lang>/help.txt; .docs/reference/cli-language.md lists the rest.
+ * cli/lang/<lang>/help.txt; .docs/reference/cli-language.md lists the rest. A module that does not know the language
+ * throws `fail(key, values)` (errors.json): an error with the English message that also carries its key, which the
+ * command line prints with `errorText(error, lang)` in the language of the person.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -40,6 +42,10 @@ export function pickLanguage(flag, env = process.env) {
   return wanted
 }
 
+export function errorText(error, lang = 'en') {
+  return error?.words ? text(lang)(error.words.key, error.words.values) : String(error?.message ?? error)
+}
+
 export function text(lang = 'en') {
   const own = words(lang)
   const en = words('en')
@@ -47,4 +53,8 @@ export function text(lang = 'en') {
     (own[key] ?? en[key] ?? key).replace(/\{(\w+)\}/g, (_, name) =>
       String(Object.hasOwn(values, name) ? values[name] : '')
     )
+}
+
+export function fail(key, values = {}, options) {
+  return Object.assign(new Error(text('en')(key, values), options), { words: { key, values } })
 }

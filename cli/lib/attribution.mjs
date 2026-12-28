@@ -10,6 +10,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from
 import path from 'node:path'
 import { insideProject } from './json-file.mjs'
 import { claudeHome } from './paths.mjs'
+import { fail } from './lang.mjs'
 
 export const settingsFile = ({ project, env = process.env } = {}) =>
   project ? path.join(path.resolve(project), '.claude', 'settings.json') : path.join(claudeHome(env), 'settings.json')
@@ -23,7 +24,7 @@ function read(file) {
     if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('not an object')
     return data
   } catch (error) {
-    throw new Error(`${file} is not valid JSON (${error.message}); fix it by hand, nothing was changed`)
+    throw fail('error.fileJsonKept', { file, reason: error.message })
   }
 }
 

@@ -67,7 +67,8 @@ const table = (rows, headers) => {
 };
 
 export async function run(argv, { cwd = process.cwd(), env = process.env, fetchImpl = globalThis.fetch, print = console.log } = {}) {
-  const [command = 'help', ...rest] = argv;
+  const [first = 'help', ...rest] = argv;
+  const command = rest.some((a) => a === '--help' || a === '-h') ? 'help' : first;
   const flags = parseArgs(rest);
   const say = text(pickLanguage(flags.lang, env));
   const here = canonical(cwd);
@@ -341,7 +342,7 @@ export async function run(argv, { cwd = process.cwd(), env = process.env, fetchI
 
 export function completionEvent({ state, meta = {}, profile = {}, outcome, now = new Date(), id = randomUUID() }) {
   const result = outcome || (['done', 'review'].includes(state.status) ? 'success' : state.status === 'blocked' ? 'failure' : 'skipped');
-  if (!['success', 'failure', 'skipped'].includes(result)) throw new RefError('outcome must be success, failure or skipped');
+  if (!['success', 'failure', 'skipped'].includes(result)) throw new RefError('outcome must be success, failure or skipped', 'tasks.outcome');
   const issueKey = meta.key || null;
   const data = { taskId: state.task || meta.key || 'task', skill: 'task', issueKey, outcome: result };
   if (profile.tracker?.projectKey) data.projectId = profile.tracker.projectKey;
@@ -349,12 +350,19 @@ export function completionEvent({ state, meta = {}, profile = {}, outcome, now =
   return { specversion: '1.0', id, source: 'agent-skills', type: 'skills.task.completed', time: now.toISOString(), subject: issueKey || data.taskId, datacontenttype: 'application/json', data };
 }
 
+function messageOf(error, argv, env) {
+  if (!error.key) return error.message;
+  let lang = 'en';
+  try { lang = pickLanguage(parseArgs(argv).lang, env); } catch {}
+  return lang === 'en' ? error.message : text(lang)(error.key, error.values);
+}
+
 export async function main(argv, options = {}) {
   try {
     return await run(argv, options);
   } catch (error) {
     if (error instanceof TrackerError || error instanceof RefError) {
-      console.error(`tasks: ${error.message}`);
+      console.error(`tasks: ${messageOf(error, argv, options.env)}`);
       return 1;
     }
     throw error;

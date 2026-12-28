@@ -29,7 +29,7 @@ import { DEFAULT_TARGETS } from './adapters.mjs'
 import { DOCS_INDEX_FILE, writeDocsIndex } from './docs-index.mjs'
 import { formatVendorSkills, vendorSkills } from './vendor-skills.mjs'
 import { addFrameworkMcp, formatMcpOffers, frameworkMcp } from './framework-mcp.mjs'
-import { text } from './lang.mjs'
+import { fail, text } from './lang.mjs'
 
 export function projectRoot(project, env = process.env) {
   const root = path.resolve(project || process.cwd())
@@ -37,9 +37,8 @@ export function projectRoot(project, env = process.env) {
   try {
     isDir = statSync(root).isDirectory()
   } catch {}
-  if (!isDir) throw new Error(`project folder not found: ${root}`)
-  if (root === path.resolve(homeDir(env)))
-    throw new Error('run this inside a project folder, not in your home folder (or pass --project <dir>)')
+  if (!isDir) throw fail('error.projectNotFound', { path: root })
+  if (root === path.resolve(homeDir(env))) throw fail('error.projectHome')
   return root
 }
 
@@ -69,8 +68,7 @@ export function init({
   const root = projectRoot(project, env)
   const paths = [PROFILE_PATH, SETTINGS_PATH, ...FOLDERS.map(([target]) => target), '.claude', '.agents']
   for (const rel of docsIndex ? [...paths, DOCS_INDEX_FILE] : paths)
-    if (!insideProject(root, rel))
-      throw new Error(`${rel} would land outside the project (a symbolic link on the way); nothing was written`)
+    if (!insideProject(root, rel)) throw fail('error.outsideLink', { file: rel })
   const settings = readSettings(root)
   const docs = docsIndex ? writeDocsIndex(root, { dryRun }) : null
   const profile = updateProfile(root, { dryRun })

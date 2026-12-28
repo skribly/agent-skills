@@ -5,6 +5,17 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **`agent-skills <command> --help` prints the help of that command and runs nothing.** Until now the option was ignored: `init --help` set the project up and `uninstall --target all --help` removed the skills. `agent-skills help <command>` does the same.
+- **An option no command knows is refused** before anything is written, with the nearest known one: `unknown option --dryrun (did you mean --dry-run?); nothing was done`. It used to be ignored, so a slip in `--dry-run` installed or removed for real. A script that passes an option agent-skills never had now gets exit code 1.
+- The errors of every command, and those about a task id, speak Polish with `--lang pl` or `AGENT_SKILLS_LANG=pl`; with `--json` they stay English.
+
+### Fixed
+
+- `hooks install --dry-run` and `hooks uninstall --dry-run` say that nothing was written or removed; they printed the same lines as a real run.
+- `agent-skills guard` reads a command written without quotes whole: `guard rm -r --force /` lost `--force`.
+
 ## [0.6.0] - 2026-12-26
 
 ### Added

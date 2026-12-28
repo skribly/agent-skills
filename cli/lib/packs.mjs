@@ -7,7 +7,7 @@
  * `agent-skills packs` speaks the language of `--lang` (cli/lang/<lang>/list.json).
  */
 
-import { text } from './lang.mjs'
+import { fail, text } from './lang.mjs'
 
 export const PACKS = {
   frontend: {
@@ -20,7 +20,7 @@ export const PACKS = {
 
 export function packSource(name) {
   const pack = PACKS[String(name || '').toLowerCase()]
-  if (!pack) throw new Error(`unknown pack "${name}"; packs: ${Object.keys(PACKS).join(', ')}`)
+  if (!pack) throw fail('error.pack', { name, list: Object.keys(PACKS).join(', ') })
   return pack.repo
 }
 
