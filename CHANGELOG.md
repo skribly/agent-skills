@@ -5,6 +5,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- `design-review.mjs` finds an `<img>` without alt in one pass; a line with 80 KB of `<img` starts and no `>` took about 3 s before.
+
 ## [0.6.0] - 2026-12-26
 
 ### Added
