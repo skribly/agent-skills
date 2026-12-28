@@ -441,11 +441,11 @@ Looks a new package up before it is installed: whether the project needs it at a
 
 ### wcag-audit
 
-WCAG 2.2 AA for the changed UI: axe-core via Playwright when available plus a targeted checklist; concrete fixes.
+WCAG 2.2 AA for the changed UI: axe-core and Skribly's shared rules (target size, focus order, focus not obscured, focus visible) via Playwright when available, plus a targeted checklist; concrete fixes.
 
 - **Use when** UI changes, before an accessibility review, or for public-sector projects.
 - **Examples**: `/wcag-audit` · `/wcag-audit http://localhost:3000/checkout` · "check contrast and keyboard access".
-- **Scripts**: `axe.mjs`.
+- **Scripts**: `axe.mjs` (`--axe-only` leaves the shared rules out). The rules are plain modules in `rules/`, with their definitions, texts in English and Polish, and fixture pages in [rules/README.md](../../skills/wcag-audit/rules/README.md).
 
 ### docker
 

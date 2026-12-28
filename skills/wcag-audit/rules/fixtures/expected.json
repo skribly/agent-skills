@@ -1,0 +1,43 @@
+{
+  "clean.html": { "viewport": { "width": 1280, "height": 800 }, "findings": {}, "needsReview": {} },
+  "focus-moved.html": {
+    "viewport": { "width": 1280, "height": 800 },
+    "findings": {},
+    "needsReview": { "skribly.focus-order-visual-jump": ["#outside-one"] }
+  },
+  "focus-obscured.html": {
+    "viewport": { "width": 1280, "height": 800 },
+    "findings": { "skribly.focus-not-obscured": ["#behind-banner"] },
+    "needsReview": { "skribly.focus-not-obscured": ["#behind-glass"] }
+  },
+  "focus-order.html": {
+    "viewport": { "width": 1280, "height": 800 },
+    "findings": { "skribly.focus-order-visual-jump": ["#positive", "#jump-back"] },
+    "needsReview": {}
+  },
+  "focus-visible.html": {
+    "viewport": { "width": 1280, "height": 800 },
+    "findings": { "skribly.focus-appearance-visible": ["#no-ring", "#ring-always", "#clear-ring"] },
+    "needsReview": { "skribly.focus-appearance-visible": ["#text-field"] }
+  },
+  "modal-and-shadow.html": {
+    "viewport": { "width": 1280, "height": 800 },
+    "findings": { "skribly.focus-appearance-visible": ["shadow-field >>> #quiet"] },
+    "needsReview": {}
+  },
+  "target-size.html": {
+    "viewport": { "width": 1280, "height": 800 },
+    "findings": {
+      "skribly.target-size-minimum": ["#icon-beside-button", "#pair-one", "#pair-two", "#nav-one", "#nav-two"]
+    },
+    "needsReview": { "skribly.target-size-minimum": ["#in-sentence", "#bare-checkbox"] }
+  },
+  "touch-target.html": {
+    "viewport": { "width": 390, "height": 844 },
+    "findings": {},
+    "needsReview": {
+      "skribly.target-size-minimum": ["#in-sentence"],
+      "skribly.touch-target-recommended": ["#small"]
+    }
+  }
+}

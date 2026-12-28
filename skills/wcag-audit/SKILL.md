@@ -20,10 +20,10 @@ Scope: the changed UI (`git diff --name-only <base>...` filtered to components, 
 ## 1. Automated pass (if possible)
 
 - URL: `Dev URL` in `.tasks/workflow.md` or ask. Not responding: ask the user to start the dev server; never start or stop servers yourself.
-- `node scripts/axe.mjs <url> [--selector "<css>"] [--mobile] [--storage auth.json]` (path relative to this file) prints violations grouped by rule: impact, WCAG criterion, selectors, a short HTML snippet, plus "needs review" items.
+- `node scripts/axe.mjs <url> [--selector "<css>"] [--mobile] [--storage auth.json] [--axe-only]` (path relative to this file) prints axe-core's violations grouped by rule (impact, WCAG criterion, selectors, a short HTML snippet, "needs review" items), then the findings of Skribly's shared rules: target size (2.5.8, and 44 px touch advice with `--mobile`), focus order (2.4.3), focus not obscured (2.4.11) and focus visible (2.4.7). [rules/README.md](rules/README.md) defines them; the Skribly browser extension runs the same set.
+- The shared rules walk the keyboard focus over the page (no click, no typing; focus and scroll are put back). `review` lines need your eyes, and so does a focus jump back to the top of the next column, often the right reading order.
 - It needs `playwright` and `axe-core` resolvable from the project (or globally). Exit code 3 means unavailable: continue with step 2 and tell the user the opt-in command `npm i -D playwright axe-core && npx playwright install chromium`. Never install without approval.
 - Automated tools catch roughly a third of issues. Step 2 is always required for the changed elements.
-- Shared custom geometry/focus rules (`rules/index.mjs`: `skribly.target-size-minimum` for SC 2.5.8 and `skribly.focus-order-visual-jump` for SC 2.4.3) emit the canonical `AuditReportV1` finding shape; `rules/README.md` defines them. Only the Skribly browser extension runs them for now: `scripts/axe.mjs` does not call them yet.
 
 ## 2. Manual pass on the changed code
 

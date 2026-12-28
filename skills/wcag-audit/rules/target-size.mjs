@@ -3,20 +3,26 @@
  * this folder's README.md. Flags visible interactive targets
  * smaller than 24x24 CSS px unless a 24 px diameter circle centered on the target intersects
  * neither any other target bounding box nor the 24 px circle of another undersized target.
- * Inline text links smaller than 24x24 CSS px are reported as needs-review rather than fails.
+ * Inline text links and native controls at the browser's own size smaller than 24x24 CSS px are
+ * reported as needs-review rather than fails. A control whose label is itself a target of 24x24
+ * CSS px (`labelRect`) passes: the label does the same thing (the equivalent exception). Only
+ * targets of the same `layer` are neighbours: fixed content floats over whatever is scrolled under it.
  */
+import { findingsOf, isReported, occurrence } from './finding.mjs'
+import { RULE_TEXTS } from './texts.mjs'
+
+const RULE_ID = 'skribly.target-size-minimum'
 
 export const TARGET_SIZE_RULE = Object.freeze({
-  ruleId: 'skribly.target-size-minimum',
+  ruleId: RULE_ID,
   impact: 'serious',
   standardRefs: Object.freeze(['WCAG22:2.5.8']),
   minPx: 24,
-  title: 'Interactive target smaller than 24 x 24 CSS pixels',
+  title: RULE_TEXTS.en[RULE_ID].title,
   helpUrl: 'https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html'
 })
 
 const SPACING_RADIUS_PX = TARGET_SIZE_RULE.minPx / 2
-const MAX_SNIPPET_LEN = 500
 
 function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value))
@@ -26,9 +32,11 @@ function centerOf(rect) {
   return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }
 }
 
-function isUndersized(rect) {
-  return rect.width < TARGET_SIZE_RULE.minPx || rect.height < TARGET_SIZE_RULE.minPx
+export function isSmallerThan(rect, size) {
+  return rect.width < size || rect.height < size
 }
+
+const isUndersized = (rect) => isSmallerThan(rect, TARGET_SIZE_RULE.minPx)
 
 function circleIntersectsRect(center, radius, rect) {
   const closestX = clamp(center.x, rect.x, rect.x + rect.width)
@@ -39,7 +47,7 @@ function circleIntersectsRect(center, radius, rect) {
 function hasSufficientSpacing(target, allTargets) {
   const c1 = centerOf(target.rect)
   for (const other of allTargets) {
-    if (other === target || !other?.rect) continue
+    if (other === target || !other?.rect || (other.layer ?? '') !== (target.layer ?? '')) continue
     if (circleIntersectsRect(c1, SPACING_RADIUS_PX, other.rect)) {
       return false
     }
@@ -53,51 +61,29 @@ function hasSufficientSpacing(target, allTargets) {
   return true
 }
 
-function toSnippet(target) {
-  const raw = typeof target.snippet === 'string' && target.snippet.length > 0 ? target.snippet : `<${target.selector}>`
-  return raw.slice(0, MAX_SNIPPET_LEN)
-}
+export const isTarget = (t) => Boolean(t && t.visible !== false && t.disabled !== true && t.rect)
 
-function buildFinding(occurrences) {
-  return {
-    ruleId: TARGET_SIZE_RULE.ruleId,
-    impact: TARGET_SIZE_RULE.impact,
-    standardRefs: [...TARGET_SIZE_RULE.standardRefs],
-    title: TARGET_SIZE_RULE.title,
-    helpUrl: TARGET_SIZE_RULE.helpUrl,
-    occurrences
-  }
-}
+export const sizeOf = ({ width, height }) => ({ width: Math.round(width), height: Math.round(height) })
 
-export function checkTargetSize(targets) {
-  const violationOccurrences = []
-  const needsReviewOccurrences = []
-  const interactive = targets.filter((t) => t && t.visible !== false && t.disabled !== true && t.rect)
+export function checkTargetSize(targets, { lang } = {}) {
+  const violations = []
+  const review = []
+  const interactive = targets.filter(isTarget)
 
   for (const target of interactive) {
-    const { width, height } = target.rect
-    if (!isUndersized(target.rect)) continue
-
+    if (!isReported(target) || !isUndersized(target.rect)) continue
+    if (target.labelRect && !isUndersized(target.labelRect)) continue
     if (target.inline === true) {
-      needsReviewOccurrences.push({
-        selector: target.selector,
-        snippet: toSnippet(target),
-        failureSummary: `Inline text link is ${Math.round(width)} x ${Math.round(height)} CSS px; confirm WCAG 2.5.8 inline exception applies.`
-      })
+      review.push(occurrence(TARGET_SIZE_RULE, target, 'inline', sizeOf(target.rect), lang))
       continue
     }
-
     if (hasSufficientSpacing(target, interactive)) continue
-
-    violationOccurrences.push({
-      selector: target.selector,
-      snippet: toSnippet(target),
-      failureSummary: `Rendered box is ${Math.round(width)} x ${Math.round(height)} CSS px (< 24 x 24 CSS px) and its 24 px spacing circle intersects an adjacent target.`
-    })
+    if (target.native === true) review.push(occurrence(TARGET_SIZE_RULE, target, 'native', sizeOf(target.rect), lang))
+    else violations.push(occurrence(TARGET_SIZE_RULE, target, 'fails', sizeOf(target.rect), lang))
   }
 
   return {
-    findings: violationOccurrences.length > 0 ? [buildFinding(violationOccurrences)] : [],
-    needsReview: needsReviewOccurrences.length > 0 ? [buildFinding(needsReviewOccurrences)] : []
+    findings: findingsOf(TARGET_SIZE_RULE, violations, lang),
+    needsReview: findingsOf(TARGET_SIZE_RULE, review, lang)
   }
 }
