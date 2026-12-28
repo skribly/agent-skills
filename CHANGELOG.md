@@ -5,6 +5,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- `prove.mjs` tells a trivial line (blank or comment) in one pass; a line that starts with `/*` and holds 80 KB of blanks took about 6 s before.
+
 ## [0.6.0] - 2026-12-26
 
 ### Added

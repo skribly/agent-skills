@@ -50,7 +50,26 @@ export function without(text, hunk) {
   return lines.join('\n');
 }
 
-export const trivial = (lines) => lines.every((l) => /^\s*(\/\/.*|#(?!\[).*|\/?\*.*|<!--.*-->|)\s*$/.test(l));
+const isBlank = (c) => c !== undefined && /\s/.test(c);
+
+export function trivialLine(line) {
+  let at = 0;
+  while (at < line.length && isBlank(line[at])) at += 1;
+  let end = line.length;
+  while (end > at && isBlank(line[end - 1])) end -= 1;
+  const body = line.slice(at, end);
+  if (/[\n\r\u2028\u2029]/.test(body)) return false;
+  if (body === '') return true;
+  if (body.startsWith('//') || body.startsWith('*') || body.startsWith('/*')) return true;
+  if (body.startsWith('#') && body[1] !== '[') return true;
+  if (!body.startsWith('<!--')) return false;
+  for (let k = 4; k + 3 <= body.length; k += 1) {
+    if (body[k] === '-' && body[k + 1] === '-' && body[k + 2] === '>') return k + 3 === body.length;
+  }
+  return false;
+}
+
+export const trivial = (lines) => lines.every(trivialLine);
 
 const UNPARSABLE = /SyntaxError|ParseError|Parse error|Unexpected token|IndentationError|error TS1\d{3}\b/;
 
