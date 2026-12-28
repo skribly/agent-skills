@@ -71,7 +71,7 @@ export function buildFolder(project, value) {
   return rel;
 }
 
-const lines = (text) => String(text || '').split(/\r?\n/).map((l) => l.replace(/\s+$/, '')).filter((l, i, all) => l !== '' || i < all.length - 1);
+const lines = (text) => String(text || '').split(/\r?\n/).map((l) => l.trimEnd()).filter((l, i, all) => l !== '' || i < all.length - 1);
 
 export function runTool(project, script, args = []) {
   try {

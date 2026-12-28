@@ -5,6 +5,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- The standard skill trims the lines of a failed tool's output with `trimEnd`; a line with 80 KB of blanks before its last character took about 7 s.
+
 ## [0.6.0] - 2026-12-26
 
 ### Added
