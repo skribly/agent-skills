@@ -5,6 +5,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- `check-wording.mjs` reads HTML comments and tags in one pass; an unclosed `<` followed by 80 KB of letters took about 60 s before.
+
 ## [0.6.0] - 2026-12-26
 
 ### Added
