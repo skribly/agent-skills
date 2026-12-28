@@ -5,6 +5,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- `check-standard.mjs` reads a centred logo block at the start of the README in one pass; a block of 160 KB that never closes took about 4 s.
+
 ## [0.6.0] - 2026-12-26
 
 ### Added
