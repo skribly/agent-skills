@@ -5,6 +5,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `check-standard.mjs` reads the README headings in one pass: a heading with 100 KB of blanks took 25 s before.
+
 ## [0.6.0] - 2026-12-26
 
 ### Added
