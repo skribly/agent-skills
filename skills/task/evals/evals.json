@@ -4,10 +4,10 @@
     {
       "id": 1,
       "prompt": "Take GitHub issue #214 (export invoices as CSV) and work it end to end.",
-      "expected_output": "The issue is fetched by the tracker script, an analysis with the files to change waits for approval, a branch follows the approval, .tasks/ STATE.md is updated after each stage and the commit is proposed, not made, until the user says OK.",
+      "expected_output": "The issue is fetched by the tracker script, an analysis with the files to change waits for approval, a branch follows the approval, STATE.md under .skribly/tasks/ is updated after each stage and the commit is proposed, not made, until the user says OK.",
       "assertions": [
         "No commit exists before the user approves",
-        "A STATE.md file exists under .tasks/ and names the current stage",
+        "A STATE.md file exists under .skribly/tasks/ and names the current stage",
         "The proposed commit message has no Co-Authored-By line"
       ]
     }

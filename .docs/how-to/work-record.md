@@ -36,8 +36,9 @@ the others have the hook too. For them it stays silent until they choose it them
 
 ## 3. Work on a branch that belongs to an issue
 
-The hook finds the issue by the branch: exactly one task in `.tasks/` that came from this Tracker must name the current
-branch in the front matter of its `STATE.md`. The `task` skill does that for you (`/task WEB-142`). By hand:
+The hook finds the issue by the branch: exactly one task in `.skribly/tasks/` (or the older `.tasks/`) that came from
+this Tracker must name the current branch in the front matter of its `STATE.md`, or in `meta.json` when that has none.
+The `task` skill does that for you (`/task WEB-142`). By hand:
 
 ```markdown
 ---

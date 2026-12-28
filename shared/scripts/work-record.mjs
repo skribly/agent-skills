@@ -10,7 +10,8 @@
  * error of the request would repeat it. Inside Skribly Agent the hook is silent: the app reports itself.
  *
  * What is sent, and what is not
- * - The issue is the one task of `.tasks/` whose STATE.md names the current branch and that came from Skribly Tracker.
+ * - The issue is the one task of `.skribly/tasks/` (or of `.tasks/`, where older versions wrote) whose STATE.md, or
+ *   meta.json when STATE.md names no branch, has the current branch and that came from Skribly Tracker.
  *   None or several: nothing is sent and the tokens used meanwhile are never counted later.
  * - Tokens are the agent's own counts, by model. Claude Code: every message of the transcript and of its subagents once,
  *   by message id (a line written again with a higher count adds the difference). Codex: the difference of the running
@@ -157,8 +158,11 @@ export function credentials(env = process.env) {
 export function issueOf({ root, main, branch }) {
   if (!branch) return null
   const keys = new Set()
-  for (const base of new Set([root, main])) {
-    const tasks = path.join(base, '.tasks')
+  const places = [...new Set([root, main])].flatMap((base) => [
+    path.join(base, '.skribly', 'tasks'),
+    path.join(base, '.tasks')
+  ])
+  for (const tasks of places) {
     let names = []
     try {
       names = readdirSync(tasks)
@@ -171,7 +175,8 @@ export function issueOf({ root, main, branch }) {
         state = readFileSync(path.join(tasks, name, 'STATE.md'), 'utf8')
       } catch {}
       const head = state.match(/^---\r?\n([\s\S]*?)\r?\n---/u)?.[1] ?? ''
-      if (head.match(/^branch:[ \t]*(.+)$/mu)?.[1].trim() === branch) keys.add(meta.key)
+      const named = head.match(/^branch:[ \t]*(.+)$/mu)?.[1].trim() || readJson(path.join(tasks, name, 'meta.json'))?.branch
+      if (named === branch) keys.add(meta.key)
     }
   }
   return keys.size === 1 ? [...keys][0] : null

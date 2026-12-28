@@ -16,7 +16,7 @@ Project first: read `.skribly/project.json` and `.skribly/lessons.md` when they 
 
 ## Sources
 
-The task's `SPEC.md` or `TASK.md` in `.tasks/<id>/` or the Agent's `.skribly/tasks/<id>/` (or the issue text), the branch diff (`git diff <base>...HEAD --stat`, then the hunks you cite), and the results of the checks you ran. If a check was not run, say so; do not claim it.
+The task's `SPEC.md` or `TASK.md` in `.skribly/tasks/<id>/` or the older `.tasks/<id>/` (or the issue text), the branch diff (`git diff <base>...HEAD --stat`, then the hunks you cite), and the results of the checks you ran. If a check was not run, say so; do not claim it.
 
 ## Shape
 

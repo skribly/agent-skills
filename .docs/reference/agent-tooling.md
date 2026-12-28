@@ -223,10 +223,10 @@ always exits 0 and prints nothing. How a team switches it on: [work record](../h
 the token are the ones of the `task` skill (`SKRIBLY_TRACKER_URL`, `SKRIBLY_TRACKER_TOKEN`), from the environment or
 `credentials.env`, and never from the repository. The address must be `https`, or `http` on this computer.
 
-**On which issue.** The one task in `.tasks/` that came from Skribly Tracker and whose `STATE.md` names the current
-branch. With none or several nothing is sent, and what was used meanwhile is not counted later. After a change of
-branch the session of the old issue ends and one of the new issue starts. `hooks install` and `hooks status` name the
-issue of the current branch, or say that there is none.
+**On which issue.** The one task in `.skribly/tasks/` (or the older `.tasks/`) that came from Skribly Tracker and whose
+`STATE.md`, or `meta.json` when that names none, has the current branch. With none or several nothing is sent, and what
+was used meanwhile is not counted later. After a change of branch the session of the old issue ends and one of the new
+issue starts. `hooks install` and `hooks status` name the issue of the current branch, or say that there is none.
 
 | Sent                   | From                                                                                                                             |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
@@ -270,7 +270,7 @@ agent-skills statusline --agent codex      # in tmux, a terminal multiplexer or 
 ```
 
 Prints one line such as `claude · Model X · feat/cart · task 482 · 42k tok (21%)`: the agent, the model, the git
-branch, the task of `.tasks/` whose `STATE.md` names that branch, and the session's tokens. Claude Code sends its
+branch, the task whose `STATE.md` names that branch, and the session's tokens. Claude Code sends its
 status JSON on standard input (tokens from `context_window`, else from the last usage in the transcript); for Codex
 the tokens come from its newest session file for this folder under `~/.codex/sessions/`. Codex and Gemini CLI have no
 status line command of their own, so for them the line goes into tmux (`status-right "#(agent-skills statusline
@@ -405,6 +405,6 @@ in the repository and sends nothing; programs start without a shell.
 
 ## Related
 
-- The `task` skill reads `.tasks/<id>/NOTES.md` (`tasks notes <id>`) before any search and offers a separate
+- The `task` skill reads the NOTES.md of a task (`tasks notes <id>`) before any search and offers a separate
   worktree for a second task ([skills/task/reference/worktree.md](../../skills/task/reference/worktree.md)).
 - The `debug` skill's repro loop: `node scripts/repro-loop.mjs run -- <command>`.

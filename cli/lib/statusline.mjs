@@ -1,6 +1,6 @@
 /*
  * `agent-skills statusline`: one short line for an agent's status bar or a terminal multiplexer, made of the agent,
- * the model, the git branch, the task of .tasks/ whose STATE.md names that branch, and the tokens of the session where
+ * the model, the git branch, the task whose STATE.md names that branch, and the tokens of the session where
  * the agent exposes them. Claude Code sends its status JSON on standard input (model, workspace, context_window and
  * transcript_path; the tokens come from context_window, else from the usage of the last assistant message in the
  * transcript). Codex keeps its sessions in ~/.codex/sessions/<year>/<month>/<day>/rollout-*.jsonl: the newest one

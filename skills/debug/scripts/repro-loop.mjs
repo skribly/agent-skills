@@ -24,7 +24,7 @@ import { fileURLToPath } from 'node:url';
 import { runSync } from './launch.mjs';
 
 const TAIL = 15;
-const IGNORED = new Set(['.git', 'node_modules', '.tasks', 'dist', 'build', 'coverage', '.next', '.cache', 'target', 'vendor']);
+const IGNORED = new Set(['.git', 'node_modules', '.tasks', '.skribly', 'dist', 'build', 'coverage', '.next', '.cache', 'target', 'vendor']);
 const NAME = /^[a-z0-9][a-z0-9._-]{0,60}$/i;
 
 export function parseArgs(argv) {

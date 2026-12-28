@@ -7,7 +7,7 @@ Read this when a commit is not obvious: several changes in one tree, an unclear 
 Before anything is staged, check where the commit will land:
 
 1. `git branch --show-current`. On the default branch (`main`, `master`) or the integration branch (`develop`) of a project that works through branches: stop and offer a short branch named the project's way (`<type>/<slug>`, or the pattern in `.tasks/workflow.md`).
-2. On a task branch: it must be the branch of the task (`branch` in `.tasks/<id>/STATE.md`). Another task's branch: stop and say so.
+2. On a task branch: it must be the branch of the task (`branch` in its STATE.md, `.skribly/tasks/<id>/` or the older `.tasks/<id>/`). Another task's branch: stop and say so.
 3. Detached HEAD, a rebase or a merge in progress (`git status` says so): stop; never commit into the middle of one.
 4. Someone else's branch: commit only when the user says so in this conversation.
 
@@ -21,7 +21,7 @@ Before anything is staged, check where the commit will land:
 
 - Read `git diff --stat` and `git diff --cached --stat` first. Every file must belong to the task you are committing.
 - A file that changed for another reason (a formatter touched it, a fix you noticed on the way): its own commit, or leave it out and say so.
-- Never commit: `.env` and other secret files, build output, logs, `.tasks/`, editor and OS files, a lockfile that changed without a dependency change, debug code.
+- Never commit: `.env` and other secret files, build output, logs, `.tasks/`, `.skribly/tasks/`, editor and OS files, a lockfile that changed without a dependency change, debug code.
 - One logical change per commit. A good test: the subject describes every file in it without "and".
 - Mechanical changes (renames, formatting, generated files) go apart from behaviour changes, so a reviewer can skip them.
 

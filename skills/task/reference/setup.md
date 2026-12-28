@@ -17,7 +17,7 @@ Once per project, before anything else. Goal: conventions that match how this te
    - tracker: from the remote host or the id format the user gave; `none` if there is none;
    - estimate scope: the part of the system the user owns here (e.g. "frontend").
 3. Show the filled file and ask "Anything to change?". After confirmation write `.tasks/workflow.md`.
-   `tasks fetch` already keeps `.tasks/` out of git via `.git/info/exclude`; if you created `.tasks/` by hand, add `/.tasks/` there (never to the shared `.gitignore`).
+   Keep it out of git: add `/.tasks/` to `.git/info/exclude` (never to the shared `.gitignore`). `tasks fetch` and `tasks new` do the same for `.skribly/tasks/`.
 
 Tracker credentials are not part of this file. If `tasks fetch` reports missing credentials, tell the user which variables to put in `~/.config/agent-skills/credentials.env`:
 

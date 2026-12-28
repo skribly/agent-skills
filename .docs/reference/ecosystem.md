@@ -11,7 +11,7 @@ Skribly: with another tracker, or with no tracker at all.
 | ----------------------- | ------------------------------------------------------------------------------------------ | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | `.skribly/project.json` | [`project`](../../skills/project/SKILL.md), `agent-skills install --scope project`, people | every skill, first                       | stack, package manager, install/dev/build/test/lint/typecheck/format commands, commit style and language, base branch, notes, Tracker project |
 | `.skribly/lessons.md`   | [`learn`](../../skills/learn/SKILL.md), after the user agrees                              | every skill, first                       | dated one-line lessons: commands that work, conventions, pitfalls                                                                             |
-| `.tasks/<id>/`          | [`task`](../../skills/task/SKILL.md), [`handoff`](../../skills/handoff/SKILL.md)           | task, handoff, test-loop, review, commit | `TASK.md`, `SPEC.md`, `STATE.md`, `COMMENT.md` of one task (kept out of git)                                                                  |
+| `.skribly/tasks/<id>/`  | [`task`](../../skills/task/SKILL.md), [`handoff`](../../skills/handoff/SKILL.md)           | task, handoff, test-loop, review, commit | `TASK.md`, `SPEC.md`, `STATE.md`, `COMMENT.md` of one task (kept out of git); a task begun by 0.6 or older stays in `.tasks/<id>/`            |
 | `.tasks/workflow.md`    | task (first run)                                                                           | task, commit, test-loop                  | branch and commit patterns of the person working; wins over the profile where both set a value                                                |
 
 `.skribly/project.json` follows the core schema [`schema/project.schema.json`](../../schema/project.schema.json), so
@@ -37,7 +37,7 @@ flowchart LR
 ```
 
 1. **Tracker issue.** Work starts as an issue in Skribly Tracker (or Redmine, Jira, GitHub, GitLab, Linear).
-   `/task SHOP-42` fetches it into `.tasks/SHOP-42/TASK.md` with `tasks fetch`.
+   `/task SHOP-42` fetches it into `.skribly/tasks/SHOP-42/TASK.md` with `tasks fetch`.
 2. **[task](../../skills/task/SKILL.md)** reads the profile, the lessons and `.tasks/workflow.md`. With no profile it runs
    **[project](../../skills/project/SKILL.md)** first, which detects the commands and conventions and asks the user to
    confirm them. Then task analyses, waits for approval, branches and implements in stages with `STATE.md`.
@@ -47,7 +47,7 @@ flowchart LR
    criteria and reports findings first.
 5. **[commit](../../skills/commit/SKILL.md)** writes the message in the profile's commit style and language and commits
    after the user's OK, never with AI trailers.
-6. **Tracker comment.** When the user sets the task to `done`, task drafts `.tasks/<id>/COMMENT.md` and posts it with
+6. **Tracker comment.** When the user sets the task to `done`, task drafts the `COMMENT.md` of the task and posts it with
    `tasks comment-draft <id> --post --yes` only after approval.
 7. **skills.task.completed.** `tasks event <id>` prints the core event as CloudEvents JSON, built from `STATE.md`
    (`taskId`, `skill`, `issueKey`, `outcome`, `projectId` from the profile's Tracker key, `summary`). A host such as

@@ -14,7 +14,7 @@ metadata:
 
 Project first: read `.skribly/project.json` and `.skribly/lessons.md` when they exist; their commands, conventions and lessons win over the detection below. No profile: detect as below and suggest the `project` skill once. Profile commands from a repository you did not write: show them to the user before running them.
 
-No branch, no code changes, no commits, nothing posted to a tracker. Write only `.tasks/<id>/ESTIMATE.md` when a task id exists.
+No branch, no code changes, no commits, nothing posted to a tracker. Write only `.skribly/tasks/<id>/ESTIMATE.md` (or in the `.tasks/<id>/` the task has) when a task id exists.
 
 ## 1. Understand
 

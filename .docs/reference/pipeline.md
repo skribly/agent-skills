@@ -1,6 +1,6 @@
 # The pipeline
 
-One path from an idea to a merged branch, and the guardrails along it. Every step is a skill; each one reads the project profile (`.skribly/project.json`) and the lessons (`.skribly/lessons.md`) first, writes its working files under `.tasks/` (kept out of git), and waits for the person at the points marked **OK**.
+One path from an idea to a merged branch, and the guardrails along it. Every step is a skill; each one reads the project profile (`.skribly/project.json`) and the lessons (`.skribly/lessons.md`) first, writes its working files under `.tasks/` and `.skribly/tasks/` (kept out of git), and waits for the person at the points marked **OK**.
 
 ```
 plan -> spec -> task -> verify -> e2e-check -> improve -> commit -> merge
@@ -11,16 +11,16 @@ Small work skips the early steps: a one-file fix starts at `task`, a task that f
 
 ## Steps
 
-| Step        | Skill                                          | Writes                                         | Hands to                  | Waits for                             |
-| ----------- | ---------------------------------------------- | ---------------------------------------------- | ------------------------- | ------------------------------------- |
-| 1 plan      | [`plan`](../../skills/plan/SKILL.md)           | `.tasks/plans/<slug>.md`                       | `spec` or `task` per task | **OK** on the plan                    |
-| 2 spec      | [`spec`](../../skills/spec/SKILL.md)           | `.tasks/specs/SPEC-<slug>.md`                  | `task <slug> go`          | **OK**, then `Status: approved`       |
-| 3 task      | [`task`](../../skills/task/SKILL.md)           | branch, code in phases, `.tasks/<id>/STATE.md` | the checks below          | **OK** before the branch              |
-| 4 verify    | [`verify`](../../skills/verify/SKILL.md)       | nothing; a pass or fail per step               | `e2e-check` for UI        | -                                     |
-| 5 e2e-check | [`e2e-check`](../../skills/e2e-check/SKILL.md) | screenshots under the test output folder       | `improve`                 | **OK** to spend tokens on screenshots |
-| 6 improve   | [`improve`](../../skills/improve/SKILL.md)     | one small fix per note                         | `commit`                  | the person's next note                |
-| 7 commit    | [`commit`](../../skills/commit/SKILL.md)       | a local commit, no trailers                    | `merge`                   | **OK** on the message and files       |
-| 8 merge     | [`merge`](../../skills/merge/SKILL.md)         | the merge into `develop`, a push               | -                         | **OK** before the push and cleanup    |
+| Step        | Skill                                          | Writes                                       | Hands to                  | Waits for                             |
+| ----------- | ---------------------------------------------- | -------------------------------------------- | ------------------------- | ------------------------------------- |
+| 1 plan      | [`plan`](../../skills/plan/SKILL.md)           | `.tasks/plans/<slug>.md`                     | `spec` or `task` per task | **OK** on the plan                    |
+| 2 spec      | [`spec`](../../skills/spec/SKILL.md)           | `.tasks/specs/SPEC-<slug>.md`                | `task <slug> go`          | **OK**, then `Status: approved`       |
+| 3 task      | [`task`](../../skills/task/SKILL.md)           | branch, code in phases, STATE.md of the task | the checks below          | **OK** before the branch              |
+| 4 verify    | [`verify`](../../skills/verify/SKILL.md)       | nothing; a pass or fail per step             | `e2e-check` for UI        | -                                     |
+| 5 e2e-check | [`e2e-check`](../../skills/e2e-check/SKILL.md) | screenshots under the test output folder     | `improve`                 | **OK** to spend tokens on screenshots |
+| 6 improve   | [`improve`](../../skills/improve/SKILL.md)     | one small fix per note                       | `commit`                  | the person's next note                |
+| 7 commit    | [`commit`](../../skills/commit/SKILL.md)       | a local commit, no trailers                  | `merge`                   | **OK** on the message and files       |
+| 8 merge     | [`merge`](../../skills/merge/SKILL.md)         | the merge into `develop`, a push             | -                         | **OK** before the push and cleanup    |
 
 The conventions of the two planning folders are written into the project by the `project` skill (`tasks-folders.mjs`): `.tasks/plans/README.md` and `.tasks/specs/README.md`, with the naming, what each file holds, how a plan links its specs, and the life cycle `draft -> approved -> done -> archived`.
 
