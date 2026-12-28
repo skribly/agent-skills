@@ -5,6 +5,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- The guard hook refuses a payload that is JSON but not an object (`null`, an array, a number, a string); such a payload was allowed, so the call went through unjudged.
+
 ## [0.6.0] - 2026-12-26
 
 ### Added
