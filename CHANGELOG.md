@@ -5,6 +5,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- The ADR reader reads `## ` and `### ` headings in one pass; a heading with 80 KB of blanks took about 10 s before.
+
 ## [0.6.0] - 2026-12-26
 
 ### Added
