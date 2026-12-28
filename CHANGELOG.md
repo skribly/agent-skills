@@ -5,6 +5,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- The credentials reader of the work record unquotes a value in one pass: 100 KB of blanks took about 8 s before.
+
 ## [0.6.0] - 2026-12-26
 
 ### Added

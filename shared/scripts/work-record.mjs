@@ -137,13 +137,26 @@ export function paidIn(places, env) {
   return PAID.includes(paid) ? paid : null
 }
 
+function unquote(value) {
+  const quote = value[0]
+  if (quote === '"' || quote === "'") {
+    const close = value.indexOf(quote, 1)
+    if (close > 0 && !/[\r\n\u2028\u2029]/u.test(value.slice(1))) return value.slice(1, close)
+  }
+  for (let hash = value.indexOf('#'); hash >= 0; hash = value.indexOf('#', hash + 1)) {
+    if (hash === 0) continue
+    if (/\s/u.test(value[hash - 1]) && !/[\r\n\u2028\u2029]/u.test(value.slice(hash))) return value.slice(0, hash).trimEnd()
+  }
+  return value
+}
+
 export function credentials(env = process.env) {
   const file = env.AGENT_SKILLS_CREDENTIALS || path.join(configDir(env), 'credentials.env')
   const kept = {}
   try {
     for (const line of readFileSync(file, 'utf8').split(/\r?\n/u)) {
       const found = line.match(/^\s*(?:export\s+)?(SKR(?:IBLY|YBA)_TRACKER_(?:URL|TOKEN))\s*=\s*(.*)$/u)
-      if (found) kept[found[1]] = found[2].trim().replace(/^(["'])(.*?)\1.*$|\s+#.*$/u, '$2')
+      if (found) kept[found[1]] = unquote(found[2].trim())
     }
   } catch {}
   const value = (name) =>
