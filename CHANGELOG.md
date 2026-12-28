@@ -5,6 +5,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- The small YAML reader trims the end of a line with `trimEnd`: 100 KB of blanks inside a line took about 9 s before.
+
 ## [0.6.0] - 2026-12-26
 
 ### Added
