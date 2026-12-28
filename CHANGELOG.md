@@ -5,6 +5,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- `parsePerson` in `cli/lib/plugins.mjs` reads an author string in one pass; 1000 blanks followed by `<` took about 80 s.
+
 ## [0.6.0] - 2026-12-26
 
 ### Added

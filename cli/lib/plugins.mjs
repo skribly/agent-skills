@@ -60,9 +60,56 @@ export const REFUSED_PLUGIN_DIRS = ['.devin-plugin']
 
 export function parsePerson(value) {
   if (value && typeof value === 'object') return { name: value.name, ...(value.url ? { url: value.url } : {}) }
-  const m = /^\s*([^<(]+?)\s*(?:<([^>]+)>)?\s*(?:\(([^)]+)\))?\s*$/.exec(String(value || ''))
-  if (!m) return { name: String(value || '') }
-  return { name: m[1], ...(m[2] ? { email: m[2] } : {}), ...(m[3] ? { url: m[3] } : {}) }
+  const person = personParts(String(value || ''))
+  if (!person) return { name: String(value || '') }
+  return {
+    name: person.name,
+    ...(person.email ? { email: person.email } : {}),
+    ...(person.url ? { url: person.url } : {})
+  }
+}
+
+const isSpace = (char) => char !== undefined && /\s/.test(char)
+
+function skipSpace(text, at) {
+  while (at < text.length && isSpace(text[at])) at += 1
+  return at
+}
+
+function personTail(text, at) {
+  let p = skipSpace(text, at)
+  let email
+  let url
+  if (text[p] === '<') {
+    const close = text.indexOf('>', p + 1)
+    if (close < 0 || close === p + 1) return null
+    email = text.slice(p + 1, close)
+    p = skipSpace(text, close + 1)
+  }
+  if (text[p] === '(') {
+    const close = text.indexOf(')', p + 1)
+    if (close < 0 || close === p + 1) return null
+    url = text.slice(p + 1, close)
+    p = skipSpace(text, close + 1)
+  }
+  return p === text.length ? { email, url } : null
+}
+
+function personParts(text) {
+  const start = skipSpace(text, 0)
+  if (text.length === 0) return null
+  if (start === text.length) return { name: text[text.length - 1] }
+  if (text[start] === '<' || text[start] === '(') {
+    if (start === 0) return null
+    const rest = personTail(text, start)
+    return rest && { name: text[0], ...rest }
+  }
+  let end = start
+  while (end < text.length && text[end] !== '<' && text[end] !== '(') end += 1
+  let nameEnd = end
+  while (nameEnd > start && isSpace(text[nameEnd - 1])) nameEnd -= 1
+  const rest = personTail(text, end)
+  return rest && { name: text.slice(start, nameEnd), ...rest }
 }
 
 export function repositoryUrl(pkg) {
