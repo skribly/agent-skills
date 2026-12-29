@@ -45,6 +45,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - The ADR reader reads `## ` and `### ` headings in one pass; a heading with 80 KB of blanks took about 10 s before.
 - The plan-step, writing and report readers read headings and acceptance criteria in one pass; a line with 80 KB of blanks took 6 s to 19 s before.
 - `check-wording.mjs` reads HTML comments and tags in one pass; an unclosed `<` followed by 80 KB of letters took about 60 s before.
+- `prove.mjs` tells a trivial line (blank or comment) in one pass; a line that starts with `/*` and holds 80 KB of blanks took about 6 s before.
 
 ## [0.6.0] - 2026-12-26
 
