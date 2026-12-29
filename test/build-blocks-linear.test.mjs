@@ -35,6 +35,13 @@ describe('inline script and style blocks in one pass', () => {
     assert.doesNotMatch(result.out, /index\.html:9/)
   })
 
+  it('keeps reporting comments after characters whose lowercase form is longer', () => {
+    const result = run('İ<script>\n// one\n</script>\nİ<STYLE>\n/* two */\n</STYLE>\n')
+    assert.equal(result.status, 1, result.out)
+    assert.match(result.out, /index\.html:2: comment in inline script/)
+    assert.match(result.out, /index\.html:5: comment in inline style/)
+  })
+
   it('reads 200 KB of unclosed openers in well under a second', () => {
     const result = run(`${'<script>'.repeat(25_000)}\n${'<style>'.repeat(25_000)}`)
     assert.ok(result.ms < 1000, `took ${result.ms} ms`)
