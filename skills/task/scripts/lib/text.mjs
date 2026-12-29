@@ -59,10 +59,51 @@ export const humanSize = (bytes) => {
 const IMAGE = /\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i;
 export const isImage = (name, type = '') => /^image\//i.test(type) || IMAGE.test(name || '');
 
+const isLinkSpace = (char) => /\s/.test(char);
+
+function markdownLinkMatches(text) {
+  const matches = [];
+  let at = text.indexOf('[');
+  let stopStart = -1;
+  let stop = -1;
+  let tailEnd = -1;
+  while (at >= 0) {
+    const close = text.indexOf(']', at + 1);
+    if (close < 0) break;
+    let next = close + 1;
+    if (text[close + 1] === '(') {
+      const urlStart = close + 2;
+      if (!(stopStart >= 0 && urlStart >= stopStart && urlStart <= stop)) {
+        stopStart = urlStart;
+        stop = urlStart;
+        while (stop < text.length && text[stop] !== ')' && !isLinkSpace(text[stop])) stop += 1;
+        tailEnd = -1;
+        if (text[stop] === ')') {
+          tailEnd = stop + 1;
+        } else if (stop < text.length) {
+          let title = stop;
+          while (title < text.length && isLinkSpace(text[title])) title += 1;
+          if (text[title] === '"') {
+            const quote = text.indexOf('"', title + 1);
+            if (quote >= 0 && text[quote + 1] === ')') tailEnd = quote + 2;
+          }
+        }
+      }
+      if (urlStart < stop && tailEnd >= 0) {
+        matches.push([text.slice(at, tailEnd), text.slice(at + 1, close), text.slice(urlStart, stop)]);
+        next = tailEnd;
+        stopStart = -1;
+      }
+    }
+    at = text.indexOf('[', next);
+  }
+  return matches;
+}
+
 export function linkedFiles(markdown, accept) {
   const out = new Map();
   const text = String(markdown ?? '');
-  for (const m of text.matchAll(/!?\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)) {
+  for (const m of markdownLinkMatches(text)) {
     if (accept(m[2])) out.set(m[2], { name: m[1] || m[2].split('/').pop(), url: m[2] });
   }
   for (const m of text.matchAll(/<img\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)) {

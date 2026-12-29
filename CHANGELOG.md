@@ -5,6 +5,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- The finder of linked files reads Markdown links in linear time.
+
 - The conversion of tracker text reads inline code, mentions and links in linear time.
 
 - The conversion of tracker text removes formatting macros in linear time.
