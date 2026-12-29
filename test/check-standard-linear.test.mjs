@@ -9,7 +9,9 @@ import { describe, it } from 'node:test'
 const source = readFileSync(new URL('../.tools/check-standard.mjs', import.meta.url), 'utf8')
 
 const run = (files) => {
-  const part = source.slice(source.indexOf('function standardSpace'), source.indexOf('function git('))
+  const part = source
+    .slice(source.indexOf('function standardSpace'), source.indexOf('function git('))
+    .replaceAll('export function', 'function')
   const check = new Function(
     'files',
     `const DOC_FILES = []
