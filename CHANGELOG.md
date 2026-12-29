@@ -38,6 +38,9 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ### Fixed
 
 - The credentials reader of the work record unquotes a value in one pass: 100 KB of blanks took about 8 s before.
+### Fixed
+
+- `check-standard.mjs` reads the README headings in one pass: a heading with 100 KB of blanks took 25 s before.
 
 ## [0.6.0] - 2026-12-26
 
