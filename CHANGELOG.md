@@ -5,6 +5,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Query logs remove parameter lists in one pass through each line.
+
 - Release notes remove the final pull request number from a commit subject in one pass from the end.
 
 - `check-comments.mjs` reads the beginning of an Astro file before its header comment in one pass.
