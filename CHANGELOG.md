@@ -52,6 +52,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - The standard skill trims the lines of a failed tool's output with `trimEnd`; a line with 80 KB of blanks before its last character took about 7 s.
 - `check-build.mjs` keeps the offsets of inline script and style blocks after characters such as `İ`, and finds many closed blocks without reading the whole file again for each one.
 - `check-build.mjs` finds inline script and style blocks in an HTML file in one pass; 16,000 unclosed openers took about 0.7 s.
+- The newsletter collector reads Atom and RSS entries, their fields and their links in one pass, also when a feed has many unclosed tags.
 
 ## [0.6.0] - 2026-12-26
 
