@@ -5,6 +5,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Playwright reports shorten failure locations in one pass from the end.
+
 - Lesson scopes remove final slashes in one pass from the end.
 
 - Task workflows remove outer slashes from remote paths in one pass.
