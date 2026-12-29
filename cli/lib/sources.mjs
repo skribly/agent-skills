@@ -17,6 +17,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { fail } from './lang.mjs'
 import { scanSkills } from './skill-scan.mjs'
 import { loadSkill, NAME_RE } from './skills.mjs'
 
@@ -24,8 +25,8 @@ const OWNER_REPO = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}\/[A-Za-z0-9_.-]{1,100}$/
 
 export function parseSource(value) {
   const text = String(value || '').trim()
-  if (!text) throw new Error('missing source')
-  if (text.startsWith('-')) throw new Error(`a source cannot start with "-": ${text}`)
+  if (!text) throw fail('error.sourceMissing')
+  if (text.startsWith('-')) throw fail('error.sourceDash', { source: text })
   if (existsSync(text) && statSync(text).isDirectory())
     return { kind: 'local', dir: path.resolve(text), lock: { source: path.resolve(text), sourceType: 'local' } }
   if (text.startsWith('https://')) {
@@ -33,9 +34,9 @@ export function parseSource(value) {
     try {
       url = new URL(text)
     } catch {
-      throw new Error(`not a valid URL: ${text}`)
+      throw fail('error.sourceUrl', { source: text })
     }
-    if (url.username || url.password) throw new Error('a source URL must not carry credentials')
+    if (url.username || url.password) throw fail('error.sourceCredentials')
     const parts = url.pathname
       .replace(/\.git$/, '')
       .split('/')
@@ -51,7 +52,7 @@ export function parseSource(value) {
   }
   if (OWNER_REPO.test(text) && !text.includes('..'))
     return { kind: 'git', url: `https://github.com/${text}.git`, lock: { source: text, sourceType: 'github' } }
-  throw new Error(`unknown source ${text} (a folder, owner/repo or an https:// Git URL)`)
+  throw fail('error.sourceUnknown', { source: text })
 }
 
 const hasSkill = (dir) => existsSync(path.join(dir, 'SKILL.md'))
@@ -188,14 +189,19 @@ export function fetchSource(value, { env = process.env, git = 'git', limits = CL
   const cleanup = () => rmSync(tmp, { recursive: true, force: true })
   if (r.status !== 0) {
     cleanup()
-    throw new Error(`git clone ${parsed.url} failed: ${(r.stderr || r.error?.message || '').trim().split('\n')[0]}`)
+    throw fail('error.sourceClone', {
+      url: parsed.url,
+      reason: (r.stderr || r.error?.message || '').trim().split('\n')[0]
+    })
   }
   const size = treeSize(dest, limits)
   if (size.over) {
     cleanup()
-    throw new Error(
-      `${parsed.url} is over the limit of ${limits.files} files or ${Math.round(limits.bytes / 1048576)} MB; nothing was installed`
-    )
+    throw fail('error.sourceSize', {
+      url: parsed.url,
+      files: limits.files,
+      size: Math.round(limits.bytes / 1048576)
+    })
   }
   return { ...parsed, dir: dest, cleanup }
 }
@@ -204,7 +210,7 @@ export function prepareSource(value, options = {}) {
   const fetched = fetchSource(value, options)
   try {
     const { skills, notes } = loadSource(fetched.dir)
-    if (!skills.length) throw new Error(`no skill (a folder with SKILL.md) found in ${value}`)
+    if (!skills.length) throw fail('error.sourceEmpty', { source: value })
     const findings = scanSkills(skills.map((s) => s.dir))
     return { ...fetched, skills, notes, findings }
   } catch (error) {

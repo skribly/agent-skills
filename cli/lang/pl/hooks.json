@@ -9,6 +9,7 @@
   "hooks.removed": "usunięto {file}",
   "hooks.restored": "przywrócono Twój poprzedni hook commit-msg",
   "hooks.none": "nie znaleziono hooka agent-skills",
+  "hooks.dryRun": "Na próbę: nic nie zapisano ani nie usunięto.",
   "hooks.statusOn": "hook commit-msg zainstalowany w {dir}",
   "hooks.statusOff": "hook commit-msg niezainstalowany w {dir}",
   "hooks.usage": "użycie: agent-skills hooks install|uninstall|status [--project <dir>]",

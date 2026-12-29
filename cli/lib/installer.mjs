@@ -40,7 +40,7 @@ import {
   withManualFields
 } from './adapters.mjs'
 import { LOCK_FILE, lockEntry, updateLock } from './skills-lock.mjs'
-import { text } from './lang.mjs'
+import { fail, text } from './lang.mjs'
 import { display, homeDir, packaged, recordFile, REPO } from './paths.mjs'
 import { loadSkills, MANUAL_SKILLS } from './skills.mjs'
 import { provenanceOf } from './provenance.mjs'
@@ -149,10 +149,10 @@ export function resolveTargetList(value, { legacyWindsurf = false, uninstall = f
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean)
   const extra = [...Object.keys(ALIASES), ...EXPLICIT_TARGETS]
-  if (!list.length) throw new Error(`missing --target (${[...TARGETS, ...extra].join(', ')} or all)`)
+  if (!list.length) throw fail('error.targetMissing', { list: [...TARGETS, ...extra].join(', ') })
   const known = [...TARGETS, ...extra]
   const unknown = list.filter((t) => t !== 'all' && !known.includes(t))
-  if (unknown.length) throw new Error(`unknown target ${unknown.join(', ')} (use ${known.join(', ')} or all)`)
+  if (unknown.length) throw fail('error.targetUnknown', { names: unknown.join(', '), list: known.join(', ') })
   const notices = []
   const out = []
   const wantsLegacy = list.includes('all') || list.some((t) => LEGACY_TARGETS.includes(t))
@@ -211,7 +211,7 @@ export function selectSkills(repo, names, list) {
   const all = list || loadSkills(repo)
   if (!names?.length) return all
   const unknown = names.filter((n) => !all.some((s) => s.name === n))
-  if (unknown.length) throw new Error(`unknown skill ${unknown.join(', ')} (see: agent-skills list)`)
+  if (unknown.length) throw fail('error.skillUnknown', { names: unknown.join(', ') })
   return all.filter((s) => names.includes(s.name))
 }
 
@@ -232,11 +232,11 @@ export function install({
   say = text('en')
 }) {
   const origin = { source: lockSource.source, sourceType: lockSource.sourceType }
-  if (!['user', 'project'].includes(scope)) throw new Error('--scope must be user or project')
-  if (!['skills', 'rules'].includes(format)) throw new Error('--format must be skills or rules')
+  if (!['user', 'project'].includes(scope)) throw fail('error.scope')
+  if (!['skills', 'rules'].includes(format)) throw fail('error.format')
   const home = homeDir(env)
   const root = scope === 'user' ? home : path.resolve(project || process.cwd())
-  if (scope === 'project' && !existsSync(root)) throw new Error(`project directory does not exist: ${root}`)
+  if (scope === 'project' && !existsSync(root)) throw fail('error.projectMissing', { path: root })
   const how = mode || (scope === 'user' && !packaged(repo) ? 'link' : 'copy')
   const selected = selectSkills(repo, names, skillList)
   const record = readRecord(env)

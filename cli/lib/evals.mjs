@@ -31,7 +31,7 @@ import {
 import os from 'node:os'
 import path from 'node:path'
 import { createInterface } from 'node:readline'
-import { text } from './lang.mjs'
+import { fail, text } from './lang.mjs'
 
 export const EVAL_FILE = 'evals/evals.json'
 export const EVAL_LIMITS = {
@@ -385,7 +385,7 @@ export function staticEval(skills, { only = [], trustedRoot = null, allowChecks 
   const router = buildRouter(skills)
   const chosen = only.length ? skills.filter((s) => only.includes(s.name)) : skills
   const unknown = only.filter((n) => !skills.some((s) => s.name === n))
-  if (unknown.length) throw new Error(`unknown skill ${unknown.join(', ')}`)
+  if (unknown.length) throw fail('error.skillUnknown', { names: unknown.join(', ') })
   return chosen.map((skill) => {
     const problems = [...descriptionProblems(skill), ...evalFileProblems(skill)]
     let data = null

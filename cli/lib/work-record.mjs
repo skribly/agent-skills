@@ -26,7 +26,7 @@ import {
 import { codexHook } from './codex-hook.mjs'
 import { insideProject, objectAt, readJsonObject, writeJsonObject } from './json-file.mjs'
 import { REPO } from './paths.mjs'
-import { text } from './lang.mjs'
+import { fail, text } from './lang.mjs'
 
 const MARK = 'hooks/work-record.mjs'
 const HOOK = '.agents/hooks/work-record.mjs'
@@ -71,8 +71,7 @@ export function workRecordAgents(value) {
     .map((name) => name.trim().toLowerCase())
     .filter(Boolean)
   const bad = list.filter((name) => !WORK_RECORD_AGENTS.includes(name))
-  if (bad.length)
-    throw new Error(`no hook support known for: ${bad.join(', ')} (known: ${WORK_RECORD_AGENTS.join(', ')})`)
+  if (bad.length) throw fail('error.hookAgents', { names: bad.join(', '), list: WORK_RECORD_AGENTS.join(', ') })
   return list
 }
 
