@@ -5,6 +5,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Lesson scopes remove final slashes in one pass from the end.
+
 - Task workflows remove outer slashes from remote paths in one pass.
 
 - ADR files and planning tasks read final newlines in one pass from the end before appending text.
