@@ -5,6 +5,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Adapted skill bodies remove notes about relative paths in one pass.
+
 - The drift check removes quotes and punctuation around documented paths in one pass from both ends.
 
 - Dependency requirements split hash options in one pass through each line.

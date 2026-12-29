@@ -531,9 +531,33 @@ const firstSentence = (s, max = 180) => {
 
 const supportRef = (dir, scope, root) => (scope === 'user' ? toPosix(dir) : toPosix(path.relative(root, dir)))
 
+const RELATIVE_NOTES = ['(path relative to this file', '(paths relative to this file']
+const NOTE_SPACE = /\s/
+
+function withoutRelativeNotes(body) {
+  const parts = []
+  let copied = 0
+  let search = 0
+  const lastClose = body.lastIndexOf(')')
+  for (let at = body.indexOf('(path', search); at !== -1 && at < lastClose; at = body.indexOf('(path', search)) {
+    const prefix = RELATIVE_NOTES.find((text) => body.startsWith(text, at))
+    if (prefix === undefined) {
+      search = at + 1
+      continue
+    }
+    let start = at
+    while (start > copied && NOTE_SPACE.test(body[start - 1])) start -= 1
+    const close = body.indexOf(')', at + prefix.length)
+    parts.push(body.slice(copied, start))
+    copied = close + 1
+    search = copied
+  }
+  parts.push(body.slice(copied))
+  return parts.join('')
+}
+
 export function rewriteBody(body, prefix) {
-  return body
-    .replace(/\s*\(path(?:s)? relative to this file[^)]*\)/g, '')
+  return withoutRelativeNotes(body)
     .replace(/(\]\(|`|\s|\()((?:reference|scripts|templates)\/)/g, `$1${prefix}/$2`)
     .trim()
 }
