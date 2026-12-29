@@ -75,6 +75,15 @@ export function listAdrs(dir) {
     .sort((a, b) => a.number - b.number);
 }
 
+export function adrHeading(line) {
+  if (/[\r\u2028\u2029]/.test(line)) return null;
+  const at = line.startsWith('### ') ? 4 : line.startsWith('## ') ? 3 : -1;
+  if (at < 0 || at >= line.length) return null;
+  let end = line.length;
+  while (end > at && /\s/.test(line[end - 1])) end -= 1;
+  return end > at ? line.slice(at, end) : line[at];
+}
+
 export function parseAdr(raw) {
   const text = raw.replace(/\r\n?/g, '\n');
   const fm = text.match(/^---\n([\s\S]*?)\n---\n/);
@@ -85,8 +94,8 @@ export function parseAdr(raw) {
   const sections = {};
   let current = null;
   for (const line of body.split('\n')) {
-    const h = line.match(/^#{2,3} (.+?)\s*$/);
-    if (h) { current = h[1]; sections[current] = []; } else if (current) sections[current].push(line);
+    const heading = adrHeading(line);
+    if (heading !== null) { current = heading; sections[current] = []; } else if (current) sections[current].push(line);
   }
   for (const k of Object.keys(sections)) sections[k] = sections[k].join('\n').trim();
   return { meta, title, sections };

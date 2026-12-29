@@ -42,6 +42,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 - `check-standard.mjs` reads the README headings in one pass: a heading with 100 KB of blanks took 25 s before.
 - The guard hook refuses a payload that is JSON but not an object (`null`, an array, a number, a string); such a payload was allowed, so the call went through unjudged.
+- The ADR reader reads `## ` and `### ` headings in one pass; a heading with 80 KB of blanks took about 10 s before.
 
 ## [0.6.0] - 2026-12-26
 
