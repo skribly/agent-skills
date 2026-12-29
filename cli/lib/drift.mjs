@@ -112,9 +112,16 @@ function units(content) {
   return out
 }
 
+const TOKEN_START = new Set(['"', "'", '['])
+const TOKEN_END = new Set([')', '"', "'", ']', ',', '.', ';', ':', '!', '?'])
+
 function candidate(token) {
   if (token.includes('(')) return null
-  let s = token.replace(/^["'[]+|[)"'\],.;:!?]+$/g, '')
+  let start = 0
+  while (start < token.length && TOKEN_START.has(token[start])) start += 1
+  let end = token.length
+  while (end > start && TOKEN_END.has(token[end - 1])) end -= 1
+  let s = token.slice(start, end)
   if (!s || /^[-~/@$#]/.test(s) || /^\.[^/]*$/.test(s)) return null
   if (s.startsWith('./')) s = s.slice(2)
   const hole = s.search(/[<*{[$]/)

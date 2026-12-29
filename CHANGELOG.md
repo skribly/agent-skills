@@ -5,6 +5,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- The drift check removes quotes and punctuation around documented paths in one pass from both ends.
+
 - Dependency requirements split hash options in one pass through each line.
 
 - The work record hook removes final slashes from the Tracker address in one pass from the end.
