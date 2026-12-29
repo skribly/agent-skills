@@ -10,36 +10,27 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - **One WCAG rule set for the `wcag-audit` skill and the browser extension** (W4-B-T03). `skills/wcag-audit/rules/` now holds five rules: target size (2.5.8), touch target advice (2.5.5, on narrow screens only), focus order (2.4.3), focus not obscured (2.4.11) and focus visible (2.4.7), with texts in English and Polish. `collectPage` reads the page and walks the keyboard focus over it, then puts the focus and the scroll positions back; `run(root, options)` does both steps in one call. Eight fixture pages with `expected.json` say what every rule must find, and `rules/README.md` says how another repository takes a copy and proves it. The set has its own version, `RULE_SET_VERSION`.
 - `skills/wcag-audit/scripts/axe.mjs` runs the shared rules after axe-core and prints them below its report (`skribly` in `--json`); a finding of either makes the exit code 1. `--axe-only` gives the report as it was.
 - `test/e2e/wcag-rules.test.mjs` runs the fixtures and `axe.mjs` in Chromium when Playwright is found (or named by `PLAYWRIGHT`), and says that it was skipped otherwise.
+- **`agent-skills eval results`** shows what the live evals measured, per skill and agent: prompts and cases passed, the token and cost difference against a run without the skill, runs, version and date. A run of one skill replaces only its own row. `--json` gives the rows to a site, `--markdown` writes the page to publish. It runs no agent and costs nothing; a results file with a wrong shape is refused. The results file of a live run now names the version of agent-skills that ran it.
+- `tasks new <id> <title>` starts a task that has no issue: a valid `TASK.md` and `meta.json`, kept out of git.
+- `tasks list --local` reads the `STATE.md` of the Agent (`Etap:`, `Następny krok:`) and, with `--json`, says where each task lives (`dir`).
 
 ### Changed
 
 - The target size rule passes a checkbox or radio whose label is a target of 24 px, asks a person about one at the browser's own size, and no longer counts a control under fixed or sticky content as a neighbour.
+- **`agent-skills <command> --help` prints the help of that command and runs nothing.** Until now the option was ignored: `init --help` set the project up and `uninstall --target all --help` removed the skills. `agent-skills help <command>` does the same.
+- **An option no command knows is refused** before anything is written, with the nearest known one: `unknown option --dryrun (did you mean --dry-run?); nothing was done`. It used to be ignored, so a slip in `--dry-run` installed or removed for real. A script that passes an option agent-skills never had now gets exit code 1.
+- The errors of every command, and those about a task id, speak Polish with `--lang pl` or `AGENT_SKILLS_LANG=pl`; with `--json` they stay English.
+- **The `task` skill writes `.skribly/tasks/<KEY>/`, in the v1 task file format** (W4-A-T26, D67), the folder Skribly Agent uses, so a task begun in one goes on in the other. `tasks fetch` writes `TASK.md` (`# <KEY> — <title>`, a list of facts, `## Description`) and the shared `meta.json`; keys and sections another tool added stay. A folder is named by the full key (`owner-repo-7`), and in your own repository `7` still finds it. **A task that already has `.tasks/<id>/` stays there** until you close it; nothing is moved, and the old folder is read for one release train. `workflow.md`, plans and specs stay under `.tasks/`. `handoff`, `report`, `review` and the other skills that name the folder follow, and so do the status line and the work record.
+- What people typed in a tracker stands in `TASK.md` as a quote (`>`), so a line of an issue can no longer look like a section of the file or a comment by somebody else.
 
 ### Fixed
 
 - `axe.mjs` works on a page with a strict Content-Security-Policy. It added axe-core as a script tag, which such a page refuses, and ended with exit code 2.
-### Changed
-
-- **`agent-skills <command> --help` prints the help of that command and runs nothing.** Until now the option was ignored: `init --help` set the project up and `uninstall --target all --help` removed the skills. `agent-skills help <command>` does the same.
-- **An option no command knows is refused** before anything is written, with the nearest known one: `unknown option --dryrun (did you mean --dry-run?); nothing was done`. It used to be ignored, so a slip in `--dry-run` installed or removed for real. A script that passes an option agent-skills never had now gets exit code 1.
-- The errors of every command, and those about a task id, speak Polish with `--lang pl` or `AGENT_SKILLS_LANG=pl`; with `--json` they stay English.
-
-### Fixed
-
 - `hooks install --dry-run` and `hooks uninstall --dry-run` say that nothing was written or removed; they printed the same lines as a real run.
 - `agent-skills guard` reads a command written without quotes whole: `guard rm -r --force /` lost `--force`.
-- **`agent-skills eval results`** shows what the live evals measured, per skill and agent: prompts and cases passed, the token and cost difference against a run without the skill, runs, version and date. A run of one skill replaces only its own row. `--json` gives the rows to a site, `--markdown` writes the page to publish. It runs no agent and costs nothing; a results file with a wrong shape is refused. The results file of a live run now names the version of agent-skills that ran it.
-### Fixed
-
 - The plugin manifest reads the author of `package.json` in one pass: 1 KB of blanks took 82 s before.
-### Fixed
-
 - The small YAML reader trims the end of a line with `trimEnd`: 100 KB of blanks inside a line took about 9 s before.
-### Fixed
-
 - The credentials reader of the work record unquotes a value in one pass: 100 KB of blanks took about 8 s before.
-### Fixed
-
 - `check-standard.mjs` reads the README headings in one pass: a heading with 100 KB of blanks took 25 s before.
 - The guard hook refuses a payload that is JSON but not an object (`null`, an array, a number, a string); such a payload was allowed, so the call went through unjudged.
 - The ADR reader reads `## ` and `### ` headings in one pass; a heading with 80 KB of blanks took about 10 s before.
@@ -53,99 +44,48 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - `check-build.mjs` keeps the offsets of inline script and style blocks after characters such as `İ`, and finds many closed blocks without reading the whole file again for each one.
 - `check-build.mjs` finds inline script and style blocks in an HTML file in one pass; 16,000 unclosed openers took about 0.7 s.
 - The newsletter collector reads Atom and RSS entries, their fields and their links in one pass, also when a feed has many unclosed tags.
-### Changed
-
-- **The `task` skill writes `.skribly/tasks/<KEY>/`, in the v1 task file format** (W4-A-T26, D67), the folder Skribly Agent uses, so a task begun in one goes on in the other. `tasks fetch` writes `TASK.md` (`# <KEY> — <title>`, a list of facts, `## Description`) and the shared `meta.json`; keys and sections another tool added stay. A folder is named by the full key (`owner-repo-7`), and in your own repository `7` still finds it. **A task that already has `.tasks/<id>/` stays there** until you close it; nothing is moved, and the old folder is read for one release train. `workflow.md`, plans and specs stay under `.tasks/`. `handoff`, `report`, `review` and the other skills that name the folder follow, and so do the status line and the work record.
-- What people typed in a tracker stands in `TASK.md` as a quote (`>`), so a line of an issue can no longer look like a section of the file or a comment by somebody else.
-
-### Added
-
-- `tasks new <id> <title>` starts a task that has no issue: a valid `TASK.md` and `meta.json`, kept out of git.
-- `tasks list --local` reads the `STATE.md` of the Agent (`Etap:`, `Następny krok:`) and, with `--json`, says where each task lives (`dir`).
-
-### Fixed
-
 - `tasks list --local` no longer lists `.tasks/plans` and `.tasks/specs` as tasks.
 - A file of a task folder that is a link in the repository is replaced instead of written through.
 - `plan-step.mjs` checks the header line of a step file in one pass; a line with many `Track: ` labels was rescanned.
 - The project documentation rules recognize generated files in linear time.
-
 - The design review checks language, skip link and external script tags in linear time.
-
 - The check for broken skill links reads link targets in linear time.
-
 - The design review reads description metadata in linear time.
-
 - The slice checker reads organisation arguments in linear time.
-
 - The finder of linked files reads Markdown links in linear time.
-
 - The conversion of tracker text reads inline code, mentions and links in linear time.
-
 - The conversion of tracker text removes formatting macros in linear time.
-
 - The slice checker reads imports and re-exports in linear time.
-
 - The migration linter checks long Python migrations and locates findings without repeated scans.
-
 - The seed script reads organisation and interface field names in one pass.
-
 - The search engine audit reads sitemap addresses from robots files in one pass.
-
 - Vendor recommendations detect Flutter projects by reading each line of the manifest once.
-
 - The repository map reads environment variable names in one pass.
-
 - The application reference finds demo arrays in linear time.
-
 - The documentation drift check removes comments from documented shell commands in linear time.
-
 - The query log reader removes argument suffixes in linear time.
-
 - The server check removes brackets around configuration section names in one pass from both ends.
-
 - Adapted skill bodies remove notes about relative paths in one pass.
-
 - The drift check removes quotes and punctuation around documented paths in one pass from both ends.
-
 - Dependency requirements split hash options in one pass through each line.
-
 - The work record hook removes final slashes from the Tracker address in one pass from the end.
-
 - The server issue polling template removes final slashes from GitHub addresses in one pass from the end.
-
 - Plan templates are read in one pass, including fenced blocks, headings and hints.
-
 - Tracker adapters remove final slashes from their addresses in one pass from the end.
-
 - Playwright reports shorten failure locations in one pass from the end.
-
 - Lesson scopes remove final slashes in one pass from the end.
-
 - Task workflows remove outer slashes from remote paths in one pass.
-
 - ADR files and planning tasks read final newlines in one pass from the end before appending text.
-
 - Newsletter links and seed files remove their final characters in one pass from the end.
-
 - The drift check removes outer slashes from documented paths and ignored folders in one pass.
-
 - Query logs remove parameter lists in one pass through each line.
-
 - Release notes remove the final pull request number from a commit subject in one pass from the end.
-
 - `check-comments.mjs` reads the beginning of an Astro file before its header comment in one pass.
-
 - README summaries and sections of the rule dictionary are read in one pass.
-
 - `check-standard.mjs` reads the links of Markdown files in one pass.
-
 - `check-comments.mjs` finds the end of script and style elements after characters such as `İ`, and lowercases the file only once.
-
 - `check-wording.mjs` finds the end of script and style elements after characters such as `İ`, and lowercases the page only once.
-
 - The documentation index removes final line endings in one pass from the end of the text.
-
 - `check-standard.mjs` reads the README, the catalog and AGENTS.md in one pass, also when they contain many unclosed image tags, blank lines or spaces.
 
 ## [0.6.0] - 2026-12-26
