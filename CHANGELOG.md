@@ -5,6 +5,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Tracker adapters remove final slashes from their addresses in one pass from the end.
+
 - Playwright reports shorten failure locations in one pass from the end.
 
 - Lesson scopes remove final slashes in one pass from the end.
