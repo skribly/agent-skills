@@ -41,6 +41,27 @@ function stripTags(text, replace = '', empty = false) {
 
 const escapeTerm = (term) => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+export function imgWithoutAlt(line) {
+  const lower = line.toLowerCase();
+  const word = (c) => c !== undefined && /\w/.test(c);
+  let from = 0;
+  for (;;) {
+    const at = lower.indexOf('<img', from);
+    if (at < 0) return false;
+    from = at + 4;
+    if (word(lower[at + 4])) continue;
+    const close = lower.indexOf('>', at + 4);
+    if (close < 0) continue;
+    let alt = false;
+    let k = lower.indexOf('alt=', at + 4);
+    while (k >= 0 && k < close) {
+      if (!word(lower[k - 1])) { alt = true; break; }
+      k = lower.indexOf('alt=', k + 1);
+    }
+    if (!alt) return true;
+  }
+}
+
 export function termRules(terms = []) {
   return terms.filter((t) => typeof t === 'string' && t.trim()).map((t, i) => [new RegExp(`(?<![\\p{L}\\p{N}])${escapeTerm(t.trim())}(?![\\p{L}\\p{N}])`, 'iu'), `names forbidden term #${i + 1} of the project list`]);
 }
@@ -119,7 +140,7 @@ export function scanText(text, file, { page = false, cookies = ['sk-theme', 'sk-
     for (const m of l.matchAll(GRADIENT)) if (coolGradient(m[2])) add(i, 'fail', 'purple and blue gradients', `gradient ${m[0].slice(0, 60)}`);
     if (/backdrop-filter|backdrop-blur|-webkit-backdrop-filter/.test(l)) add(i, 'fail', 'glass effects as decoration', 'backdrop blur found; allowed only when it carries meaning');
     if (STOCK.test(l)) add(i, 'fail', 'stock illustrations', 'a stock illustration or photo host is referenced');
-    if (/<img\b(?![^>]*\balt=)[^>]*>/i.test(l)) add(i, 'fail', 'row Accessibility', '<img> without alt (use alt="" when decorative)');
+    if (imgWithoutAlt(l)) add(i, 'fail', 'row Accessibility', '<img> without alt (use alt="" when decorative)');
     for (const [re, what] of wording) if (re.test(l) && /\.(html|astro|jsx|tsx|vue|svelte)$/.test(file)) add(i, 'fail', 'row Wording', what);
     if (/<script\b[^>]*\bsrc=["']https?:\/\//i.test(l)) add(i, 'fail', 'row Analytics', 'a third-party script origin');
     const cookie = l.match(/document\.cookie\s*=\s*[`'"]([\w-]+)=/);

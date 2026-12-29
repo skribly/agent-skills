@@ -46,6 +46,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - The plan-step, writing and report readers read headings and acceptance criteria in one pass; a line with 80 KB of blanks took 6 s to 19 s before.
 - `check-wording.mjs` reads HTML comments and tags in one pass; an unclosed `<` followed by 80 KB of letters took about 60 s before.
 - `prove.mjs` tells a trivial line (blank or comment) in one pass; a line that starts with `/*` and holds 80 KB of blanks took about 6 s before.
+- `design-review.mjs` finds an `<img>` without alt in one pass; a line with 80 KB of `<img` starts and no `>` took about 3 s before.
 
 ## [0.6.0] - 2026-12-26
 
