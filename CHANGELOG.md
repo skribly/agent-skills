@@ -5,6 +5,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- The seed script reads organisation and interface field names in one pass.
+
 - The search engine audit reads sitemap addresses from robots files in one pass.
 
 - Vendor recommendations detect Flutter projects by reading each line of the manifest once.
