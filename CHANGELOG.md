@@ -5,6 +5,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- The server issue polling template removes final slashes from GitHub addresses in one pass from the end.
+
 - Plan templates are read in one pass, including fenced blocks, headings and hints.
 
 - Tracker adapters remove final slashes from their addresses in one pass from the end.
