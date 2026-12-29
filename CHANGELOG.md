@@ -5,6 +5,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- The application reference finds demo arrays in linear time.
+
 - The documentation drift check removes comments from documented shell commands in linear time.
 
 - The query log reader removes argument suffixes in linear time.
