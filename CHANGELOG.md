@@ -5,6 +5,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Plan templates are read in one pass, including fenced blocks, headings and hints.
+
 - Tracker adapters remove final slashes from their addresses in one pass from the end.
 
 - Playwright reports shorten failure locations in one pass from the end.

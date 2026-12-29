@@ -24,15 +24,59 @@ export function findPlan(explicit, cwd = process.cwd()) {
   return hit;
 }
 
+const TEMPLATE_SPACE = /\s/;
+const TEMPLATE_END = /[\n\r\u2028\u2029]/;
+
+function templateBlock(text) {
+  const open = text.indexOf('```');
+  if (open < 0) return null;
+  const lineEnd = text.indexOf('\n', open + 3);
+  if (lineEnd < 0) return null;
+  const close = text.indexOf('\n```', lineEnd + 1);
+  if (close < 0) return null;
+  return text.slice(lineEnd + 1, close);
+}
+
+function templateHeading(line) {
+  const value = line.replace(/^## /, '');
+  let lastEnd = value.length - 1;
+  while (lastEnd >= 0 && !TEMPLATE_END.test(value[lastEnd])) lastEnd -= 1;
+  let at = 0;
+  while (at < value.length) {
+    if (!TEMPLATE_SPACE.test(value[at])) {
+      at += 1;
+      continue;
+    }
+    const start = at;
+    while (at < value.length && TEMPLATE_SPACE.test(value[at])) at += 1;
+    if (at - start >= 2 && at > lastEnd) return value.slice(0, start).trim();
+  }
+  return value.trim();
+}
+
+function templateHint(line) {
+  if (line.startsWith('## ')) {
+    for (let at = 3; at < line.length; at += 1) {
+      if (at + 1 < line.length && TEMPLATE_SPACE.test(line[at]) && TEMPLATE_SPACE.test(line[at + 1])) {
+        let end = at;
+        while (end < line.length && TEMPLATE_SPACE.test(line[end])) end += 1;
+        return line.slice(end).trim();
+      }
+      if (TEMPLATE_END.test(line[at])) break;
+    }
+  }
+  return line.trim();
+}
+
 export function readTemplate(plan) {
   const text = readFileSync(path.join(plan, 'agents.md'), 'utf8');
   const start = text.search(/^#{2,4} 23\.6\b/m);
   if (start < 0) throw new Error('agents.md has no section 23.6');
-  const block = text.slice(start).match(/```[^\n]*\n([\s\S]*?)\n```/);
-  if (!block) throw new Error('section 23.6 has no template block');
-  const lines = block[1].split('\n');
-  const headings = lines.filter((l) => /^## /.test(l)).map((l) => l.replace(/^## /, '').replace(/\s{2,}.*$/, '').trim());
-  const hint = (h) => (lines.find((l) => l.startsWith(`## ${h}`)) || '').replace(/^## .*?\s{2,}/, '').trim();
+  const block = templateBlock(text.slice(start));
+  if (block === null) throw new Error('section 23.6 has no template block');
+  const lines = block.split('\n');
+  const headings = lines.filter((l) => /^## /.test(l)).map((l) => templateHeading(l));
+  const hint = (h) => templateHint(lines.find((l) => l.startsWith(`## ${h}`)) || '');
   const header = (lines.find((l) => /^Status, /.test(l)) || '').split(',').map((s) => s.trim()).filter(Boolean);
   if (!headings.length) throw new Error('section 23.6 template has no ## headings');
   return { headings, hint, header };
