@@ -5,6 +5,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- The documentation index removes final line endings in one pass from the end of the text.
+
 - `check-standard.mjs` reads the README, the catalog and AGENTS.md in one pass, also when they contain many unclosed image tags, blank lines or spaces.
 
 ## [0.6.0] - 2026-12-26
