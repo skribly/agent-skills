@@ -114,6 +114,67 @@ const imports = (text) => {
   }
   return found;
 };
+const isCallSpace = (char) => char !== undefined && /\s/.test(char);
+
+function callArgument(text, from, end) {
+  let start = from;
+  while (start < end && isCallSpace(text[start])) start += 1;
+  if (start === end) return text[end - 1];
+  let stop = end;
+  while (stop > start && isCallSpace(text[stop - 1])) stop -= 1;
+  return text.slice(start, stop);
+}
+
+function transactionArgument(text) {
+  const prefix = '.db.tx(';
+  let at = text.indexOf(prefix);
+  while (at >= 0) {
+    const from = at + prefix.length;
+    const comma = text.indexOf(',', from);
+    if (comma < 0) return null;
+    if (comma > from) return [text.slice(at, comma + 1), callArgument(text, from, comma)];
+    at = text.indexOf(prefix, comma + 1);
+  }
+  return null;
+}
+
+function skipCallSpaces(text, from) {
+  let at = from;
+  while (at < text.length && isCallSpace(text[at])) at += 1;
+  return at;
+}
+
+function authorizationArgument(text) {
+  const prefix = '.auth.require(';
+  let at = text.indexOf(prefix);
+  while (at >= 0) {
+    const from = at + prefix.length;
+    const comma = text.indexOf(',', from);
+    if (comma < 0) return null;
+    if (comma > from) {
+      let p = skipCallSpaces(text, comma + 1);
+      if (text[p] === '{') {
+        p = skipCallSpaces(text, p + 1);
+        if (text.startsWith('orgId', p)) {
+          p = skipCallSpaces(text, p + 'orgId'.length);
+          if (text[p] === ':') {
+            const valueStart = p + 1;
+            let end = valueStart;
+            while (end < text.length && text[end] !== ',' && text[end] !== '}') end += 1;
+            if (end < text.length && end > valueStart) {
+              return [text.slice(at, end + 1), callArgument(text, valueStart, end)];
+            }
+          } else if (text[p] === ',' || text[p] === '}') {
+            return [text.slice(at, p + 1), undefined];
+          }
+        }
+      }
+    }
+    at = text.indexOf(prefix, comma + 1);
+  }
+  return null;
+}
+
 const squash = (s) => String(s || '').replace(/\s+/g, ' ').trim();
 
 export function checkSlice(slice) {
@@ -131,8 +192,8 @@ export function checkSlice(slice) {
   const req = logic.search(/\.auth\.require\(/);
   const tx = logic.search(/\.db\.tx\(/);
   add('authorises first', req >= 0 && (tx < 0 || req < tx), req < 0 ? 'no deps.auth.require(scope, { orgId })' : tx >= 0 && tx < req ? 'deps.db.tx opens before deps.auth.require' : '');
-  const reqOrg = logic.match(/\.auth\.require\(\s*[^,]+,\s*\{\s*orgId\s*(?::\s*([^,}]+?))?\s*[,}]/);
-  const txOrg = logic.match(/\.db\.tx\(\s*([^,]+?)\s*,/);
+  const reqOrg = authorizationArgument(logic);
+  const txOrg = transactionArgument(logic);
   if (req >= 0) {
     const checked = reqOrg ? squash(reqOrg[1] || 'orgId') : null;
     if (!checked) add('organisation', false, 'deps.auth.require names no orgId (ADR 0038 of core)');
