@@ -5,6 +5,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- The design review reads description metadata in linear time.
+
 - The slice checker reads organisation arguments in linear time.
 
 - The finder of linked files reads Markdown links in linear time.

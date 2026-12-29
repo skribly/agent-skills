@@ -108,6 +108,45 @@ export function coolGradient(value) {
   return (value.match(/#[0-9a-f]{6}\b|#[0-9a-f]{3}\b/gi) || []).some((c) => { const h = hue(c); return h !== null && h >= 200 && h <= 300; });
 }
 
+const reviewLowerChar = (char) => char.toLowerCase();
+
+function firstOfTwo(text, first, second, from) {
+  const a = text.indexOf(first, from);
+  const b = text.indexOf(second, from);
+  if (a < 0) return b;
+  if (b < 0) return a;
+  return Math.min(a, b);
+}
+
+function reviewDescription(text) {
+  const lower = text.replace(/[A-Z]/g, reviewLowerChar);
+  let segment = 0;
+  while (segment <= text.length) {
+    let end = text.indexOf('>', segment);
+    if (end < 0) end = text.length;
+    const open = lower.indexOf('<meta', segment);
+    if (open >= 0 && open + 5 <= end) {
+      const name = firstOfTwo(lower, 'name="description"', "name='description'", open + 5);
+      if (name >= 0 && name + 'name="description"'.length <= end) {
+        const contents = [];
+        let content = firstOfTwo(lower, 'content="', "content='", name + 'name="description"'.length);
+        while (content >= 0 && content + 'content="'.length <= end) {
+          contents.push(content + 'content="'.length);
+          if (contents.length > 2) contents.shift();
+          content = firstOfTwo(lower, 'content="', "content='", content + 'content="'.length);
+        }
+        for (const start of contents.toReversed()) {
+          const close = firstOfTwo(text, '"', "'", start);
+          if (close >= 0) return text.slice(start, close);
+        }
+        if (contents.length) return undefined;
+      }
+    }
+    segment = end + 1;
+  }
+  return undefined;
+}
+
 export function scanText(text, file, { page = false, cookies = ['sk-theme', 'sk-a11y'], terms = [] } = {}) {
   const out = [];
   const wording = [...WORDING, ...termRules(terms)];
@@ -140,7 +179,7 @@ export function scanText(text, file, { page = false, cookies = ['sk-theme', 'sk-
     const title = meta(/<title>([^<]*)<\/title>/i);
     if (!title) add(0, 'fail', 'row Titles', 'no <title>');
     else if (!/Skribly/.test(title)) add(0, 'fail', 'row Titles', `title "${title}" lacks "| Skribly <site>"`);
-    const desc = meta(/<meta[^>]*name=["']description["'][^>]*content=["']([^"']*)["']/i);
+    const desc = reviewDescription(text);
     if (!desc || desc.length < 50 || desc.length > 160) add(0, 'fail', 'row Meta', `description is ${desc ? desc.length : 'missing'}; 50 to 160 characters`);
     for (const [re, what] of [[/rel=["']canonical["']/i, 'canonical link'], [/name=["']theme-color["']/i, 'theme-color'], [/property=["']og:image["']/i, 'og:image'], [/name=["']twitter:card["']/i, 'twitter:card']]) if (!re.test(text)) add(0, 'fail', 'row Meta', `no ${what}`);
     if (/hreflang=/i.test(text) && !/hreflang=["']x-default["']/i.test(text)) add(0, 'fail', 'row hreflang', 'hreflang present without x-default');
