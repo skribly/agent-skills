@@ -44,6 +44,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - The guard hook refuses a payload that is JSON but not an object (`null`, an array, a number, a string); such a payload was allowed, so the call went through unjudged.
 - The ADR reader reads `## ` and `### ` headings in one pass; a heading with 80 KB of blanks took about 10 s before.
 - The plan-step, writing and report readers read headings and acceptance criteria in one pass; a line with 80 KB of blanks took 6 s to 19 s before.
+- `check-wording.mjs` reads HTML comments and tags in one pass; an unclosed `<` followed by 80 KB of letters took about 60 s before.
 
 ## [0.6.0] - 2026-12-26
 
