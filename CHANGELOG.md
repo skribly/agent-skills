@@ -5,6 +5,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- The check for broken skill links reads link targets in linear time.
+
 - The design review reads description metadata in linear time.
 
 - The slice checker reads organisation arguments in linear time.
