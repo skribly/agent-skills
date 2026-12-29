@@ -103,6 +103,85 @@ function withoutMacros(line) {
   return parts.join('');
 }
 
+const isTextSpace = (char) => /\s/.test(char);
+
+function replaceEnclosed(line, mode) {
+  const parts = [];
+  let copied = 0;
+  const opening = mode === 'mono' ? '{' : '[';
+  const closing = mode === 'mono' ? '}' : ']';
+  let at = line.indexOf(opening);
+  let close = -1;
+  let lastSpace = -1;
+  while (at >= 0) {
+    let next = at + 1;
+    let content = -1;
+    let url = 0;
+    if (mode === 'mono') {
+      if (line.startsWith('{{', at)) content = at + 2;
+    } else if (mode === 'account') {
+      if (line.startsWith('[~accountid:', at)) content = at + '[~accountid:'.length;
+    } else if (mode === 'mention') {
+      if (line.startsWith('[~', at)) content = at + 2;
+    } else if (mode === 'url') {
+      if (line.startsWith('[https://', at)) url = 'https://'.length;
+      else if (line.startsWith('[http://', at)) url = 'http://'.length;
+      if (url) content = at + 1;
+    } else if (mode === 'link') {
+      content = at + 1;
+    }
+    if (content >= 0) {
+      if (close < at) {
+        close = line.indexOf(closing, at + 1);
+        if (close < 0) break;
+        if (mode === 'url') {
+          lastSpace = -1;
+          for (let i = at + 1; i < close; i += 1) {
+            if (isTextSpace(line[i])) lastSpace = i;
+          }
+        }
+      }
+      let replacement = null;
+      let skip = -1;
+      if (mode === 'link') {
+        let pipe = content;
+        while (pipe < close && line[pipe] !== '|') pipe += 1;
+        if (pipe < close && pipe > content && pipe + 1 < close) {
+          replacement = `[${line.slice(content, pipe)}](${line.slice(pipe + 1, close)})`;
+        } else if (pipe < close && pipe === content) {
+          skip = pipe + 1;
+        } else {
+          skip = close + 1;
+        }
+      } else if (mode === 'url') {
+        if (content + url < close && lastSpace < content + url) {
+          replacement = `<${line.slice(content, close)}>`;
+        }
+      } else if (content < close) {
+        if (mode === 'mono') {
+          if (line[close + 1] === '}') replacement = `\`${line.slice(content, close)}\``;
+        } else if (mode === 'account') {
+          replacement = '@user';
+        } else if (mode === 'mention') {
+          replacement = `@${line.slice(content, close)}`;
+        }
+      }
+      if (replacement !== null) {
+        const end = close + (mode === 'mono' ? 2 : 1);
+        parts.push(line.slice(copied, at), replacement);
+        copied = end;
+        next = end;
+      } else if (mode !== 'url') {
+        next = skip >= 0 ? skip : close + 1;
+      }
+    }
+    at = line.indexOf(opening, next);
+  }
+  if (copied === 0) return line;
+  parts.push(line.slice(copied));
+  return parts.join('');
+}
+
 export function jiraToMarkdown(input) {
   const out = [];
   let code = false;
@@ -152,12 +231,20 @@ export function jiraToMarkdown(input) {
       const cells = line.trim().replace(/^\|\||\|\|$/g, '').split('||').map((c) => c.trim());
       line = `| ${cells.join(' | ')} |\n|${cells.map(() => '---').join('|')}|`;
     }
+    line = replaceEnclosed(
+      replaceEnclosed(
+        replaceEnclosed(
+          replaceEnclosed(
+            replaceEnclosed(line, 'mono'),
+            'account'
+          ),
+          'mention'
+        ),
+        'link'
+      ),
+      'url'
+    )
     line = line
-      .replace(/\{\{([^}]+)\}\}/g, '`$1`')
-      .replace(/\[~accountid:[^\]]+\]/g, '@user')
-      .replace(/\[~([^\]]+)\]/g, '@$1')
-      .replace(/\[([^|\]]+)\|([^\]]+)\]/g, '[$1]($2)')
-      .replace(/\[(https?:\/\/[^\]\s]+)\]/g, '<$1>')
       .replace(/!([^!\s|]+\.[a-z0-9]{2,5})(\|[^!]*)?!/gi, '(image: $1)')
       .replace(/(^|[\s(])\*(\S[^*\n]*?\S|\S)\*(?=[\s).,:;!?]|$)/g, '$1**$2**')
       .replace(/(^|[\s(])_(\S[^_\n]*?\S|\S)_(?=[\s).,:;!?]|$)/g, '$1*$2*')

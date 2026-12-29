@@ -5,6 +5,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- The conversion of tracker text reads inline code, mentions and links in linear time.
+
 - The conversion of tracker text removes formatting macros in linear time.
 
 - The slice checker reads imports and re-exports in linear time.
