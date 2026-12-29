@@ -257,6 +257,18 @@ export function parseFeed(xml) {
   });
 }
 
+function withoutFinalSlashes(value) {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === '/') end -= 1;
+  return value.slice(0, end);
+}
+
+function withoutFinalPunctuation(value) {
+  let end = value.length;
+  while (end > 0 && '.,;:'.includes(value[end - 1])) end -= 1;
+  return value.slice(0, end);
+}
+
 export function normalizeLink(link) {
   try {
     const u = new URL(String(link).trim());
@@ -265,7 +277,7 @@ export function normalizeLink(link) {
     for (const key of [...u.searchParams.keys()]) if (/^(utm_|ref$|source$)/i.test(key)) u.searchParams.delete(key);
     u.searchParams.sort();
     const host = u.hostname.toLowerCase().replace(/^www\./, '');
-    const pathname = u.pathname.replace(/\/+$/, '') || '';
+    const pathname = withoutFinalSlashes(u.pathname) || '';
     return `${host}${pathname}${u.search}`;
   } catch {
     return null;
@@ -281,7 +293,7 @@ export function usedLinks(issuesDir) {
       const full = path.join(issuesDir, entry.name, file);
       if (!existsSync(full)) continue;
       for (const m of readFileSync(full, 'utf8').matchAll(/https?:\/\/[^\s)<>\]"']+/g)) {
-        const key = normalizeLink(m[0].replace(/[.,;:]+$/, ''));
+        const key = normalizeLink(withoutFinalPunctuation(m[0]));
         if (key) seen.add(key);
       }
     }

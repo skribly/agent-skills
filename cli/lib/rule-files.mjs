@@ -82,11 +82,10 @@ export const SKIPPED_AGENTS = {
 
 export const toGlob = (pattern) => (pattern.includes('/') ? pattern : `**/${pattern}`)
 
+const foldLineBreaks = (space) => (space.includes('\n') ? ' ' : space)
+
 const section = (body, name) =>
-  (body.split(`## ${name}`)[1] ?? '')
-    .split('\n## ')[0]
-    .trim()
-    .replace(/\s*\n\s*/g, ' ')
+  (body.split(`## ${name}`)[1] ?? '').split('\n## ')[0].trim().replace(/\s+/g, foldLineBreaks)
 
 export function ruleFiles(repo, { agents, tech = [] }) {
   const unknown = agents.filter((a) => !RULE_FORMATS[a])

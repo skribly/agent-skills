@@ -162,7 +162,10 @@ export function credentials(env = process.env) {
   } catch {}
   const value = (name) =>
     env[`SKRIBLY_${name}`] || env[`SKRYBA_${name}`] || kept[`SKRIBLY_${name}`] || kept[`SKRYBA_${name}`] || ''
-  const url = value('TRACKER_URL').replace(/\/+$/u, '')
+  const address = value('TRACKER_URL')
+  let end = address.length
+  while (end > 0 && address[end - 1] === '/') end -= 1
+  const url = address.slice(0, end)
   const token = value('TRACKER_TOKEN').trim()
   const safe = /^https:\/\//u.test(url) || /^http:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:\/|$)/u.test(url)
   return safe && /^[\x20-\x7e]+$/u.test(token) ? { url, token } : null

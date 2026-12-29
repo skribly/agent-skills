@@ -22,6 +22,68 @@ export function kindOf(file, text = '') {
   return 'django';
 }
 
+const MIGRATION_SPACE = /\s/;
+const PASS_WORD = /^pass\b/;
+const TYPE_ASSIGNMENT = /type_\s*=/g;
+const NULLABLE_ASSIGNMENT = /nullable\s*=\s*False/g;
+
+function columnMatches(text, prefix, assignment, defaultWord) {
+  const found = [];
+  for (let start = 0; start < text.length;) {
+    const close = text.indexOf(')', start);
+    const end = close < 0 ? text.length : close;
+    const segment = text.slice(start, end);
+    const open = segment.indexOf(prefix);
+    if (open >= 0) {
+      const body = open + prefix.length;
+      const lastDefault = defaultWord ? segment.lastIndexOf(defaultWord) : -1;
+      for (const match of segment.matchAll(assignment)) {
+        if (match.index >= body && lastDefault < match.index + match[0].length) {
+          found.push({ index: start + open });
+          break;
+        }
+      }
+    }
+    start = end + 1;
+  }
+  return found;
+}
+
+function irreversiblePython(text) {
+  const found = [];
+  for (let start = 0; start < text.length;) {
+    const close = text.indexOf(')', start);
+    if (close < 0) break;
+    const segment = text.slice(start, close);
+    const reverse = segment.lastIndexOf('reverse_code');
+    const open = segment.indexOf('RunPython(', reverse < 0 ? 0 : reverse + 'reverse_code'.length);
+    if (open >= 0) found.push({ index: start + open });
+    start = close + 1;
+  }
+  return found;
+}
+
+function emptyDowngrades(text) {
+  const found = [];
+  let start = 0;
+  while (start < text.length) {
+    const open = text.indexOf('def downgrade()', start);
+    if (open < 0) break;
+    const colon = text.indexOf(':', open + 'def downgrade()'.length);
+    if (colon < 0) break;
+    let end = colon + 1;
+    while (end < text.length && MIGRATION_SPACE.test(text[end])) end += 1;
+    const beforeLast = text.slice(colon + 1, Math.max(colon + 1, end - 1));
+    if (beforeLast.includes('\n') && PASS_WORD.test(text.slice(end, end + 5))) {
+      found.push({ index: open });
+      start = end + 4;
+    } else {
+      start = colon + 1;
+    }
+  }
+  return found;
+}
+
 const RULES = [
   ['index-locks', 'high', ['sql'], /\bCREATE\s+(UNIQUE\s+)?INDEX\b(?![^;]*\bCONCURRENTLY\b)/i, 'CREATE INDEX locks writes on Postgres: use CREATE INDEX CONCURRENTLY (outside a transaction)'],
   ['index-locks', 'high', ['django'], /\b(AddIndex|AddConstraint)\(/, 'AddIndex/AddConstraint locks the table on Postgres: use AddIndexConcurrently (atomic = False)'],
@@ -30,7 +92,7 @@ const RULES = [
   ['index-locks', 'medium', ['rails'], /add_index\b(?![^\n]*algorithm:\s*:concurrently)/, 'add_index without algorithm: :concurrently (and disable_ddl_transaction!)'],
   ['not-null-no-default', 'high', ['sql'], /\bADD\s+(COLUMN\s+)?[\w"`]+\s+[\w()]+[^,;]*\bNOT\s+NULL\b(?![^,;]*\bDEFAULT\b)/i, 'adding a NOT NULL column without DEFAULT fails on existing rows or rewrites the table'],
   ['not-null-no-default', 'high', ['django'], /AddField\([\s\S]*?field=models\.\w+\((?![^)]*\b(null=True|default=))[^)]*\)/, 'AddField without null=True or default fails on existing rows (add nullable, backfill, then make NOT NULL)'],
-  ['not-null-no-default', 'high', ['alembic'], /op\.add_column\([^)]*nullable\s*=\s*False(?![^)]*server_default)/, 'NOT NULL column without server_default'],
+  ['not-null-no-default', 'high', ['alembic'], /op\.add_column\([^)]*nullable\s*=\s*False(?![^)]*server_default)/, 'NOT NULL column without server_default', (text) => columnMatches(text, 'op.add_column(', NULLABLE_ASSIGNMENT, 'server_default')],
   ['set-not-null', 'medium', ['sql'], /ALTER\s+COLUMN\s+[\w"`]+\s+SET\s+NOT\s+NULL/i, 'SET NOT NULL scans the whole table under lock: add CHECK (col IS NOT NULL) NOT VALID, VALIDATE, then SET NOT NULL'],
   ['drop', 'high', ['sql'], /\bDROP\s+(COLUMN|TABLE)\b/i, 'destructive drop: deploy code that no longer uses it first (expand/contract), and keep a backup'],
   ['drop', 'high', ['django'], /\b(RemoveField|DeleteModel)\(/, 'destructive drop: remove code usage in an earlier release first'],
@@ -44,29 +106,48 @@ const RULES = [
   ['type-change', 'medium', ['sql'], /ALTER\s+COLUMN\s+[\w"`]+\s+(SET\s+DATA\s+)?TYPE\b|MODIFY\s+COLUMN/i, 'type change may rewrite the table under an exclusive lock'],
   ['type-change', 'medium', ['django'], /\bAlterField\(/, 'AlterField may rewrite or lock the table (check the generated SQL: python manage.py sqlmigrate)'],
   ['type-change', 'medium', ['laravel'], /->change\(\)/, 'column change may rewrite or lock the table'],
-  ['type-change', 'medium', ['alembic'], /op\.alter_column\([^)]*type_\s*=/, 'type change may rewrite or lock the table'],
+  ['type-change', 'medium', ['alembic'], /op\.alter_column\([^)]*type_\s*=/, 'type change may rewrite or lock the table', (text) => columnMatches(text, 'op.alter_column(', TYPE_ASSIGNMENT, '')],
   ['fk-validate', 'medium', ['sql'], /ADD\s+CONSTRAINT[^;]*FOREIGN\s+KEY(?![^;]*NOT\s+VALID)/i, 'adding a FOREIGN KEY validates all rows under lock: ADD ... NOT VALID, then VALIDATE CONSTRAINT separately'],
   ['fk-validate', 'low', ['laravel'], /Schema::table\([\s\S]*?(->foreign\(|->constrained\()/, 'foreign key on an existing table validates every row; check table size'],
   ['backfill', 'medium', ['django'], /\bRunPython\(/, 'data migration: batch large backfills, keep them out of schema migrations, make them idempotent'],
   ['backfill', 'medium', ['laravel'], /DB::(table|statement|update)\(|::query\(\)->update\(/, 'data change inside a migration: batch it (chunkById) and keep it idempotent'],
   ['backfill', 'medium', ['sql', 'alembic'], /\bUPDATE\s+[\w"`.]+\s+SET\b|op\.execute\(\s*["']UPDATE/i, 'UPDATE in a migration touches every row in one transaction: batch it'],
-  ['irreversible', 'low', ['django'], /RunPython\((?![^)]*reverse_code)[^)]*\)/, 'RunPython without reverse_code cannot be rolled back (add migrations.RunPython.noop if intended)'],
-  ['irreversible', 'low', ['alembic'], /def downgrade\(\)[^:]*:\s*\n\s+pass\b/, 'empty downgrade(): the migration cannot be rolled back'],
+  ['irreversible', 'low', ['django'], /RunPython\((?![^)]*reverse_code)[^)]*\)/, 'RunPython without reverse_code cannot be rolled back (add migrations.RunPython.noop if intended)', irreversiblePython],
+  ['irreversible', 'low', ['alembic'], /def downgrade\(\)[^:]*:\s*\n\s+pass\b/, 'empty downgrade(): the migration cannot be rolled back', emptyDowngrades],
   ['irreversible', 'low', ['laravel'], /function\s+down\(\)\s*(:\s*void)?\s*\{\s*(\/\/[^\n]*\s*)?\}/, 'empty down(): the migration cannot be rolled back']
 ];
 
 export function lint(file, text) {
   const kind = kindOf(file, text);
   const findings = [];
+  const reported = new Set();
+  const newlines = [];
+  for (let at = text.indexOf('\n'); at >= 0; at = text.indexOf('\n', at + 1)) newlines.push(at);
+  const lineOf = (index) => {
+    let low = 0;
+    let high = newlines.length;
+    while (low < high) {
+      const middle = (low + high) >>> 1;
+      if (newlines[middle] < index) low = middle + 1;
+      else high = middle;
+    }
+    return low + 1;
+  };
   const rollback = text.search(kind === 'alembic' ? /def downgrade\(/ : kind === 'laravel' ? /function\s+down\(/ : /$^/);
   const inRollback = (index) => rollback >= 0 && index > rollback;
-  for (const [rule, severity, kinds, re, message] of RULES) {
+  for (const [rule, severity, kinds, re, message, linear] of RULES) {
     if (!kinds.includes(kind)) continue;
-    const global = new RegExp(re.source, re.flags.includes('g') ? re.flags : `${re.flags}g`);
-    for (const m of text.matchAll(global)) {
+    const matches = linear
+      ? linear(String(text))
+      : text.matchAll(new RegExp(re.source, re.flags.includes('g') ? re.flags : `${re.flags}g`));
+    for (const m of matches) {
       if (rule !== 'irreversible' && inRollback(m.index)) continue;
-      const line = text.slice(0, m.index).split('\n').length;
-      if (!findings.some((f) => f.rule === rule && f.line === line)) findings.push({ file, line, kind, rule, severity, message });
+      const line = lineOf(m.index);
+      const key = `${rule}:${line}`;
+      if (!reported.has(key)) {
+        reported.add(key);
+        findings.push({ file, line, kind, rule, severity, message });
+      }
     }
   }
   if (kind === 'laravel' && /function\s+up\(/.test(text) && !/function\s+down\(/.test(text)) findings.push({ file, line: 1, kind, rule: 'irreversible', severity: 'low', message: 'no down() method' });

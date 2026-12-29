@@ -377,17 +377,20 @@ function decodeInto(builder, text, from, to) {
 
 export function tagMatches(source) {
   const n = source.length
-  const out = []
+  const found = []
   let commentsOpen = false
   const openQuote = { '"': false, "'": false }
   let i = 0
   while (i < n) {
-    if (source[i] !== '<') { i += 1; continue }
+    if (source[i] !== '<') {
+      i += 1
+      continue
+    }
     if (source.startsWith('<!--', i)) {
       const close = commentsOpen ? -1 : source.indexOf('-->', i + 4)
       if (close === -1) commentsOpen = true
       if (close !== -1) {
-        out.push({ index: i, text: source.slice(i, close + 3), name: undefined })
+        found.push({ index: i, text: source.slice(i, close + 3), name: undefined })
         i = close + 3
         continue
       }
@@ -402,7 +405,11 @@ export function tagMatches(source) {
       let ok = false
       while (p < n) {
         const c = source[p]
-        if (c === '>') { ok = true; p += 1; break }
+        if (c === '>') {
+          ok = true
+          p += 1
+          break
+        }
         if (c === '<' || c === undefined) break
         if (c === '"' || c === "'") {
           const close = openQuote[c] ? -1 : source.indexOf(c, p + 1)
@@ -416,14 +423,14 @@ export function tagMatches(source) {
         p += 1
       }
       if (ok) {
-        out.push({ index: i, text: source.slice(i, p), name })
+        found.push({ index: i, text: source.slice(i, p), name })
         i = p
         continue
       }
     }
     i += 1
   }
-  return out
+  return found
 }
 
 function rawView(source, escapes) {
@@ -432,10 +439,15 @@ function rawView(source, escapes) {
   return finish(builder)
 }
 
+function asciiLower(char) {
+  return String.fromCharCode(char.charCodeAt(0) + 32)
+}
+
 function textView(source) {
   const builder = makeBuilder()
   const spoken = []
   let last = 0
+  let lower = null
   for (const match of tagMatches(source)) {
     if (match.index < last) continue
     decodeInto(builder, source, last, match.index)
@@ -443,7 +455,8 @@ function textView(source) {
     if (match.text.startsWith('<!--')) continue
     const code = match.text[1] !== '/' && UNREAD_ELEMENTS.exec(match.name ?? '')
     if (code) {
-      const close = source.toLowerCase().indexOf(`</${code[0].toLowerCase()}`, last)
+      lower ??= source.replace(/[A-Z]/g, asciiLower)
+      const close = lower.indexOf(`</${code[0].toLowerCase()}`, last)
       last = close === -1 ? source.length : close
       push(builder, SEPARATOR, match.index, false)
       continue

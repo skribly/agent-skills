@@ -224,11 +224,10 @@ export function rulesIndex(rules) {
 
 export const serializeRules = (index) => `${JSON.stringify(index, null, 2)}\n`
 
+const foldLineBreaks = (space) => (space.includes('\n') ? ' ' : space)
+
 const section = (body, name) =>
-  (body.split(`## ${name}`)[1] ?? '')
-    .split('\n## ')[0]
-    .trim()
-    .replace(/\s*\n\s*/g, ' ')
+  (body.split(`## ${name}`)[1] ?? '').split('\n## ')[0].trim().replace(/\s+/g, foldLineBreaks)
 
 export function skillReferences(rules) {
   const files = new Map()

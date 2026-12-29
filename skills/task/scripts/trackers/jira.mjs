@@ -4,10 +4,10 @@
  */
 
 import { TrackerError } from '../lib/http.mjs';
-import { jiraToMarkdown, oneLine } from '../lib/text.mjs';
+import { jiraToMarkdown, oneLine, withoutFinalSlashes } from '../lib/text.mjs';
 
 const FIELDS = 'summary,description,status,priority,issuetype,project,assignee,reporter,created,updated,labels,components,fixVersions,duedate,attachment,issuelinks,subtasks,parent';
-const base = (c) => String(c.JIRA_URL || '').replace(/\/+$/, '');
+const base = (c) => withoutFinalSlashes(String(c.JIRA_URL || ''));
 const headers = (c) => {
   if (c.JIRA_EMAIL && c.JIRA_API_TOKEN) return { Authorization: `Basic ${Buffer.from(`${c.JIRA_EMAIL}:${c.JIRA_API_TOKEN}`).toString('base64')}` };
   return { Authorization: `Bearer ${c.JIRA_PAT}` };

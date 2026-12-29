@@ -68,7 +68,85 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - `tasks list --local` no longer lists `.tasks/plans` and `.tasks/specs` as tasks.
 - A file of a task folder that is a link in the repository is replaced instead of written through.
 - `plan-step.mjs` checks the header line of a step file in one pass; a line with many `Track: ` labels was rescanned.
-- `parsePerson` in `cli/lib/plugins.mjs` reads an author string in one pass; 1000 blanks followed by `<` took about 80 s.
+- The project documentation rules recognize generated files in linear time.
+
+- The design review checks language, skip link and external script tags in linear time.
+
+- The check for broken skill links reads link targets in linear time.
+
+- The design review reads description metadata in linear time.
+
+- The slice checker reads organisation arguments in linear time.
+
+- The finder of linked files reads Markdown links in linear time.
+
+- The conversion of tracker text reads inline code, mentions and links in linear time.
+
+- The conversion of tracker text removes formatting macros in linear time.
+
+- The slice checker reads imports and re-exports in linear time.
+
+- The migration linter checks long Python migrations and locates findings without repeated scans.
+
+- The seed script reads organisation and interface field names in one pass.
+
+- The search engine audit reads sitemap addresses from robots files in one pass.
+
+- Vendor recommendations detect Flutter projects by reading each line of the manifest once.
+
+- The repository map reads environment variable names in one pass.
+
+- The application reference finds demo arrays in linear time.
+
+- The documentation drift check removes comments from documented shell commands in linear time.
+
+- The query log reader removes argument suffixes in linear time.
+
+- The server check removes brackets around configuration section names in one pass from both ends.
+
+- Adapted skill bodies remove notes about relative paths in one pass.
+
+- The drift check removes quotes and punctuation around documented paths in one pass from both ends.
+
+- Dependency requirements split hash options in one pass through each line.
+
+- The work record hook removes final slashes from the Tracker address in one pass from the end.
+
+- The server issue polling template removes final slashes from GitHub addresses in one pass from the end.
+
+- Plan templates are read in one pass, including fenced blocks, headings and hints.
+
+- Tracker adapters remove final slashes from their addresses in one pass from the end.
+
+- Playwright reports shorten failure locations in one pass from the end.
+
+- Lesson scopes remove final slashes in one pass from the end.
+
+- Task workflows remove outer slashes from remote paths in one pass.
+
+- ADR files and planning tasks read final newlines in one pass from the end before appending text.
+
+- Newsletter links and seed files remove their final characters in one pass from the end.
+
+- The drift check removes outer slashes from documented paths and ignored folders in one pass.
+
+- Query logs remove parameter lists in one pass through each line.
+
+- Release notes remove the final pull request number from a commit subject in one pass from the end.
+
+- `check-comments.mjs` reads the beginning of an Astro file before its header comment in one pass.
+
+- README summaries and sections of the rule dictionary are read in one pass.
+
+- `check-standard.mjs` reads the links of Markdown files in one pass.
+
+- `check-comments.mjs` finds the end of script and style elements after characters such as `İ`, and lowercases the file only once.
+
+- `check-wording.mjs` finds the end of script and style elements after characters such as `İ`, and lowercases the page only once.
+
+- The documentation index removes final line endings in one pass from the end of the text.
+
+- `check-standard.mjs` reads the README, the catalog and AGENTS.md in one pass, also when they contain many unclosed image tags, blank lines or spaces.
 
 ## [0.6.0] - 2026-12-26
 
