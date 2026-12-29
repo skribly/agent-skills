@@ -5,6 +5,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- The project documentation rules recognize generated files in linear time.
+
 - The design review checks language, skip link and external script tags in linear time.
 
 - The check for broken skill links reads link targets in linear time.
