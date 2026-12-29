@@ -72,6 +72,37 @@ export function linkedFiles(markdown, accept) {
   return [...out.values()];
 }
 
+const MACRO_PLAIN = /\{(?:color|panel|noformat)\}/iy;
+const MACRO_COLON = /\{(?:color|panel):/iy;
+
+function withoutMacros(line) {
+  const parts = [];
+  let copied = 0;
+  let at = line.indexOf('{');
+  while (at >= 0) {
+    let end = -1;
+    MACRO_PLAIN.lastIndex = at;
+    MACRO_COLON.lastIndex = at;
+    if (MACRO_PLAIN.test(line)) {
+      end = MACRO_PLAIN.lastIndex;
+    } else if (MACRO_COLON.test(line)) {
+      const close = line.indexOf('}', MACRO_COLON.lastIndex);
+      if (close < 0) break;
+      end = close + 1;
+    }
+    if (end >= 0) {
+      parts.push(line.slice(copied, at));
+      copied = end;
+      at = line.indexOf('{', end);
+    } else {
+      at = line.indexOf('{', at + 1);
+    }
+  }
+  if (copied === 0) return line;
+  parts.push(line.slice(copied));
+  return parts.join('');
+}
+
 export function jiraToMarkdown(input) {
   const out = [];
   let code = false;
@@ -107,7 +138,7 @@ export function jiraToMarkdown(input) {
       quote = !quote;
       continue;
     }
-    line = line.replace(/\{quote\}/gi, '').replace(/\{color(?::[^}]*)?\}|\{panel(?::[^}]*)?\}|\{noformat\}/gi, '');
+    line = withoutMacros(line.replace(/\{quote\}/gi, ''));
     const heading = line.match(/^h([1-6])\.\s+(.*)$/);
     if (heading) line = `${'#'.repeat(Number(heading[1]))} ${heading[2]}`;
     else if (/^bq\.\s+/.test(line)) line = `> ${line.replace(/^bq\.\s+/, '')}`;

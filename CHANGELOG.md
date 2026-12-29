@@ -5,6 +5,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- The conversion of tracker text removes formatting macros in linear time.
+
 - The slice checker reads imports and re-exports in linear time.
 
 - The migration linter checks long Python migrations and locates findings without repeated scans.
