@@ -53,6 +53,20 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - `check-build.mjs` keeps the offsets of inline script and style blocks after characters such as `İ`, and finds many closed blocks without reading the whole file again for each one.
 - `check-build.mjs` finds inline script and style blocks in an HTML file in one pass; 16,000 unclosed openers took about 0.7 s.
 - The newsletter collector reads Atom and RSS entries, their fields and their links in one pass, also when a feed has many unclosed tags.
+### Changed
+
+- **The `task` skill writes `.skribly/tasks/<KEY>/`, in the v1 task file format** (W4-A-T26, D67), the folder Skribly Agent uses, so a task begun in one goes on in the other. `tasks fetch` writes `TASK.md` (`# <KEY> — <title>`, a list of facts, `## Description`) and the shared `meta.json`; keys and sections another tool added stay. A folder is named by the full key (`owner-repo-7`), and in your own repository `7` still finds it. **A task that already has `.tasks/<id>/` stays there** until you close it; nothing is moved, and the old folder is read for one release train. `workflow.md`, plans and specs stay under `.tasks/`. `handoff`, `report`, `review` and the other skills that name the folder follow, and so do the status line and the work record.
+- What people typed in a tracker stands in `TASK.md` as a quote (`>`), so a line of an issue can no longer look like a section of the file or a comment by somebody else.
+
+### Added
+
+- `tasks new <id> <title>` starts a task that has no issue: a valid `TASK.md` and `meta.json`, kept out of git.
+- `tasks list --local` reads the `STATE.md` of the Agent (`Etap:`, `Następny krok:`) and, with `--json`, says where each task lives (`dir`).
+
+### Fixed
+
+- `tasks list --local` no longer lists `.tasks/plans` and `.tasks/specs` as tasks.
+- A file of a task folder that is a link in the repository is replaced instead of written through.
 
 ## [0.6.0] - 2026-12-26
 

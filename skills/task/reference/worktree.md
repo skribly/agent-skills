@@ -6,8 +6,8 @@ first task keeps its files, its branch and its running dev server; nothing is st
 
 ## When to offer it
 
-- `git status --short` (ignoring `.tasks/`) shows changes, and the current branch is the `branch` of another task's
-  `.tasks/<other>/STATE.md`, or the person says the changes belong to other work.
+- `git status --short` shows changes, and the current branch is the `branch` in the STATE.md of another task
+  (`tasks list --local`), or the person says the changes belong to other work.
 - Do not offer it when the changes belong to this task: then options [1] to [3] fit.
 
 ## Steps
@@ -25,8 +25,8 @@ first task keeps its files, its branch and its running dev server; nothing is st
    in another worktree; then ask the person instead of forcing it.
 
 3. Work only in the new folder from here on: run every command with that folder as the working directory and tell the
-   person its path. The task's files go to `../<project>-<id>/.tasks/<id>/` (STATE.md, NOTES.md); copy NOTES.md over
-   if the person wrote it in the first checkout.
+   person its path. The task's files go to `.skribly/tasks/<key>/` of that folder (STATE.md, NOTES.md); copy
+   NOTES.md over if the person wrote it in the first checkout.
 4. Dependencies and local settings are not shared: ask before `npm ci` (or the project's install command) and before
    copying an untracked `.env`; never copy secrets without the person's OK.
 5. Write STATE.md with `worktree: ../<project>-<id>` under `## Notes`, so a later session resumes in the right folder.

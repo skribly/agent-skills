@@ -1,5 +1,5 @@
 {
-  "tasks.help": "tasks: tracker client for the task skill (read-only by default)\n\n  tasks fetch <id|url> [--tracker t]   write .tasks/<id>/TASK.md; on re-fetch print only what changed\n                                       (--dry-run on fetch, attachments, notes --init and comment-draft writes nothing)\n  tasks attachments <id> [name...]     download attachments (images by default, --all for every file)\n  tasks list [--tracker t] [--json]    my open issues in the configured tracker(s)\n  tasks list --local                   tasks in .tasks/ with status, branch and next step from STATE.md\n  tasks notes <id> [--init]            print .tasks/<id>/NOTES.md, the person's own notes (read before any search);\n                                       --init writes the template when the file is missing\n  tasks comment-draft <id>             create or show .tasks/<id>/COMMENT.md\n  tasks comment-draft <id> --post      preview what would be posted; add --yes to publish (needs user approval)\n  tasks event <id> [success|failure|skipped]\n                                       print the skills.task.completed event (Skribly core) from STATE.md; sends nothing\n  tasks detect [--json]                git and project facts for writing .tasks/workflow.md\n  tasks check                          which trackers are configured; verifies tokens (who am I)\n\nTrackers: {trackers}. Ids: 123, #123, ABC-12, owner/repo#7, or an issue URL.\nCredentials: environment variables or ~/.config/agent-skills/credentials.env (see \"tasks check\").\nLanguage: --lang en|pl or AGENT_SKILLS_LANG.",
+  "tasks.help": "tasks: tracker client for the task skill (read-only by default)\n\n  tasks fetch <id|url> [--tracker t]   write .skribly/tasks/<key>/TASK.md; on re-fetch print only what changed\n                                       (--dry-run on fetch, new, attachments, notes --init and comment-draft writes nothing)\n  tasks new <id> <title>               start a task that has no issue: TASK.md with the title, id = a short name\n  tasks attachments <id> [name...]     download attachments (images by default, --all for every file)\n  tasks list [--tracker t] [--json]    my open issues in the configured tracker(s)\n  tasks list --local                   task folders with status, branch and next step from STATE.md\n  tasks notes <id> [--init]            print NOTES.md of the task, the person's own notes (read before any search);\n                                       --init writes the template when the file is missing\n  tasks comment-draft <id>             create or show COMMENT.md of the task\n  tasks comment-draft <id> --post      preview what would be posted; add --yes to publish (needs user approval)\n  tasks event <id> [success|failure|skipped]\n                                       print the skills.task.completed event (Skribly core) from STATE.md; sends nothing\n  tasks detect [--json]                git and project facts for writing .tasks/workflow.md\n  tasks check                          which trackers are configured; verifies tokens (who am I)\n\nA task that has a .tasks/<id>/ folder from an older version stays there; new ones go to .skribly/tasks/.\nTrackers: {trackers}. Ids: 123, #123, ABC-12, owner/repo#7, or an issue URL.\nCredentials: environment variables or ~/.config/agent-skills/credentials.env (see \"tasks check\").\nLanguage: --lang en|pl or AGENT_SKILLS_LANG.",
   "tasks.hint": "Check {env} in {file} or the environment.",
   "tasks.unknownTracker": "unknown tracker \"{name}\"",
   "tasks.outcome": "outcome must be success, failure or skipped",
@@ -17,7 +17,7 @@
   "tasks.fetchDryUpdate": "Dry run: would save {file}: {key} \"{title}\" [{status}] · {comments} comment(s) · {attachments} attachment(s) (an update); nothing written.",
   "tasks.readNotes": "Your notes: read {file} first.",
   "tasks.saved": "Saved {file}: {key} \"{title}\" [{status}] · {comments} comment(s) · {attachments} attachment(s). Read it.",
-  "tasks.excluded": "Added /.tasks/ to .git/info/exclude (kept out of git, shared .gitignore untouched).",
+  "tasks.excluded": "Added /{dir}/ to .git/info/exclude (kept out of git, shared .gitignore untouched).",
   "tasks.statusChange": "Status: {from} -> {to}",
   "tasks.titleChange": "Title: \"{title}\"",
   "tasks.descriptionChange": "Description changed: re-read {file}",
@@ -36,7 +36,7 @@
   "tasks.wouldDownload": "would download {name} to {dir}",
   "tasks.downloadDry": "Dry run: nothing downloaded.",
   "tasks.skipped": "skipped {name}: {error} (open in a browser: {url})",
-  "tasks.noLocal": "No tasks in .tasks/ yet.",
+  "tasks.noLocal": "No tasks in .skribly/tasks/ yet.",
   "tasks.colKey": "key",
   "tasks.colStatus": "status",
   "tasks.colTitle": "title",
@@ -68,5 +68,9 @@
   "tasks.unknownCommand": "unknown command \"{command}\". Run \"tasks help\".",
   "tasks.validateEmpty": "No task folders found under {dir}.",
   "tasks.validateOk": "OK: {key}",
-  "tasks.validateFail": "FAIL ({key}): {error}"
+  "tasks.validateFail": "FAIL ({key}): {error}",
+  "tasks.usageNew": "usage: tasks new <id> <title> [--dry-run] (id: a short name such as cart-rounding; letters, digits, . _ -)",
+  "tasks.taskExists": "{file} exists; nothing written.",
+  "tasks.newDry": "Dry run: would write {file}; nothing written.",
+  "tasks.created": "Wrote {file}. Put the request, word for word, under Description."
 }

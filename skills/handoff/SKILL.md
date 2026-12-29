@@ -1,6 +1,6 @@
 ---
 name: handoff
-description: Saves or restores working state in a .tasks/ STATE.md file so another agent, or a fresh session after /clear, compaction or a usage limit, can continue without the transcript. Use for "/handoff", "$handoff", "save state", "hand this over to Codex/Claude", "I'm about to hit the limit", "resume", "continue from STATE.md", "where were we". Not for "saving settings to a config file".
+description: Saves or restores working state in the STATE.md file of a task so another agent, or a fresh session after /clear, compaction or a usage limit, can continue without the transcript. Use for "/handoff", "$handoff", "save state", "hand this over to Codex/Claude", "I'm about to hit the limit", "resume", "continue from STATE.md", "where were we". Not for "saving settings to a config file".
 license: MIT
 compatibility: No scripts; needs only an agent that reads Agent Skills.
 metadata:
@@ -19,16 +19,16 @@ The next agent gets only STATE.md, the git working tree and the repo. Whatever i
 ## Save: `/handoff` or `/handoff save [id]`
 
 1. Id: the argument, else the task whose STATE `branch` is the current branch, else a short slug of the branch name.
-2. Overwrite `.tasks/<id>/STATE.md` from [templates/STATE.md](templates/STATE.md). Whole file, at most ~30 lines plus user notes. Copy `## User notes` verbatim.
+2. Overwrite `.skribly/tasks/<id>/STATE.md` (`owner/repo#7`: `owner-repo-7`; a task that already has `.tasks/<id>/` stays there) from [templates/STATE.md](templates/STATE.md). Whole file, at most ~30 lines plus user notes. Copy `## User notes` verbatim. A file that starts with `# Stan:` belongs to the Skribly Agent: keep its form, update `Etap:`, `Następny krok:` and its sections, and never touch `## Notatki od osoby (wiążące)`.
 3. Write facts, not narrative:
    - `next`: one action concrete enough to run cold, e.g. "add a null check in src/cart.ts:88, then run `npm test -- cart`";
    - exact commands with results (pass, or fail with a one-line reason; "not run" if not run);
    - changed files with what and why; uncommitted work stated as such;
    - decisions with the reason and the rejected alternative; hypotheses labelled as hypotheses; dead ends you already ruled out.
-4. If `.tasks/` is not ignored yet, add `/.tasks/` to `.git/info/exclude` (never to the shared `.gitignore`).
-5. Reply with one line: `Saved .tasks/<id>/STATE.md. Resume with /handoff resume <id> ($handoff in Codex).`
+4. If git does not ignore the folder yet, add `/.skribly/tasks/` to `.git/info/exclude` (never to the shared `.gitignore`).
+5. Reply with one line: `Saved <path of STATE.md>. Resume with /handoff resume <id> ($handoff in Codex).`
 
-STATE.md lives only in `.tasks/`, outside git. Never write a TODO, notes or roadmap file anywhere else in the working tree. When the task is done, delete `.tasks/<id>/`; a record worth keeping goes to `.docs/archive/<date>-<id>.md` (finished work leaves the TODO, see the plan's `rules.md`).
+STATE.md lives only in the task's folder, outside git. Never write a TODO, notes or roadmap file anywhere else in the working tree. When the task is done, delete the folder; a record worth keeping goes to `.docs/archive/<date>-<id>.md` (finished work leaves the TODO, see the plan's `rules.md`).
 
 ## Resume: `/handoff resume [id]`
 

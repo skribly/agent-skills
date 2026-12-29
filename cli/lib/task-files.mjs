@@ -5,11 +5,13 @@
  * `.docs/reference/task-file-format.md` (`# <KEY> — <title>` heading, `## Opis` /
  * `## Description`, optional `meta.json` with an empty `url` for a local task, a folder named
  * `safeKey(key)`; no length caps; a STATE.md over 64 KiB is only a warning). Folders under the
- * legacy `.tasks/` are the format this skill still writes (`# KEY: title`, `## Description`,
- * `.fetch.json`): they pass with a warning and the v1 rules do not apply to them.
+ * legacy `.tasks/` come from version 0.6 and older of the task skill (`# KEY: title`,
+ * `.fetch.json`): they pass with a warning and the v1 rules do not apply to them. The plans,
+ * specs, repro loops and reviews that share `.tasks/` are not tasks.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
+import { NOT_TASKS, safeKey } from '../../shared/scripts/task-paths.mjs'
 
 export const CANONICAL_TASKS_DIR = '.skribly/tasks'
 export const LEGACY_AGENT_TASKS_DIR = '.skryba/tasks'
@@ -19,18 +21,7 @@ export const ADVISED_STATE_BYTES = 64 * 1024
 export const SAFE_KEY_PATTERN = /^(?!.*\.\.)[A-Za-z0-9_](?:[A-Za-z0-9_.-]{0,78}[A-Za-z0-9_])?$/u
 const HEADING_RE = /^#\s+([^\s]+)\s+[—–-]\s+(.+)$/u
 const DESCRIPTION_RE = /^##\s+(?:Opis|Description)\s*$/mu
-const LEGACY_RESERVED_ENTRIES = new Set(['workflow.md', 'learned.md', 'specs'])
-
-export function toSafeKey(key) {
-  return (
-    String(key)
-      .replace(/[^\w.-]+/g, '-')
-      .replace(/\.{2,}/g, '.')
-      .replace(/^[-.]+/, '')
-      .slice(0, 80)
-      .replace(/[-.]+$/, '') || 'zadanie'
-  )
-}
+const LEGACY_RESERVED_ENTRIES = new Set(NOT_TASKS)
 
 export function parseTaskHeading(markdown) {
   const firstLine = markdown
@@ -63,7 +54,7 @@ export function validateTaskFolder(folderPath) {
   if (!heading) {
     errors.push('TASK.md must start with "# <KEY> — <title>".')
   } else {
-    const safe = toSafeKey(heading.key)
+    const safe = safeKey(heading.key)
     if (!SAFE_KEY_PATTERN.test(safe) || heading.key.includes('..')) {
       errors.push(`Invalid key in TASK.md heading: ${heading.key}.`)
     } else if (safe !== folderName) {
@@ -167,7 +158,7 @@ export function validateTasksRoot(targetDir) {
       if (isLegacy) {
         warnings.push(
           label === LEGACY_TASKS_DIR
-            ? `Legacy task folder ${entry.name} under .tasks/ (the format this skill still writes); the v1 rules are not applied, and readers accept it for one train (D67).`
+            ? `Legacy task folder ${entry.name} under .tasks/ (written by version 0.6 or older); it stays in use until the task is closed, readers accept it for one train (D67), and the v1 rules are not applied.`
             : `Legacy task folder ${entry.name} under ${label}/; migrate to .skribly/tasks/${entry.name}/ (D67).`
         )
       }

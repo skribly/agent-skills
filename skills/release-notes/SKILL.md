@@ -33,7 +33,7 @@ Project first: read `.skribly/project.json` and `.skribly/lessons.md` when they 
 
 ## 4. Deliver
 
-- Show the draft. After approval: prepend it to `CHANGELOG.md` under the right heading (e.g. Keep a Changelog `## [1.3.0] - 2026-10-29`), or write `.tasks/<id>/RELEASE.md` for a GitHub or GitLab release.
+- Show the draft. After approval: prepend it to `CHANGELOG.md` under the right heading (e.g. Keep a Changelog `## [1.3.0] - 2026-10-29`), or write `.skribly/tasks/<id>/RELEASE.md` for a GitHub or GitLab release.
 - Publishing a release or tagging (`gh release create`, `git tag`) only when the user asks in this conversation.
 
 ## Report

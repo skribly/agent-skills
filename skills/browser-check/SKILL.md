@@ -22,7 +22,7 @@ No: give the URL and what to look at, then stop.
 ## Steps
 
 1. **URL**: `Dev URL` in `.tasks/workflow.md`, or ask. Not responding: ask the user to start the dev server. Never start or stop servers yourself.
-2. **Shoot**: `node scripts/shot.mjs <url> --selector "<css of the changed element>" [--out .tasks/<id>/shots] [--only desktop|mobile] [--wait 1000] [--click "<css>"] [--storage auth.json]` (path relative to this file). It prints PNG paths, element size, console errors and failed requests; a missing selector prints similar candidates.
+2. **Shoot**: `node scripts/shot.mjs <url> --selector "<css of the changed element>" [--out .skribly/tasks/<id>/shots] [--only desktop|mobile] [--wait 1000] [--click "<css>"] [--storage auth.json]` (path relative to this file). It prints PNG paths, element size, console errors and failed requests; a missing selector prints similar candidates.
 3. **Look**: open only the PNGs you need. Element shots, never full pages unless asked (`--full`). Compare with the task, mockup or attachment.
 4. **Iterate**: mismatch: fix, then re-shoot only the affected view. At most 2 rounds, then show what is left and ask.
 5. **Record**: URL, view and result in STATE.md `## Checks` when a task is active.

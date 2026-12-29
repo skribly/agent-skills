@@ -1,7 +1,7 @@
 # Trackers
 
 The `task` skill fetches issues with a script (`skills/task/scripts/tasks.mjs`, also `agent-skills tasks`), so
-the model spends no tokens on HTTP, pagination or re-reading. The first fetch writes `.tasks/<id>/TASK.md`; later
+the model spends no tokens on HTTP, pagination or re-reading. The first fetch writes `.skribly/tasks/<key>/TASK.md`; later
 fetches print only what changed (new comments, status, description changed, new attachments).
 
 ## Credentials
@@ -96,15 +96,37 @@ only configured one is used; if more than one is configured you are asked to cho
 
 ```bash
 agent-skills tasks fetch 123                 # TASK.md; on re-fetch only the changes
-agent-skills tasks attachments 123 [name]    # images by default, --all for every file, into .tasks/123/att/
+agent-skills tasks attachments 123 [name]    # images by default, --all for every file, into attachments/ of the task
 agent-skills tasks list                      # my open issues in every configured tracker (--json)
-agent-skills tasks list --local              # tasks in .tasks/ with status, branch, next step (no network)
-agent-skills tasks comment-draft 123         # create or show .tasks/123/COMMENT.md
+agent-skills tasks list --local              # task folders with status, branch, next step (no network)
+agent-skills tasks new cart-rounding "Title"  # a task without an issue
+agent-skills tasks validate                  # check the task folders of this project against the format
+agent-skills tasks comment-draft 123         # create or show COMMENT.md of the task
 agent-skills tasks comment-draft 123 --post          # preview only
 agent-skills tasks comment-draft 123 --post --yes    # publish (the skill does this only after your explicit OK)
 agent-skills tasks detect                    # git facts used to write .tasks/workflow.md
 agent-skills tasks check                     # configuration and token test
 ```
+
+## Where a task lives
+
+`.skribly/tasks/<key>/`, with every character of the key outside letters, digits, `.`, `_` and `-` replaced by `-`:
+`ABC-12`, `123`, `owner-repo-7`. In your own repository the short number still finds it (`tasks notes 7`).
+
+| File           | What it holds                                                                                               |
+| -------------- | ----------------------------------------------------------------------------------------------------------- |
+| `TASK.md`      | the issue: `# <KEY> — <title>`, a list of facts, `## Description`, `## Comments`; people's words as a quote |
+| `meta.json`    | key, title, address and tracker, shared with other tools; what they add to it stays                         |
+| `STATE.md`     | how far the work is and the next step, written by the agent after every stage                               |
+| `attachments/` | files you downloaded with `tasks attachments`                                                               |
+| `.fetch.json`  | what the last fetch saw, so the next one prints only the changes                                            |
+
+It is the folder [Skribly Agent](https://github.com/skribly/agent) uses, so a task begun in one can go on in the other.
+`TASK.md` is written again on every fetch, except for the sections the Agent adds at its end.
+
+Version 0.6 and older wrote `.tasks/<id>/`. A task that has such a folder stays in it until you close it; nothing is
+moved. Reading the old folder goes away one release train after this change. `workflow.md`, plans and specs stay under
+`.tasks/`.
 
 ## Safety
 
@@ -112,5 +134,5 @@ agent-skills tasks check                     # configuration and token test
 - Tokens are sent only to the tracker's own host. Redirects to another host (for example a CDN serving an attachment)
   are followed without credentials.
 - TLS errors behind a corporate proxy: point `NODE_EXTRA_CA_CERTS` at the proxy's CA certificate (PEM).
-- `.tasks/` is added to `.git/info/exclude`, so fetched tickets never land in a commit and the team's `.gitignore`
+- `/.skribly/tasks/` is added to `.git/info/exclude`, so fetched tickets never land in a commit and the team's `.gitignore`
   stays untouched.

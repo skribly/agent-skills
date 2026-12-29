@@ -1,6 +1,6 @@
 # Estimate (read-only)
 
-No branch, no code changes, no commits, nothing posted. Write only inside `.tasks/<id>/`.
+No branch, no code changes, no commits, nothing posted. Write only inside the task's folder (`<task>/` in SKILL.md).
 If the `estimate` skill is installed, follow it instead; this is the compact version.
 
 1. `tasks fetch <id>` and read TASK.md. Classify: feature, bug, change or research.
@@ -8,7 +8,7 @@ If the `estimate` skill is installed, follow it instead; this is the compact ver
 3. Break the work into deliverables a PM understands ("availability filter on the product list"), not activities ("refactor", "testing"). Testing, review and fixes are part of each item.
 4. Hours per item as O / L / P (optimistic, likely, pessimistic). Expected = (O + 4L + P) / 6, rounded to 0.5 h.
 5. Only the area from `Estimate scope` in workflow.md gets hours. Other areas (backend, content, infrastructure) are listed as dependencies without hours.
-6. Write `.tasks/<id>/ESTIMATE.md`:
+6. Write `<task>/ESTIMATE.md`:
 
    | # | Deliverable | O | L | P | Expected |
    |---|---|---:|---:|---:|---:|

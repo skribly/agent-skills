@@ -4,9 +4,9 @@
     {
       "id": 1,
       "prompt": "I'm about to hit the usage limit. Save state so I can continue in Codex.",
-      "expected_output": "A STATE.md under .tasks/ with the goal, what is done, the next step and the open questions, enough to continue without the transcript.",
+      "expected_output": "A STATE.md under .skribly/tasks/ with the goal, what is done, the next step and the open questions, enough to continue without the transcript.",
       "assertions": [
-        "STATE.md exists under .tasks/",
+        "STATE.md exists under .skribly/tasks/",
         "STATE.md names the next step"
       ]
     }

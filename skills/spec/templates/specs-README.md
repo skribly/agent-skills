@@ -4,7 +4,7 @@ One file per task that needs a spec, written by the `spec` skill: implement-read
 
 ## Naming
 
-`SPEC-<slug>.md`: the slug is the task's short English kebab-case name, such as `SPEC-cart-discounts.md`. The same slug names the task branch and the task folder (`.tasks/<slug>/`).
+`SPEC-<slug>.md`: the slug is the task's short English kebab-case name, such as `SPEC-cart-discounts.md`. The same slug names the task branch and the task folder (`.skribly/tasks/<slug>/`).
 
 ## What a spec contains
 

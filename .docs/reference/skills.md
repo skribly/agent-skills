@@ -22,7 +22,7 @@ Runs a task from a tracker issue or a sentence to an approved local commit: fetc
 - **Use when** you start, resume or hand over any piece of work.
 - **Examples**: `/task 482` · `$task SHOP-42` · `/task https://github.com/org/app/issues/7` · `/task fix the price sorting` · `/task 482 estimate` · `/task 482 plan` · `/task 482 pr` · `/task 482 comment` · `/task` (resume the current branch's task).
 - **Scripts**: `tasks.mjs` (fetch, attachments, list, notes, comment-draft, event, detect, check), `lessons.mjs`. Setup: [trackers.md](../how-to/trackers.md).
-- **Notes first**: your own `.tasks/<id>/NOTES.md` (`tasks notes <id> --init` writes the template) is read before any search. A second task while another one's changes are in the tree: a separate `git worktree` next to the project ([worktree.md](../../skills/task/reference/worktree.md)).
+- **Notes first**: your own `.skribly/tasks/<id>/NOTES.md` (`tasks notes <id> --init` writes the template) is read before any search. A second task while another one's changes are in the tree: a separate `git worktree` next to the project ([worktree.md](../../skills/task/reference/worktree.md)).
 
 ### project
 
@@ -147,7 +147,7 @@ Proposes a message in the project's convention and commits the listed files afte
 
 ### handoff
 
-Writes or reads `.tasks/<id>/STATE.md` so another agent or a fresh session continues without the transcript.
+Writes or reads `.skribly/tasks/<id>/STATE.md` so another agent or a fresh session continues without the transcript.
 
 - **Use when** you approach a usage limit, switch agents, end the day, or after `/clear`.
 - **Examples**: `/handoff` · `/handoff resume 482` · `$handoff resume 482` (continue in Codex what Claude started).

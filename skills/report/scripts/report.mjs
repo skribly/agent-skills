@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /*
- * The mechanical part of the report skill: `draft <task-id>` reads `.tasks/<id>/SPEC.md` (or TASK.md), takes the
+ * The mechanical part of the report skill: `draft <task-id>` reads SPEC.md (or TASK.md) of the task, takes the
  * title from its first heading and one table row per acceptance criterion (`- [ ]` or `- [x]` lines under
  * "Acceptance criteria"), and prints the report in the skill's shape with `?` where the agent fills in the place, the
  * check and the result from the diff and the checks it ran. It ends with the changed files against the base (git,
  * three-dot diff, plus uncommitted and untracked files), so the agent cites them without reading the whole diff.
- * The task folder is `.tasks/<id>/` or, for a task of the Skribly Agent, `.skribly/tasks/<id>/` (task-paths.mjs).
+ * The task folder is `.skribly/tasks/<id>/`, or the `.tasks/<id>/` an older version made (task-paths.mjs). In TASK.md the
+ * text of the issue stands as a quote; its headings and check boxes count like those of a spec.
  * `--write` saves the draft as REPORT.md in that folder and refuses to replace one unless `--force`. A task id is
  * letters, digits, dots, dashes and underscores only; a spec title that already starts with the id is kept as it is.
  * Usage: node report.mjs draft <task-id> [--base <ref>] [--write [--force]] [--project <dir>]
@@ -47,10 +48,10 @@ export function criterion(line) {
 
 export function readSpec(text) {
   const lines = String(text).split(/\r?\n/);
-  const title = (lines.find((l) => /^#\s+\S/.test(l)) ?? '').replace(/^#\s+/, '').trim();
+  const title = (lines.find((l) => /^#\s+\S/.test(l)) ?? '').replace(/^#\s+/, '').replace(/^(\S+) — /, '$1: ').trim();
   const criteria = [];
   let inCriteria = false;
-  for (const line of lines) {
+  for (const line of lines.map((l) => l.replace(/^> ?/, ''))) {
     if (/^##\s+/.test(line)) inCriteria = /^##\s+acceptance criteria\s*$/i.test(line);
     else if (inCriteria) {
       const m = criterion(line);

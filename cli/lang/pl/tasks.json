@@ -1,5 +1,5 @@
 {
-  "tasks.help": "tasks: klient trackera dla skilla task (domyślnie tylko odczyt)\n\n  tasks fetch <id|url> [--tracker t]   zapisuje .tasks/<id>/TASK.md; przy ponownym pobraniu wypisuje tylko zmiany\n                                       (--dry-run przy fetch, attachments, notes --init i comment-draft nic nie zapisuje)\n  tasks attachments <id> [nazwa...]    pobiera załączniki (domyślnie obrazy, --all dla każdego pliku)\n  tasks list [--tracker t] [--json]    moje otwarte zgłoszenia w skonfigurowanych trackerach\n  tasks list --local                   zadania w .tasks/ ze statusem, gałęzią i następnym krokiem ze STATE.md\n  tasks notes <id> [--init]            wypisuje .tasks/<id>/NOTES.md, własne notatki osoby (czytaj przed szukaniem);\n                                       --init zapisuje szablon, gdy pliku nie ma\n  tasks comment-draft <id>             tworzy albo pokazuje .tasks/<id>/COMMENT.md\n  tasks comment-draft <id> --post      podgląd tego, co zostałoby wysłane; dodaj --yes, by opublikować (wymaga zgody)\n  tasks event <id> [success|failure|skipped]\n                                       wypisuje zdarzenie skills.task.completed (Skribly core) ze STATE.md; nic nie wysyła\n  tasks detect [--json]                fakty o git i projekcie do napisania .tasks/workflow.md\n  tasks check                          które trackery są skonfigurowane; sprawdza tokeny (kim jestem)\n\nTrackery: {trackers}. Identyfikatory: 123, #123, ABC-12, owner/repo#7 albo adres zgłoszenia.\nDane logowania: zmienne środowiskowe albo ~/.config/agent-skills/credentials.env (zobacz \"tasks check\").\nJęzyk: --lang en|pl albo AGENT_SKILLS_LANG.",
+  "tasks.help": "tasks: klient trackera dla skilla task (domyślnie tylko odczyt)\n\n  tasks fetch <id|url> [--tracker t]   zapisuje .skribly/tasks/<klucz>/TASK.md; przy ponownym pobraniu wypisuje tylko zmiany\n                                       (--dry-run przy fetch, new, attachments, notes --init i comment-draft nic nie zapisuje)\n  tasks new <id> <tytuł>               zaczyna zadanie bez zgłoszenia: TASK.md z tytułem, id = krótka nazwa\n  tasks attachments <id> [nazwa...]    pobiera załączniki (domyślnie obrazy, --all dla każdego pliku)\n  tasks list [--tracker t] [--json]    moje otwarte zgłoszenia w skonfigurowanych trackerach\n  tasks list --local                   foldery zadań ze statusem, gałęzią i następnym krokiem ze STATE.md\n  tasks notes <id> [--init]            wypisuje NOTES.md zadania, własne notatki osoby (czytaj przed szukaniem);\n                                       --init zapisuje szablon, gdy pliku nie ma\n  tasks comment-draft <id>             tworzy albo pokazuje COMMENT.md zadania\n  tasks comment-draft <id> --post      podgląd tego, co zostałoby wysłane; dodaj --yes, by opublikować (wymaga zgody)\n  tasks event <id> [success|failure|skipped]\n                                       wypisuje zdarzenie skills.task.completed (Skribly core) ze STATE.md; nic nie wysyła\n  tasks detect [--json]                fakty o git i projekcie do napisania .tasks/workflow.md\n  tasks check                          które trackery są skonfigurowane; sprawdza tokeny (kim jestem)\n\nZadanie, które ma folder .tasks/<id>/ ze starszej wersji, zostaje w nim; nowe trafiają do .skribly/tasks/.\nTrackery: {trackers}. Identyfikatory: 123, #123, ABC-12, owner/repo#7 albo adres zgłoszenia.\nDane logowania: zmienne środowiskowe albo ~/.config/agent-skills/credentials.env (zobacz \"tasks check\").\nJęzyk: --lang en|pl albo AGENT_SKILLS_LANG.",
   "tasks.hint": "Sprawdź {env} w {file} albo w środowisku.",
   "tasks.unknownTracker": "nieznany tracker \"{name}\"",
   "tasks.outcome": "wynik musi być success, failure albo skipped",
@@ -17,7 +17,7 @@
   "tasks.fetchDryUpdate": "Próba: zapisałoby {file}: {key} \"{title}\" [{status}] · komentarze: {comments} · załączniki: {attachments} (aktualizacja); nic nie zapisano.",
   "tasks.readNotes": "Twoje notatki: najpierw przeczytaj {file}.",
   "tasks.saved": "Zapisano {file}: {key} \"{title}\" [{status}] · komentarze: {comments} · załączniki: {attachments}. Przeczytaj go.",
-  "tasks.excluded": "Dodano /.tasks/ do .git/info/exclude (poza gitem, wspólny .gitignore bez zmian).",
+  "tasks.excluded": "Dodano /{dir}/ do .git/info/exclude (poza gitem, wspólny .gitignore bez zmian).",
   "tasks.statusChange": "Status: {from} -> {to}",
   "tasks.titleChange": "Tytuł: \"{title}\"",
   "tasks.descriptionChange": "Opis się zmienił: przeczytaj ponownie {file}",
@@ -36,7 +36,7 @@
   "tasks.wouldDownload": "pobrałoby {name} do {dir}",
   "tasks.downloadDry": "Próba: nic nie pobrano.",
   "tasks.skipped": "pominięto {name}: {error} (otwórz w przeglądarce: {url})",
-  "tasks.noLocal": "Jeszcze brak zadań w .tasks/.",
+  "tasks.noLocal": "Jeszcze brak zadań w .skribly/tasks/.",
   "tasks.colKey": "klucz",
   "tasks.colStatus": "status",
   "tasks.colTitle": "tytuł",
@@ -68,5 +68,9 @@
   "tasks.unknownCommand": "nieznane polecenie \"{command}\". Uruchom \"tasks help\".",
   "tasks.validateEmpty": "Nie znaleziono katalogów zadań w {dir}.",
   "tasks.validateOk": "OK: {key}",
-  "tasks.validateFail": "BŁĄD ({key}): {error}"
+  "tasks.validateFail": "BŁĄD ({key}): {error}",
+  "tasks.usageNew": "użycie: tasks new <id> <tytuł> [--dry-run] (id: krótka nazwa, np. cart-rounding; litery, cyfry, . _ -)",
+  "tasks.taskExists": "{file} już istnieje; nic nie zapisano.",
+  "tasks.newDry": "Na próbę: powstałby plik {file}; nic nie zapisano.",
+  "tasks.created": "Zapisano {file}. Wpisz treść prośby słowo w słowo pod nagłówkiem Description."
 }
