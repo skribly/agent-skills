@@ -5,6 +5,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- The slice checker reads imports and re-exports in linear time.
+
 - The migration linter checks long Python migrations and locates findings without repeated scans.
 
 - The seed script reads organisation and interface field names in one pass.

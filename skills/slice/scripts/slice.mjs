@@ -73,7 +73,47 @@ export function parseArgs(argv) {
 }
 
 const stripComments = (text) => text.replace(/\/\*[\s*][\s\S]*?\*\//g, '');
-const imports = (text) => [...text.matchAll(/^\s*(?:import|export)\s[^'"]*?from\s+['"]([^'"]+)['"]/gm)].map((m) => m[1]);
+const IMPORT_SPACE = /\s/;
+const IMPORT_LINE_END = /[\n\r\u2028\u2029]/;
+const isQuote = (char) => char === "'" || char === '"';
+
+const imports = (text) => {
+  const found = [];
+  let at = 0;
+  while (at < text.length) {
+    while (at < text.length && IMPORT_SPACE.test(text[at])) at += 1;
+    if (at >= text.length) break;
+    let keyword = '';
+    if (text.startsWith('import', at)) keyword = 'import';
+    else if (text.startsWith('export', at)) keyword = 'export';
+    if (keyword && at + keyword.length < text.length && IMPORT_SPACE.test(text[at + keyword.length])) {
+      at += keyword.length + 1;
+      while (at < text.length && !isQuote(text[at])) {
+        if (text.startsWith('from', at) && IMPORT_SPACE.test(text[at + 4] ?? '')) {
+          let next = at + 4;
+          while (next < text.length && IMPORT_SPACE.test(text[next])) next += 1;
+          if (isQuote(text[next])) {
+            let end = next + 1;
+            while (end < text.length && !isQuote(text[end])) end += 1;
+            if (end > next + 1 && end < text.length) {
+              found.push(text.slice(next + 1, end));
+              at = end + 1;
+            } else {
+              at = end;
+            }
+            break;
+          }
+          at = next;
+          continue;
+        }
+        at += 1;
+      }
+    }
+    while (at < text.length && !IMPORT_LINE_END.test(text[at])) at += 1;
+    at += 1;
+  }
+  return found;
+};
 const squash = (s) => String(s || '').replace(/\s+/g, ' ').trim();
 
 export function checkSlice(slice) {
