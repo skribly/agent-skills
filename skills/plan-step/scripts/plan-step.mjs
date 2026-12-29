@@ -73,6 +73,22 @@ export function stepHeadings(text) {
   return found;
 }
 
+export function hasHeaderLine(text) {
+  const order = ['Track: ', 'Needs: ', 'Repositories: ', 'Decisions used: '];
+  for (const line of text.split(/[\n\r\u2028\u2029]/)) {
+    if (!line.startsWith('Status: ')) continue;
+    let at = 'Status: '.length;
+    let ok = true;
+    for (const label of order) {
+      const found = line.indexOf(label, at);
+      if (found < 0) { ok = false; break; }
+      at = found + label.length;
+    }
+    if (ok) return true;
+  }
+  return false;
+}
+
 export function check(text, plan, fileId) {
   const errors = [];
   const { headings } = readTemplate(plan);
@@ -87,7 +103,7 @@ export function check(text, plan, fileId) {
   const title = text.match(/^# ([FW]\d+(?:-[AB])?): .+$/m);
   if (!title) errors.push('first heading must be "# <id>: <name>"');
   else if (fileId && title[1] !== fileId) errors.push(`heading id ${title[1]} differs from the file name ${fileId}`);
-  if (!/^Status: .*Track: .*Needs: .*Repositories: .*Decisions used: /m.test(text)) errors.push('missing the header line (Status, Track, Needs, Repositories, Decisions used)');
+  if (!hasHeaderLine(text)) errors.push('missing the header line (Status, Track, Needs, Repositories, Decisions used)');
   if (text.includes(FILL)) errors.push(`placeholder ${FILL} left in the file`);
   const tasks = parseTasks(text);
   const seen = new Set();

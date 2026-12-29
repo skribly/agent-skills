@@ -67,6 +67,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 - `tasks list --local` no longer lists `.tasks/plans` and `.tasks/specs` as tasks.
 - A file of a task folder that is a link in the repository is replaced instead of written through.
+- `plan-step.mjs` checks the header line of a step file in one pass; a line with many `Track: ` labels was rescanned.
 
 ## [0.6.0] - 2026-12-26
 
