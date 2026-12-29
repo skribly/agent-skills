@@ -5,6 +5,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- The newsletter collector reads Atom and RSS entries, their fields and their links in one pass, also when a feed has many unclosed tags.
+
 ## [0.6.0] - 2026-12-26
 
 ### Added
