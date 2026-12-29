@@ -165,6 +165,10 @@ Użycie: agent-skills <polecenie> [opcje]
                                         evals/results: odsetek zaliczonych, różnica tokenów i kosztu); --skills-dir
                                         ocenia skille z innego folderu, a ich skrypty sprawdzające uruchamia
                                         tylko z --allow-checks
+  eval results [--out <dir>] [--markdown] [--json] [--lang en|pl]
+                                        co zmierzyły przebiegi na żywo w <dir>, bezpłatnie: dla skilla i agenta
+                                        najnowszy odsetek zaliczonych, różnica tokenów i kosztu (--markdown:
+                                        strona do publikacji)
   targets [--scope user|project] [--lang en|pl]
                                         gdzie każdy agent czyta skille w danym zakresie
   version | help [command] [--lang en|pl]

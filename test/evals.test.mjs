@@ -45,7 +45,7 @@ import {
 } from '../cli/lib/evals.mjs'
 import { AGENT_SHELL_MARKERS, LIVE_AGENTS, livePlan, summarize } from '../cli/lib/evals-live.mjs'
 import { loadSkills } from '../cli/lib/skills.mjs'
-import { CLI, REPO, sandbox } from './helpers.mjs'
+import { CLI, cli, REPO, sandbox } from './helpers.mjs'
 
 const skills = [
   {
@@ -602,6 +602,9 @@ exit 0
       assert.match(file, /^\d{4}-\d{2}-\d{2}-claude\.json$/)
       const saved = JSON.parse(readFileSync(path.join(out, file), 'utf8'))
       assert.equal(saved.passRate, 1)
+      assert.equal(saved.version, JSON.parse(readFileSync(path.join(REPO, 'package.json'), 'utf8')).version)
+      const read = cli(['eval', 'results', '--out', out], { env: box.env })
+      assert.match(read.stdout, /^claude: 7 of 7 prompts and cases passed \(100%\); per case \+800 tokens/)
       assert.equal(saved.skills[0].cases.withoutSkill.total, 1)
       assert.equal(evalCli(args, { input: 'yes\n', env }).code, 0)
       assert.equal(readdirSync(out).length, 2, 'a second run of the day gets its own file')
