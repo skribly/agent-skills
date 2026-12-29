@@ -44,8 +44,20 @@ function repoFiles(root) {
   return result.status === 0 ? result.stdout.split('\0').filter(Boolean) : null
 }
 
+function withoutFinalSlashes(value) {
+  let end = value.length
+  while (end > 0 && value[end - 1] === '/') end -= 1
+  return value.slice(0, end)
+}
+
+function withoutOuterSlashes(value) {
+  let start = 0
+  while (start < value.length && value[start] === '/') start += 1
+  return withoutFinalSlashes(value.slice(start))
+}
+
 function foundBelow(files, value) {
-  const v = value.replace(/\/+$/, '')
+  const v = withoutFinalSlashes(value)
   return files.some(
     (f) =>
       f === v ||
@@ -63,7 +75,7 @@ function gitignored(root) {
       .split('\n')
       .map((l) => l.trim())
       .filter((l) => l && !l.startsWith('#') && !l.startsWith('!') && !/[*?[]/.test(l))
-      .map((l) => l.replace(/^\/+|\/+$/g, ''))
+      .map((l) => withoutOuterSlashes(l))
       .filter(Boolean)
   } catch {
     return []
@@ -100,9 +112,16 @@ function units(content) {
   return out
 }
 
+const TOKEN_START = new Set(['"', "'", '['])
+const TOKEN_END = new Set([')', '"', "'", ']', ',', '.', ';', ':', '!', '?'])
+
 function candidate(token) {
   if (token.includes('(')) return null
-  let s = token.replace(/^["'[]+|[)"'\],.;:!?]+$/g, '')
+  let start = 0
+  while (start < token.length && TOKEN_START.has(token[start])) start += 1
+  let end = token.length
+  while (end > start && TOKEN_END.has(token[end - 1])) end -= 1
+  let s = token.slice(start, end)
   if (!s || /^[-~/@$#]/.test(s) || /^\.[^/]*$/.test(s)) return null
   if (s.startsWith('./')) s = s.slice(2)
   const hole = s.search(/[<*{[$]/)
@@ -124,7 +143,7 @@ function skipped(root, value, ignore, ignored) {
   const first = value.split('/')[0]
   if (value.split('/').some((segment) => GENERATED.has(segment))) return true
   if (sibling(root, first)) return true
-  const clean = value.replace(/\/+$/, '')
+  const clean = withoutFinalSlashes(value)
   if (ignored.some((i) => clean === i || clean.startsWith(`${i}/`))) return true
   return ignore.some((i) => value === i || (i.endsWith('/') && value.startsWith(i)))
 }

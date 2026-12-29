@@ -11,7 +11,7 @@ import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { packaged, REPO, samePath } from './paths.mjs'
-import { text } from './lang.mjs'
+import { fail, text } from './lang.mjs'
 import { repositoryUrl } from './plugins.mjs'
 
 export const CHANNELS = ['stable', 'beta']
@@ -60,7 +60,7 @@ function git(args, { cwd, env }) {
     env: { ...env, GIT_TERMINAL_PROMPT: '0' },
     encoding: 'utf8'
   })
-  if (r.error) throw new Error(`git is needed for update (${r.error.message})`)
+  if (r.error) throw fail('error.git', { reason: r.error.message })
   return { ok: r.status === 0, out: (r.stdout || '').trim(), err: (r.stderr || '').trim() }
 }
 

@@ -79,6 +79,39 @@ const ENTRY = /^(src\/)?(index|main|app|server|cli)\.(m?[jt]sx?|py|go|php|rb|rs)
 const CI = /^(\.github\/workflows\/[^/]+\.ya?ml|\.gitlab-ci\.yml|Jenkinsfile|bitbucket-pipelines\.yml|\.circleci\/config\.yml|azure-pipelines\.yml)$/;
 const CONTAINER = /(^|\/)(Dockerfile[^/]*|docker-compose[^/]*\.ya?ml|compose\.ya?ml|Procfile|fly\.toml|vercel\.json|netlify\.toml|render\.yaml)$/;
 
+const ENV_LINE_END = /[\n\r\u2028\u2029]/;
+const ENV_SPACE = /\s/;
+const ENV_CHAR = /[A-Z0-9_]/;
+
+function envNames(text) {
+  const names = [];
+  let at = 0;
+  while (at < text.length) {
+    while (at < text.length && ENV_SPACE.test(text[at])) at += 1;
+    if (at >= text.length) break;
+    const start = at;
+    if (text[at] >= 'A' && text[at] <= 'Z') {
+      at += 1;
+      while (at < text.length && ENV_CHAR.test(text[at])) at += 1;
+      const end = at;
+      let crossedLine = false;
+      while (at < text.length && ENV_SPACE.test(text[at])) {
+        if (ENV_LINE_END.test(text[at])) crossedLine = true;
+        at += 1;
+      }
+      if (text[at] === '=') {
+        names.push(text.slice(start, end));
+        at += 1;
+      } else if (crossedLine) {
+        continue;
+      }
+    }
+    while (at < text.length && !ENV_LINE_END.test(text[at])) at += 1;
+    at += 1;
+  }
+  return names;
+}
+
 export function summarise(root, files) {
   const out = [];
   const pkg = readJson(path.join(root, 'package.json'));
@@ -120,7 +153,7 @@ export function summarise(root, files) {
 
   const envFile = ['.env.example', '.env.sample', '.env.dist', '.env.template'].find((f) => existsSync(path.join(root, f)));
   if (envFile) {
-    const names = [...readText(path.join(root, envFile)).matchAll(/^\s*([A-Z][A-Z0-9_]*)\s*=/gm)].map((m) => m[1]);
+    const names = envNames(readText(path.join(root, envFile)));
     out.push(`env (${envFile}, names only): ${names.slice(0, 60).join(', ')}`);
   }
   const ext = {};

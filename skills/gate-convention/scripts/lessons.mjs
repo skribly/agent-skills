@@ -52,10 +52,13 @@ export function rejectReason(text) {
 }
 
 export function normaliseScope(scope) {
-  const s = String(scope ?? '').trim().replace(/\\/g, '/').replace(/^\.\//, '').replace(/\/+$/, '');
-  if (!s || s.toLowerCase() === 'all') return DEFAULT_SCOPE;
-  if (s.toLowerCase() === 'ci') return 'CI';
-  return s;
+  const s = String(scope ?? '').trim().replace(/\\/g, '/').replace(/^\.\//, '');
+  let end = s.length;
+  while (end > 0 && s[end - 1] === '/') end -= 1;
+  const result = s.slice(0, end);
+  if (!result || result.toLowerCase() === 'all') return DEFAULT_SCOPE;
+  if (result.toLowerCase() === 'ci') return 'CI';
+  return result;
 }
 
 export function scopeProblem(scope) {

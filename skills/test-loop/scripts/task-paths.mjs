@@ -1,20 +1,33 @@
 /*
- * Where a project keeps its workflow file and its task folders while they move (decision D67). Task files of the
- * Skribly Agent live in `.skribly/tasks/<KEY>/`; the task skill still writes `.tasks/<id>/` until the task file spec
- * moves it, and `workflow.md` lives in `.tasks/` until that spec places it, so a reader looks in both and nothing here
- * writes. `workflowFile` returns `.skribly/workflow.md` when it exists, else `.tasks/workflow.md`, else null.
- * `taskFolder` returns the existing folder of a task, `.tasks/<id>/` first, then `.skribly/tasks/<id>/`, or the
- * `.tasks/<id>/` path when neither exists; `rel` is the path relative to the root with forward slashes.
+ * Where a project keeps its workflow file and its task folders (decision D67, v1 of the task file format). A task lives
+ * in `.skribly/tasks/<safeKey>/`, the folder the Skribly Agent uses too. `.tasks/<id>/`, where version 0.6 and older
+ * wrote, is still read for one release train: a task that has a folder there keeps it until it is closed, so nothing is
+ * moved under an agent that is working. `.skryba/tasks/<safeKey>/` is the same for tasks an early Agent began.
+ * `workflow.md` is `.skribly/workflow.md`, else `.tasks/workflow.md`, or null.
+ * `taskFolder(root, id, key)` returns the folder of a task: `id` names it under `.tasks/`, `key` (the full key, by
+ * default the id) elsewhere; the first one that exists, else where a new one goes. `rel` is the path relative to the
+ * root with forward slashes, `legacy` says that it is under `.tasks/`. Plans, specs, repro loops and reviews share
+ * `.tasks/` with old tasks and are never taken for one. Nothing here writes.
  * Shared by several skills; edit shared/scripts/task-paths.mjs, never a copy.
  */
-import { existsSync, statSync } from 'node:fs';
+import { statSync } from 'node:fs';
 import path from 'node:path';
 
 export const WORKFLOW_FILES = ['.skribly/workflow.md', '.tasks/workflow.md'];
-export const TASK_FOLDERS = ['.tasks', '.skribly/tasks'];
+export const TASKS_DIR = '.skribly/tasks';
+export const LEGACY_TASKS_DIR = '.tasks';
+export const TASK_FOLDERS = [LEGACY_TASKS_DIR, TASKS_DIR, '.skryba/tasks'];
+export const NOT_TASKS = ['plans', 'specs', 'repro', 'reviews'];
 
 const isFile = (p) => { try { return statSync(p).isFile(); } catch { return false; } };
 const isDir = (p) => { try { return statSync(p).isDirectory(); } catch { return false; } };
+
+export const safeKey = (key) => String(key)
+  .replace(/[^\w.-]+/g, '-')
+  .replace(/\.{2,}/g, '.')
+  .replace(/^[-.]+/, '')
+  .slice(0, 80)
+  .replace(/[-.]+$/, '') || 'zadanie';
 
 export function workflowFile(root) {
   for (const rel of WORKFLOW_FILES) {
@@ -24,10 +37,13 @@ export function workflowFile(root) {
   return null;
 }
 
-export function taskFolder(root, id) {
+export function taskFolder(root, id, key = id) {
+  const at = (base, name, exists) => ({ dir: path.join(root, ...base.split('/'), name), rel: `${base}/${name}`, exists, legacy: base === LEGACY_TASKS_DIR });
   for (const base of TASK_FOLDERS) {
-    const dir = path.join(root, ...base.split('/'), id);
-    if (isDir(dir)) return { dir, rel: `${base}/${id}`, exists: true };
+    const name = base === LEGACY_TASKS_DIR ? String(id) : safeKey(key);
+    if (base === LEGACY_TASKS_DIR && NOT_TASKS.includes(name)) continue;
+    const found = at(base, name, true);
+    if (isDir(found.dir)) return found;
   }
-  return { dir: path.join(root, TASK_FOLDERS[0], id), rel: `${TASK_FOLDERS[0]}/${id}`, exists: existsSync(path.join(root, TASK_FOLDERS[0], id)) };
+  return at(TASKS_DIR, safeKey(key), false);
 }

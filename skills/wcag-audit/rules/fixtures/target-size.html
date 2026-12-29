@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Target size fixture</title>
+    <style>
+      body { margin: 0; font: 16px/20px sans-serif; }
+      button { box-sizing: border-box; margin: 0; padding: 0; border: 0; }
+      .row { position: relative; height: 80px; }
+      .row > * { position: absolute; }
+      nav a { display: block; width: 90px; height: 18px; line-height: 18px; }
+      .hidden-link { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+      .switch { display: block; width: 200px; height: 32px; }
+      a img { display: inline-block; width: 40px; height: 40px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="row">
+        <button id="icon-beside-button" style="left: 10px; top: 14px; width: 16px; height: 16px">x</button>
+        <button id="wide" style="left: 28px; top: 10px; width: 200px; height: 32px">Save changes</button>
+        <button id="alone" style="left: 400px; top: 14px; width: 16px; height: 16px">+</button>
+        <button id="pair-one" style="left: 600px; top: 14px; width: 12px; height: 12px">a</button>
+        <button id="pair-two" style="left: 620px; top: 14px; width: 12px; height: 12px">b</button>
+        <button id="switched-off" disabled style="left: 230px; top: 14px; width: 16px; height: 16px">d</button>
+      </div>
+      <p>Read the <a id="in-sentence" href="#terms">terms</a> before you go on.</p>
+      <nav>
+        <a id="nav-one" href="#one">One</a>
+        <a id="nav-two" href="#two">Two</a>
+      </nav>
+      <p><a class="hidden-link" href="#end">Skip to the end</a></p>
+      <label class="switch"><input id="with-label" type="checkbox" /> Remember me</label>
+      <div class="row">
+        <input id="bare-checkbox" type="checkbox" aria-label="Pick" style="left: 10px; top: 14px; margin: 0; width: 13px; height: 13px" />
+        <button id="beside-checkbox" style="left: 25px; top: 4px; width: 60px; height: 32px">Pick all</button>
+      </div>
+      <div><a id="picture-link" href="#picture"><img alt="Map" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" /></a></div>
+      <div id="scroll-area" tabindex="0" style="width: 300px; height: 60px; overflow: auto">
+        <button id="in-scroll-area" style="width: 20px; height: 20px; margin: 20px">?</button>
+      </div>
+    </main>
+  </body>
+</html>

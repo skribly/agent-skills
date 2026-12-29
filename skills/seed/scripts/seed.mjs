@@ -165,11 +165,51 @@ export function readReferenceSeed(text) {
   };
 }
 
+const FIELD_LINE_END = /[\n\r\u2028\u2029]/;
+const FIELD_SPACE = /\s/;
+const FIELD_WORD = /\w/;
+
+function fieldEntries(text, optionalAllowed) {
+  const fields = [];
+  let at = 0;
+  while (at < text.length) {
+    while (at < text.length && FIELD_SPACE.test(text[at])) at += 1;
+    if (at >= text.length) break;
+    if (FIELD_WORD.test(text[at])) {
+      const start = at;
+      while (at < text.length && FIELD_WORD.test(text[at])) at += 1;
+      const name = text.slice(start, at);
+      let optional;
+      let separated = false;
+      if (optionalAllowed) {
+        if (text[at] === '?') {
+          optional = '?';
+          at += 1;
+        }
+      } else {
+        while (at < text.length && FIELD_SPACE.test(text[at])) {
+          if (FIELD_LINE_END.test(text[at])) separated = true;
+          at += 1;
+        }
+      }
+      if (text[at] === ':') {
+        fields.push([name, optional]);
+        at += 1;
+      } else if (separated) {
+        continue;
+      }
+    }
+    while (at < text.length && !FIELD_LINE_END.test(text[at])) at += 1;
+    at += 1;
+  }
+  return fields;
+}
+
 export function readIdentity(file) {
   if (!isFile(file)) return { orgs: [], roles: {} };
   const text = read(file);
   const block = text.match(/export const DEMO_ORGS\s*=\s*\{([\s\S]*?)\}/);
-  const orgs = block ? [...block[1].matchAll(/^\s*(\w+)\s*:/gm)].map((m) => m[1]) : [];
+  const orgs = block ? fieldEntries(block[1], false).map(([name]) => name) : [];
   const roles = {};
   for (const m of text.matchAll(/DEMO_ORGS\.(\w+)\s*,\s*'([a-z]+)'/g)) (roles[m[1]] ||= new Set()).add(m[2]);
   return { orgs, roles };
@@ -311,7 +351,7 @@ export function buildSeed({ refText, ref, module, entity, refModule, refEntity, 
 export function extendSeed(text, rows, roles, helper) {
   const array = demoArray(text);
   if (!array) throw new Refusal('the existing seed.ts has no DEMO_ array to extend; rebuild it with --replace');
-  const before = text.slice(0, array.close).replace(/\s*$/, '');
+  const before = text.slice(0, array.close).trimEnd();
   const sep = before.endsWith('[') ? '' : ',';
   return `${before}${sep}\n  ${rows.map((r) => entry(r, roles, helper)).join(',\n  ')}\n${text.slice(array.close)}`;
 }
@@ -366,9 +406,9 @@ function cmdWrite(root, opt) {
   if (extend) {
     const iface = existing.match(/^interface \w+ \{\n([\s\S]*?)\n\}/m);
     if (!iface || !demoArray(existing)) throw new Refusal(`src/modules/${opt.module}/seed.ts has no Demo interface and DEMO_ array to extend: pass --replace to rebuild it from the reference`);
-    const fields = [...iface[1].matchAll(/^\s*(\w+)(\?)?:/gm)];
-    extendFields = new Set(fields.map((m) => m[1]));
-    extendFields.required = fields.filter((m) => !m[2]).map((m) => m[1]);
+    const fields = fieldEntries(iface[1], true);
+    extendFields = new Set(fields.map(([name]) => name));
+    extendFields.required = fields.filter(([, optional]) => !optional).map(([name]) => name);
     const own = existing.match(/\[(DEMO_ORGS\.\w+(?:,\s*DEMO_ORGS\.\w+)*)\]\.map\(/);
     if (own) loop = own[1].split(',').map((s) => s.trim().replace('DEMO_ORGS.', ''));
   }

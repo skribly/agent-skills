@@ -225,7 +225,7 @@
       "stacks": [
         "web"
       ],
-      "tokens": 668,
+      "tokens": 670,
       "budget": 800
     },
     {
@@ -708,7 +708,7 @@
         "risks"
       ],
       "stacks": [],
-      "tokens": 660,
+      "tokens": 672,
       "budget": 750
     },
     {
@@ -823,7 +823,7 @@
     {
       "name": "handoff",
       "title": "Handoff and resume",
-      "description": "Saves or restores working state in a .tasks/ STATE.md file so another agent, or a fresh session after /clear, compaction or a usage limit, can continue without the transcript. Use for \"/handoff\", \"$handoff\", \"save state\", \"hand this over to Codex/Claude\", \"I'm about to hit the limit\", \"resume\", \"continue from STATE.md\", \"where were we\". Not for \"saving settings to a config file\".",
+      "description": "Saves or restores working state in the STATE.md file of a task so another agent, or a fresh session after /clear, compaction or a usage limit, can continue without the transcript. Use for \"/handoff\", \"$handoff\", \"save state\", \"hand this over to Codex/Claude\", \"I'm about to hit the limit\", \"resume\", \"continue from STATE.md\", \"where were we\". Not for \"saving settings to a config file\".",
       "category": "workflow",
       "path": "skills/handoff",
       "targets": [
@@ -853,7 +853,7 @@
         "multi-agent"
       ],
       "stacks": [],
-      "tokens": 783,
+      "tokens": 856,
       "budget": 900
     },
     {
@@ -1109,7 +1109,7 @@
         "worktrees"
       ],
       "stacks": [],
-      "tokens": 1216,
+      "tokens": 1218,
       "budget": 1400
     },
     {
@@ -1509,7 +1509,7 @@
         "documentation"
       ],
       "stacks": [],
-      "tokens": 730,
+      "tokens": 732,
       "budget": 850
     },
     {
@@ -1544,7 +1544,7 @@
         "evidence"
       ],
       "stacks": [],
-      "tokens": 487,
+      "tokens": 486,
       "budget": 500
     },
     {
@@ -1580,7 +1580,7 @@
         "conventions"
       ],
       "stacks": [],
-      "tokens": 1066,
+      "tokens": 1075,
       "budget": 1100
     },
     {
@@ -1850,7 +1850,7 @@
     {
       "name": "task",
       "title": "Task workflow",
-      "description": "Runs a development task end to end, from a tracker issue (Redmine, Jira, GitHub, GitLab, Linear, Skribly Tracker) or a plain-text request, through analysis, approval, branch, staged implementation and checks to a local commit made only after the user says OK. Keeps a STATE.md file under .tasks/ current so any agent can resume. Use for \"/task 123\", \"$task ABC-42\", \"start task\", \"take task\", \"resume task\", \"pick up ticket\", \"continue where we left off\", and task extras such as estimate, plan, PR/MR description or tracker comment draft.",
+      "description": "Runs a development task end to end, from a tracker issue (Redmine, Jira, GitHub, GitLab, Linear, Skribly Tracker) or a plain-text request, through analysis, approval, branch, staged implementation and checks to a local commit made only after the user says OK. Keeps a STATE.md file under .skribly/tasks/ current so any agent can resume. Use for \"/task 123\", \"$task ABC-42\", \"start task\", \"take task\", \"resume task\", \"pick up ticket\", \"continue where we left off\", and task extras such as estimate, plan, PR/MR description or tracker comment draft.",
       "category": "workflow",
       "path": "skills/task",
       "targets": [
@@ -1880,7 +1880,7 @@
         "handoff"
       ],
       "stacks": [],
-      "tokens": 2030,
+      "tokens": 2076,
       "budget": 2200
     },
     {
@@ -1988,7 +1988,7 @@
         "pull request"
       ],
       "stacks": [],
-      "tokens": 472,
+      "tokens": 482,
       "budget": 550
     },
     {
@@ -2173,7 +2173,7 @@
       "stacks": [
         "web"
       ],
-      "tokens": 798,
+      "tokens": 849,
       "budget": 850
     },
     {

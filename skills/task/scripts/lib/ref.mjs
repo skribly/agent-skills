@@ -4,7 +4,13 @@
  * Turns what the user typed (123, #123, ABC-12, owner/repo#7, an issue URL) into { tracker, key, ... }.
  */
 
-export class RefError extends Error {}
+export class RefError extends Error {
+  constructor(message, key = '', values = {}) {
+    super(message);
+    this.key = key;
+    this.values = values;
+  }
+}
 
 const hostOf = (url) => {
   try { return new URL(url).host.toLowerCase(); } catch { return ''; }
@@ -23,13 +29,13 @@ const KEY_LABELS = { jira: 'Jira', linear: 'Linear', skribly: 'Skribly Tracker' 
 
 export function resolveRef(input, ctx) {
   const raw = String(input || '').trim();
-  if (!raw) throw new RefError('missing task id');
+  if (!raw) throw new RefError('missing task id', 'tasks.refMissing');
   const creds = ctx.creds || {};
   const configured = ctx.configured || (() => false);
   const forced = ctx.tracker && ctx.tracker !== 'auto' ? canonicalTracker(ctx.tracker) : '';
   const workflowTracker = canonicalTracker(ctx.workflowTracker);
   const envTracker = canonicalTracker(creds.AGENT_SKILLS_TRACKER);
-  if (forced && !TRACKERS.includes(forced)) throw new RefError(`unknown tracker "${forced}" (${TRACKERS.join(', ')})`);
+  if (forced && !TRACKERS.includes(forced)) throw new RefError(`unknown tracker "${forced}" (${TRACKERS.join(', ')})`, 'tasks.refTracker', { name: forced, list: TRACKERS.join(', ') });
   const origin = ctx.origin || null;
   const githubHost = creds.GITHUB_API_URL ? hostOf(String(creds.GITHUB_API_URL).replace(/\/api\/v3\/?$/, '')) : 'github.com';
   const gitlabHost = hostOf(creds.GITLAB_URL || 'https://gitlab.com');
@@ -46,7 +52,7 @@ export function resolveRef(input, ctx) {
     if ((m = u.pathname.match(/\/browse\/([A-Z][A-Z0-9_]+-\d+)/i))) return { tracker: 'jira', key: m[1].toUpperCase() };
     if (host === 'linear.app' && (m = u.pathname.match(/\/issue\/([A-Z][A-Z0-9]+-\d+)/i))) return { tracker: 'linear', key: m[1].toUpperCase() };
     if ((m = u.pathname.match(/\/issues\/(\d+)/))) return { tracker: 'redmine', key: m[1] };
-    throw new RefError(`unrecognised issue URL: ${raw}`);
+    throw new RefError(`unrecognised issue URL: ${raw}`, 'tasks.refUrl', { url: raw });
   }
 
   let m = raw.match(/^([\w.-]+(?:\/[\w.-]+)+)#(\d+)$/);
@@ -64,7 +70,7 @@ export function resolveRef(input, ctx) {
     if (candidates.length > 1) {
       const names = candidates.map((t) => KEY_LABELS[t]);
       const list = `${names.slice(0, -1).join(', ')} or ${names.at(-1)}`;
-      throw new RefError(`${key} could be ${list}: pass --tracker ${KEY_TRACKERS.join('|')} or set "Tracker:" in .tasks/workflow.md`);
+      throw new RefError(`${key} could be ${list}: pass --tracker ${KEY_TRACKERS.join('|')} or set "Tracker:" in .tasks/workflow.md`, 'tasks.refSeveral', { key, list: names.join(', '), trackers: KEY_TRACKERS.join('|') });
     }
     return { tracker: candidates[0] || 'jira', key };
   }
@@ -74,17 +80,17 @@ export function resolveRef(input, ctx) {
     const n = m[1];
     const pick = forced || workflowTracker || envTracker || '';
     const withRepo = (tracker) => {
-      if (!origin?.path) throw new RefError(`${tracker} needs a repository: use owner/repo#${n} or run inside a clone with an origin remote`);
+      if (!origin?.path) throw new RefError(`${tracker} needs a repository: use owner/repo#${n} or run inside a clone with an origin remote`, 'tasks.refRepo', { tracker, number: n });
       return { tracker, project: origin.path, number: n, key: `${origin.path}#${n}` };
     };
     if (pick === 'github' || pick === 'gitlab') return withRepo(pick);
     if (pick === 'redmine') return { tracker: 'redmine', key: n };
-    if (pick && pick !== 'none') throw new RefError(`a plain number does not identify a ${pick} issue; use its key, e.g. ABC-${n}`);
+    if (pick && pick !== 'none') throw new RefError(`a plain number does not identify a ${pick} issue; use its key, e.g. ABC-${n}`, 'tasks.refNumber', { tracker: pick, number: n });
     if (configured('redmine')) return { tracker: 'redmine', key: n };
     if (originKind && configured(originKind)) return withRepo(originKind);
-    throw new RefError(`cannot tell which tracker #${n} belongs to: configure one (see "tasks check") or pass --tracker`);
+    throw new RefError(`cannot tell which tracker #${n} belongs to: configure one (see "tasks check") or pass --tracker`, 'tasks.refUnclear', { number: n });
   }
-  throw new RefError(`"${raw}" is not a task id. Free-text tasks do not need fetching.`);
+  throw new RefError(`"${raw}" is not a task id. Free-text tasks do not need fetching.`, 'tasks.refText', { text: raw });
 }
 
 export function dirName(ref, origin) {

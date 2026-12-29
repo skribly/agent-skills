@@ -17,12 +17,34 @@ export const LANGS = ['en', 'pl'];
 const TEXT_FILES = /\.(md|mdx|markdown|txt|rst|adoc)$/i;
 const SECTIONS = new Set(['words', 'constructions']);
 
+const isTerm = (c) => c === '\n' || c === '\r' || c === '\u2028' || c === '\u2029';
+const isBlank = (c) => c !== undefined && /\s/.test(c);
+
+function stripFinalTerminator(s) {
+  if (s.endsWith('\r\n')) return s.slice(0, -2);
+  if (s.length && isTerm(s[s.length - 1])) return s.slice(0, -1);
+  return s;
+}
+
+export function listHeading(line) {
+  const s = stripFinalTerminator(line);
+  if (!s.startsWith('##')) return null;
+  let at = 2;
+  if (!isBlank(s[at])) return null;
+  while (at < s.length && isBlank(s[at])) at += 1;
+  if (at >= s.length) return s.length - 2 >= 2 && !isTerm(s[s.length - 1]) ? s[s.length - 1] : null;
+  for (let i = at; i < s.length; i++) if (isTerm(s[i])) return null;
+  let end = s.length;
+  while (end > at && isBlank(s[end - 1])) end -= 1;
+  return s.slice(at, end);
+}
+
 export function parseList(markdown) {
   const entries = [];
   let section = '';
   for (const line of markdown.split('\n')) {
-    const head = line.match(/^##\s+(.+?)\s*$/);
-    if (head) { section = head[1].toLowerCase(); continue; }
+    const head = listHeading(line);
+    if (head !== null) { section = head.toLowerCase(); continue; }
     if (!SECTIONS.has(section)) continue;
     const m = line.match(/^- `([^`]+)`(?:\s*->\s*(.+))?$/);
     if (m) entries.push({ phrase: m[1].trim(), hint: (m[2] || '').trim(), kind: section === 'words' ? 'word' : 'construction' });

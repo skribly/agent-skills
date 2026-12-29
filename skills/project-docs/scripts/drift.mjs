@@ -84,6 +84,17 @@ function spans(line) {
   return out;
 }
 
+const DRIFT_LINE_END = /[\n\r\u2028\u2029]/;
+
+function withoutCommandComment(line) {
+  let lastEnd = line.length - 1;
+  while (lastEnd >= 0 && !DRIFT_LINE_END.test(line[lastEnd])) lastEnd -= 1;
+  for (let at = lastEnd + 1; at < line.length; at += 1) {
+    if (at > 0 && line[at] === '#' && /\s/.test(line[at - 1])) return line.slice(0, at - 1);
+  }
+  return line;
+}
+
 export function scan(root, file) {
   const text = readText(path.join(root, file));
   if (text === null) return [];
@@ -103,7 +114,7 @@ export function scan(root, file) {
     const ignored = ignoreNext || line.includes('drift: ignore');
     ignoreNext = /<!--\s*drift: ignore\s*-->/.test(line);
     if (ignored) return;
-    const commandLines = fence ? (fence.shell ? [line.replace(/\s#.*$/, '')] : []) : spans(line);
+    const commandLines = fence ? (fence.shell ? [withoutCommandComment(line)] : []) : spans(line);
     if (scripts) {
       for (const command of commandLines) {
         for (const call of scriptCalls(command)) {

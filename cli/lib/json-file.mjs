@@ -17,6 +17,7 @@ import {
   writeFileSync
 } from 'node:fs'
 import path from 'node:path'
+import { fail } from './lang.mjs'
 
 const isLink = (p) => {
   try {
@@ -30,12 +31,11 @@ export function insideProject(project, relative) {
   const root = realpathSync(path.resolve(project))
   const file = path.resolve(root, relative)
   const rel = path.relative(root, file)
-  if (!rel || rel.split(path.sep)[0] === '..' || path.isAbsolute(rel))
-    throw new Error(`${relative} is outside the project`)
+  if (!rel || rel.split(path.sep)[0] === '..' || path.isAbsolute(rel)) throw fail('error.outside', { file: relative })
   let dir = root
   for (const part of rel.split(path.sep)) {
     dir = path.join(dir, part)
-    if (isLink(dir)) throw new Error(`${path.relative(root, dir)} is a symbolic link; refused, nothing was changed`)
+    if (isLink(dir)) throw fail('error.link', { file: path.relative(root, dir) })
   }
   return file
 }
@@ -49,7 +49,7 @@ export function readJsonObject(file) {
     if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('not an object')
     return data
   } catch (error) {
-    throw new Error(`${file} is not valid JSON (${error.message}); fix it by hand, nothing was changed`)
+    throw fail('error.fileJsonKept', { file, reason: error.message })
   }
 }
 

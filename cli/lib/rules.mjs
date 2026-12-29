@@ -26,7 +26,7 @@ import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { findVersion } from './docs-index.mjs'
 import { parseFrontmatter } from './frontmatter.mjs'
-import { text } from './lang.mjs'
+import { fail, text } from './lang.mjs'
 
 export const RULES_DIR = 'rules'
 export const RULES_INDEX = 'rules.json'
@@ -224,11 +224,10 @@ export function rulesIndex(rules) {
 
 export const serializeRules = (index) => `${JSON.stringify(index, null, 2)}\n`
 
+const foldLineBreaks = (space) => (space.includes('\n') ? ' ' : space)
+
 const section = (body, name) =>
-  (body.split(`## ${name}`)[1] ?? '')
-    .split('\n## ')[0]
-    .trim()
-    .replace(/\s*\n\s*/g, ' ')
+  (body.split(`## ${name}`)[1] ?? '').split('\n## ')[0].trim().replace(/\s+/g, foldLineBreaks)
 
 export function skillReferences(rules) {
   const files = new Map()
@@ -339,10 +338,10 @@ export function appliesTo(patterns, file) {
 
 export function selectRules(index, { tech = [], files = [], severity = null } = {}) {
   const floor = severity ? SEVERITIES.indexOf(severity) : SEVERITIES.length - 1
-  if (floor < 0) throw new Error(`--severity must be one of ${SEVERITIES.join(', ')}`)
+  if (floor < 0) throw fail('error.rulesSeverity', { list: SEVERITIES.join(', ') })
   const unknown = tech.filter((t) => !index.technologies[t])
   if (unknown.length)
-    throw new Error(`no rules for ${unknown.join(', ')}; technologies: ${Object.keys(index.technologies).join(', ')}`)
+    throw fail('error.rulesTech', { names: unknown.join(', '), list: Object.keys(index.technologies).join(', ') })
   const out = []
   for (const [t, rules] of Object.entries(index.technologies)) {
     if (tech.length && !tech.includes(t)) continue
@@ -357,7 +356,7 @@ export function selectRules(index, { tech = [], files = [], severity = null } = 
 
 export function readRulesIndex(repo) {
   const file = path.join(repo, RULES_INDEX)
-  if (!existsSync(file)) throw new Error(`${RULES_INDEX} not found in ${repo}`)
+  if (!existsSync(file)) throw fail('error.fileMissing', { file: RULES_INDEX, path: repo })
   return JSON.parse(readFileSync(file, 'utf8'))
 }
 
@@ -534,22 +533,21 @@ export function projectStack(root, list, { given = false } = {}) {
 export function readRulesConfig(root) {
   const file = path.join(root, ...RULES_CONFIG.split('/'))
   if (!existsSync(file)) return { ignore: [] }
-  if (!lstatSync(file).isFile()) throw new Error(`${RULES_CONFIG} is not a plain file`)
+  if (!lstatSync(file).isFile()) throw fail('error.filePlain', { file: RULES_CONFIG })
   let data
   try {
     data = JSON.parse(readFileSync(file, 'utf8'))
   } catch {
-    throw new Error(`${RULES_CONFIG} is not valid JSON`)
+    throw fail('error.fileJson', { file: RULES_CONFIG })
   }
   const list = data?.ignore ?? []
-  const shape = `${RULES_CONFIG}: "ignore" is a list of path patterns or { "files": "<pattern>", "rules": ["<id>", ...] }`
-  if (!Array.isArray(list)) throw new Error(shape)
+  if (!Array.isArray(list)) throw fail('error.rulesShape', { file: RULES_CONFIG })
   const ignore = list.map((entry) => {
     if (typeof entry === 'string' && entry.trim()) return { files: entry.trim(), rules: null }
     const ids = entry?.rules
     if (typeof entry?.files === 'string' && entry.files.trim() && Array.isArray(ids) && ids.length)
       if (ids.every((id) => typeof id === 'string' && id)) return { files: entry.files.trim(), rules: ids }
-    throw new Error(shape)
+    throw fail('error.rulesShape', { file: RULES_CONFIG })
   })
   return { ignore }
 }
@@ -586,7 +584,7 @@ export function checkProject(index, root, { tech = [], files = [], severity = nu
   const { ignore } = readRulesConfig(root)
   const known = new Set(Object.values(index.technologies).flatMap((list) => list.map((r) => r.id)))
   const unknownIds = [...new Set(ignore.flatMap((e) => e.rules ?? []))].filter((id) => !known.has(id))
-  if (unknownIds.length) throw new Error(`${RULES_CONFIG} names unknown rule(s): ${unknownIds.join(', ')}`)
+  if (unknownIds.length) throw fail('error.rulesUnknown', { file: RULES_CONFIG, names: unknownIds.join(', ') })
   const rules = picked.filter((r) => r.check)
   const reviewOnly = picked.filter((r) => !r.check).length
   const detected = Object.fromEntries(

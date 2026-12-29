@@ -45,13 +45,13 @@ describe('tasks in Polish', () => {
       assert.match(out[0], /^Jeszcze brak notatek: .*tasks notes 12 --init/)
       out.length = 0
       await exec(['list', '--local'], { ...box.env, AGENT_SKILLS_LANG: 'pl' })
-      assert.deepEqual(out, ['Jeszcze brak zadań w .tasks/.'])
+      assert.deepEqual(out, ['Jeszcze brak zadań w .skribly/tasks/.'])
       out.length = 0
       await exec(['check', '--offline', '--lang', 'pl'])
       assert.match(out.join('\n'), /^redmine {2}nieskonfigurowany \(REDMINE_URL/m)
       out.length = 0
       await exec(['list', '--local'])
-      assert.deepEqual(out, ['No tasks in .tasks/ yet.'])
+      assert.deepEqual(out, ['No tasks in .skribly/tasks/ yet.'])
       await assert.rejects(exec(['nope', '--lang', 'pl']), /nieznane polecenie "nope"/)
       await assert.rejects(exec(['help', '--lang', 'de']), /unknown language "de"/)
     } finally {

@@ -110,7 +110,7 @@ function main(argv) {
     return !reason;
   };
   const changed = [...new Set([...committed, ...working, ...untracked])]
-    .filter((f) => !f.startsWith('.tasks/') && existsSync(path.join(root, f))).filter(plain);
+    .filter((f) => !f.startsWith('.tasks/') && !f.startsWith('.skribly/') && existsSync(path.join(root, f))).filter(plain);
   const all = [...new Set([...lines(git(['ls-files'], root)), ...untracked])].filter(plain);
   const map = relatedTests(changed, all);
   const toRun = [...new Set(Object.values(map).flat())];

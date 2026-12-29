@@ -62,7 +62,11 @@ export function codexServers(text) {
     const line = rawLine.trim()
     if (!line || line.startsWith('#')) continue
     if (line.startsWith('[')) {
-      const name = line.replace(/^\[+|\]+$/g, '').trim()
+      let start = 0
+      while (start < line.length && line[start] === '[') start += 1
+      let end = line.length
+      while (end > start && line[end - 1] === ']') end -= 1
+      const name = line.slice(start, end).trim()
       const parts = name.split('.').map((p) => p.trim().replace(/^"|"$/g, ''))
       if (parts[0] === 'mcp_servers' && parts[1]) {
         current = servers[parts[1]] ??= {}

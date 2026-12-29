@@ -45,6 +45,12 @@ export function parseArgs(argv) {
   return opts;
 }
 
+function withoutFinalSlashes(value) {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === '/') end -= 1;
+  return value.slice(0, end);
+}
+
 export function endpoint(base) {
   let u;
   try {
@@ -56,7 +62,7 @@ export function endpoint(base) {
   if (u.protocol !== 'https:' && !(u.protocol === 'http:' && local))
     throw new Error('NEWSLETTER_API must be https (http only for localhost)');
   if (u.username || u.password) throw new Error('NEWSLETTER_API must not hold a user name or password');
-  if (!/\/mcp\/?$/.test(u.pathname)) u.pathname = `${u.pathname.replace(/\/+$/, '')}/mcp`;
+  if (!/\/mcp\/?$/.test(u.pathname)) u.pathname = `${withoutFinalSlashes(u.pathname)}/mcp`;
   u.hash = '';
   return u.toString();
 }

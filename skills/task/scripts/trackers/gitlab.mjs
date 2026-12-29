@@ -3,9 +3,9 @@
  * It supplies GitLab API configuration and authentication for task operations.
  * GitLab Issues (REST v4). Auth: PRIVATE-TOKEN. GITLAB_URL defaults to https://gitlab.com.
  */
-import { clean, linkedFiles, oneLine } from '../lib/text.mjs';
+import { clean, linkedFiles, oneLine, withoutFinalSlashes } from '../lib/text.mjs';
 
-const base = (c) => String(c.GITLAB_URL || 'https://gitlab.com').replace(/\/+$/, '');
+const base = (c) => withoutFinalSlashes(String(c.GITLAB_URL || 'https://gitlab.com'));
 const headers = (c) => ({ 'PRIVATE-TOKEN': c.GITLAB_TOKEN });
 
 export function toTask(issue, notes = [], project = '', creds = {}) {

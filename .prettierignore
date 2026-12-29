@@ -17,6 +17,8 @@ CLAUDE.md
 .github/copilot-instructions.md
 .docs/adr
 .docs/reference/tokens.md
+.docs/reference/eval-results.md
+.docs/reference/evals/
 .claude-plugin
 .codex-plugin
 gemini-extension.json

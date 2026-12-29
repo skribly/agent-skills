@@ -28,6 +28,12 @@ const count = (value, fallback) => {
   return Number.isFinite(n) && n > 0 ? n : fallback
 }
 
+const withoutFinalSlashes = (value) => {
+  let end = value.length
+  while (end > 0 && value[end - 1] === '/') end -= 1
+  return value.slice(0, end)
+}
+
 export function settings(env = process.env) {
   const repo = String(env.AGENT_REPO ?? '').trim()
   if (!REPO.test(repo)) throw new Error('AGENT_REPO must name the repository as owner/name')
@@ -37,8 +43,8 @@ export function settings(env = process.env) {
     label: env.AGENT_LABEL || 'agent',
     done: env.AGENT_DONE_LABEL || 'agent-ran',
     max: count(env.AGENT_MAX_ISSUES, 1),
-    api: (env.GITHUB_API_URL || 'https://api.github.com').replace(/\/+$/, ''),
-    host: env.GITHUB_SERVER_URL ? env.GITHUB_SERVER_URL.replace(/\/+$/, '') : 'https://github.com'
+    api: withoutFinalSlashes(env.GITHUB_API_URL || 'https://api.github.com'),
+    host: env.GITHUB_SERVER_URL ? withoutFinalSlashes(env.GITHUB_SERVER_URL) : 'https://github.com'
   }
 }
 

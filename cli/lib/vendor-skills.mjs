@@ -64,7 +64,7 @@ export const VENDOR_SKILLS = [
     label: 'Flutter',
     repo: 'flutter/agent-plugins',
     licence: 'BSD-3-Clause',
-    pubspec: /^\s*flutter:\s*$/m
+    pubspec: { test: hasFlutterSection }
   },
   { id: 'dart', label: 'Dart', repo: 'dart-lang/skills', licence: 'BSD-3-Clause', files: [/^pubspec\.yaml$/] },
   {
@@ -158,6 +158,10 @@ const json = (root, rel) => {
   } catch {
     return null
   }
+}
+
+function hasFlutterSection(text) {
+  return text.split(/[\n\r\u2028\u2029]/).some((line) => line.trim() === 'flutter:')
 }
 
 function signals(root) {

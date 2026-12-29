@@ -3,9 +3,9 @@
  * It configures Redmine API requests and formats issue fields and descriptions.
  * Redmine REST API (JSON). Auth: X-Redmine-API-Key.
  */
-import { clean, oneLine } from '../lib/text.mjs';
+import { clean, oneLine, withoutFinalSlashes } from '../lib/text.mjs';
 
-const base = (c) => String(c.REDMINE_URL || '').replace(/\/+$/, '');
+const base = (c) => withoutFinalSlashes(String(c.REDMINE_URL || ''));
 const headers = (c) => ({ 'X-Redmine-API-Key': c.REDMINE_API_KEY });
 const name = (x) => oneLine(x?.name);
 

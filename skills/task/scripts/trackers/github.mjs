@@ -5,9 +5,9 @@
  * one.
  */
 import { runSync } from '../launch.mjs';
-import { clean, linkedFiles, oneLine } from '../lib/text.mjs';
+import { clean, linkedFiles, oneLine, withoutFinalSlashes } from '../lib/text.mjs';
 
-const api = (c) => String(c.GITHUB_API_URL || 'https://api.github.com').replace(/\/+$/, '');
+const api = (c) => withoutFinalSlashes(String(c.GITHUB_API_URL || 'https://api.github.com'));
 const web = (c) => (c.GITHUB_API_URL ? api(c).replace(/\/api\/v3$/, '') : 'https://github.com');
 
 let ghToken;

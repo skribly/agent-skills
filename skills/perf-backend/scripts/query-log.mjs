@@ -26,6 +26,39 @@ export function shape(sql) {
     .trim();
 }
 
+const BINDING = /^(args|params|bindings)[=:]/i;
+const SPACE = /\s/;
+const LINE_END = /[\n\r\u2028\u2029]/;
+
+function withoutBindings(sql) {
+  let lastEnd = sql.length - 1;
+  while (lastEnd >= 0 && !LINE_END.test(sql[lastEnd])) lastEnd -= 1;
+  let at = 0;
+  while (at < sql.length) {
+    if (!SPACE.test(sql[at])) {
+      at += 1;
+      continue;
+    }
+    const start = at;
+    while (at < sql.length && SPACE.test(sql[at])) at += 1;
+    if (at > lastEnd && BINDING.test(sql.slice(at, at + 9))) return sql.slice(0, start);
+  }
+  return sql;
+}
+
+function withoutArgs(sql) {
+  let lastEnd = sql.length - 1;
+  while (lastEnd >= 0 && !LINE_END.test(sql[lastEnd])) lastEnd -= 1;
+  let at = sql.indexOf(';');
+  while (at >= 0) {
+    let next = at + 1;
+    while (next < sql.length && SPACE.test(sql[next])) next += 1;
+    if (next + 5 > lastEnd && sql.startsWith('args=', next)) return sql.slice(0, at);
+    at = sql.indexOf(';', next);
+  }
+  return sql;
+}
+
 export function extract(text) {
   const trimmed = text.trim();
   if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
@@ -40,7 +73,7 @@ export function extract(text) {
     const start = line.search(SQL_START);
     if (start < 0) continue;
     let sql = line.slice(start);
-    sql = sql.replace(/;\s*args=.*$/, '').replace(/\s+(args|params|bindings)[=:].*$/i, '');
+    sql = withoutBindings(withoutArgs(sql));
     let ms = NaN;
     const django = line.match(/^\s*\((\d+\.\d+)\)\s/);
     const pg = line.match(/duration:\s*([\d.]+)\s*ms/);

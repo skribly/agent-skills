@@ -12,7 +12,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { insideProject } from './json-file.mjs'
-import { text } from './lang.mjs'
+import { fail, text } from './lang.mjs'
 
 export const BUNDLE_FORMAT = 'agent-skills-project'
 export const BUNDLE_FILES = ['project.json', 'agent-skills.json', 'agent-files.json', 'lessons.md']
@@ -41,10 +41,10 @@ export function exportProject(root) {
     if (!existsSync(file)) continue
     const text = readFileSync(file, 'utf8')
     const problem = fileProblem(name, text)
-    if (problem) throw new Error(`${rel}: ${problem.slice(name.length + 1)}; fix it before exporting`)
+    if (problem) throw fail('error.bundleExport', { file: rel, reason: problem.slice(name.length + 1).trim() })
     files[name] = text
   }
-  if (!Object.keys(files).length) throw new Error(`no .skribly/ setup in ${root}; run agent-skills init first`)
+  if (!Object.keys(files).length) throw fail('error.bundleEmpty', { path: root })
   return { format: BUNDLE_FORMAT, version: 1, files }
 }
 
@@ -64,7 +64,7 @@ export function bundleProblems(bundle) {
 
 export function importProject(root, bundle, { force = false, dryRun = false } = {}) {
   const problems = bundleProblems(bundle)
-  if (problems.length) throw new Error(`not a project bundle: ${problems.join('; ')}; nothing was written`)
+  if (problems.length) throw fail('error.bundleShape', { reason: problems.join('; ') })
   const results = []
   for (const name of BUNDLE_FILES) {
     if (!(name in bundle.files)) continue

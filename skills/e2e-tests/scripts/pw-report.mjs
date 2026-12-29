@@ -19,6 +19,25 @@ function* specs(suites, parents = []) {
   }
 }
 
+const LINE_TERMINATOR = /[\n\r\u2028\u2029]/;
+
+function isSeparator(ch) {
+  return ch === '/' || ch === '\\';
+}
+
+function lastTwoSegments(file) {
+  let last = file.length - 1;
+  while (last >= 0 && !isSeparator(file[last])) last -= 1;
+  if (last <= 0 || last === file.length - 1) return file;
+  let start = last;
+  while (start > 0 && !isSeparator(file[start - 1])) start -= 1;
+  if (start === last) return file;
+  for (let at = 0; at < start; at += 1) {
+    if (LINE_TERMINATOR.test(file[at])) return file;
+  }
+  return file.slice(start);
+}
+
 export function condense(report, { max = 10, cwd = '' } = {}) {
   const failed = [];
   const flaky = [];
@@ -34,7 +53,7 @@ export function condense(report, { max = 10, cwd = '' } = {}) {
         title: [...titles, spec.title].join(' › '),
         project: test.projectName || test.projectId || '',
         file: `${String(spec.file || '').replace(cwd, '')}:${spec.line}`,
-        failedAt: loc ? `${String(loc.file).replace(cwd, '').replace(/^.*?(?=[^/\\]+[/\\][^/\\]+$)/, '')}:${loc.line}` : '',
+        failedAt: loc ? `${lastTwoSegments(String(loc.file).replace(cwd, ''))}:${loc.line}` : '',
         error: error.slice(0, 4),
         retries: results.length - 1,
         attachments: attachments.map((a) => `${a.name}: ${a.path.replace(cwd, '')}`).slice(0, 3)

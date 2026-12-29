@@ -206,6 +206,46 @@ export function analyseHtml(html, pageUrl) {
   return checks;
 }
 
+const ROBOTS_LINE_END = /[\n\r\u2028\u2029]/;
+const ROBOTS_SPACE = /\s/;
+const ROBOTS_SITEMAP = /sitemap\s*:/iy;
+const ROBOTS_KEYWORD = /sitemap/iy;
+
+function sitemapAddresses(text) {
+  const addresses = [];
+  let at = 0;
+  while (at < text.length) {
+    while (at < text.length && ROBOTS_SPACE.test(text[at])) at += 1;
+    if (at >= text.length) break;
+    ROBOTS_KEYWORD.lastIndex = at;
+    if (ROBOTS_KEYWORD.exec(text)) {
+      const afterKeyword = ROBOTS_KEYWORD.lastIndex;
+      ROBOTS_SITEMAP.lastIndex = at;
+      const found = ROBOTS_SITEMAP.exec(text);
+      if (found) {
+        at = ROBOTS_SITEMAP.lastIndex;
+        while (at < text.length && ROBOTS_SPACE.test(text[at])) at += 1;
+        const start = at;
+        if (at < text.length) {
+          while (at < text.length && !ROBOTS_SPACE.test(text[at])) at += 1;
+          addresses.push(text.slice(start, at));
+        }
+      } else {
+        at = afterKeyword;
+        let crossedLine = false;
+        while (at < text.length && ROBOTS_SPACE.test(text[at])) {
+          if (ROBOTS_LINE_END.test(text[at])) crossedLine = true;
+          at += 1;
+        }
+        if (crossedLine) continue;
+      }
+    }
+    while (at < text.length && !ROBOTS_LINE_END.test(text[at])) at += 1;
+    at += 1;
+  }
+  return addresses;
+}
+
 export function robotsVerdict(robotsTxt, pathname, agent = '*') {
   const groups = [];
   let current = null;
@@ -222,7 +262,7 @@ export function robotsVerdict(robotsTxt, pathname, agent = '*') {
     }
   }
   const group = groups.find((g) => g.agents.includes(agent.toLowerCase())) || groups.find((g) => g.agents.includes('*'));
-  const sitemaps = [...robotsTxt.matchAll(/^\s*sitemap\s*:\s*(\S+)/gim)].map((m) => m[1]);
+  const sitemaps = sitemapAddresses(robotsTxt);
   if (!group) return { allowed: true, rule: null, sitemaps };
   const toRe = (p) => new RegExp(`^${p.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\\\$$/, '$')}`);
   let best = null;

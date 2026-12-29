@@ -141,8 +141,31 @@ export function renamer(pairs) {
   return (text) => text.replace(re, (hit) => map.get(hit) ?? hit);
 }
 
+const DEMO_PREFIX = 'export const DEMO_';
+const DEMO_WORD = /\w/;
+
+function demoStart(text) {
+  let from = 0;
+  while (from < text.length) {
+    let start = text.indexOf(DEMO_PREFIX, from);
+    if (start < 0) return -1;
+    const eq = text.indexOf('=', start + DEMO_PREFIX.length);
+    if (eq < 0) return -1;
+    let next = eq + 1;
+    while (next < text.length && /\s/.test(text[next])) next += 1;
+    if (text.startsWith('Object.freeze([', next)) {
+      while (start >= 0 && start + DEMO_PREFIX.length < eq) {
+        if (DEMO_WORD.test(text[start + DEMO_PREFIX.length])) return start;
+        start = text.indexOf(DEMO_PREFIX, start + 1);
+      }
+    }
+    from = eq + 1;
+  }
+  return -1;
+}
+
 export function demoArray(text) {
-  const start = text.search(/export const DEMO_\w+[^=]*=\s*Object\.freeze\(\[/);
+  const start = demoStart(text);
   if (start < 0) return null;
   const open = text.indexOf('[', text.indexOf('Object.freeze(', start));
   let depth = 0;

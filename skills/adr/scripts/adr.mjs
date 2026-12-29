@@ -75,6 +75,15 @@ export function listAdrs(dir) {
     .sort((a, b) => a.number - b.number);
 }
 
+export function adrHeading(line) {
+  if (/[\r\u2028\u2029]/.test(line)) return null;
+  const at = line.startsWith('### ') ? 4 : line.startsWith('## ') ? 3 : -1;
+  if (at < 0 || at >= line.length) return null;
+  let end = line.length;
+  while (end > at && /\s/.test(line[end - 1])) end -= 1;
+  return end > at ? line.slice(at, end) : line[at];
+}
+
 export function parseAdr(raw) {
   const text = raw.replace(/\r\n?/g, '\n');
   const fm = text.match(/^---\n([\s\S]*?)\n---\n/);
@@ -85,8 +94,8 @@ export function parseAdr(raw) {
   const sections = {};
   let current = null;
   for (const line of body.split('\n')) {
-    const h = line.match(/^#{2,3} (.+?)\s*$/);
-    if (h) { current = h[1]; sections[current] = []; } else if (current) sections[current].push(line);
+    const heading = adrHeading(line);
+    if (heading !== null) { current = heading; sections[current] = []; } else if (current) sections[current].push(line);
   }
   for (const k of Object.keys(sections)) sections[k] = sections[k].join('\n').trim();
   return { meta, title, sections };
@@ -121,6 +130,12 @@ const today = () => {
 const pad = (n) => String(n).padStart(4, '0');
 const esc = (s) => s.replace(/\|/g, '\\|');
 
+function withoutFinalNewlines(text) {
+  let end = text.length;
+  while (end > 0 && text[end - 1] === '\n') end -= 1;
+  return text.slice(0, end);
+}
+
 export function reindex(dir) {
   const rows = listAdrs(dir).map((a) => {
     const p = parseAdr(readFileSync(a.path, 'utf8'));
@@ -131,7 +146,7 @@ export function reindex(dir) {
   let text = existsSync(file) ? readFileSync(file, 'utf8') : '# Architecture decision records\n\nMADR 4.0.0. An accepted ADR is never edited; it is superseded with a link.\n\n';
   if (text.includes(MARK_START) && text.includes(MARK_END)) text = text.replace(new RegExp(`${MARK_START}[\\s\\S]*?${MARK_END}`), () => table);
   else if (/^\|.*\|\s*\n\|\s*:?-{3,}/m.test(text)) throw new Error(`${file} already has an index table without the markers; add ${MARK_START} before it and ${MARK_END} after it, then run again`);
-  else text = `${text.replace(/\n*$/, '\n\n')}${table}\n`;
+  else text = `${withoutFinalNewlines(text)}\n\n${table}\n`;
   writeFileSync(file, text);
   return file;
 }
@@ -144,7 +159,7 @@ export function create(dir, title, { date = today(), extra = '' } = {}) {
   const number = (all.at(-1)?.number ?? 0) + 1;
   let text = template(dir).replace(/\{\{date\}\}/g, date).replace(/\{\{title\}\}/g, title);
   text = text.replace(/^status:.*$/m, 'status: proposed').replace(/^date:.*$/m, `date: ${date}`);
-  if (extra) text = /## More Information\n\n/.test(text) ? text.replace(/(## More Information\n\n)[\s\S]*$/, (_, h) => `${h}${extra}\n`) : `${text.replace(/\n*$/, '\n\n')}## More Information\n\n${extra}\n`;
+  if (extra) text = /## More Information\n\n/.test(text) ? text.replace(/(## More Information\n\n)[\s\S]*$/, (_, h) => `${h}${extra}\n`) : `${withoutFinalNewlines(text)}\n\n## More Information\n\n${extra}\n`;
   mkdirSync(dir, { recursive: true });
   const file = path.join(dir, `${pad(number)}-${slug}.md`);
   writeFileSync(file, text);

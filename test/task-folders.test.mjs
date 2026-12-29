@@ -1,7 +1,7 @@
 /*
- * Tests of the two task folders of decision D67 on the reading side: the shared task-paths.mjs finds the workflow
- * file in `.skribly/` before `.tasks/` and a task folder in `.tasks/<id>/` before `.skribly/tasks/<id>/`; the report
- * skill drafts and writes REPORT.md in a Skribly Agent task folder without creating anything under `.tasks/`; and the
+ * Tests of the task folders of decision D67 on the reading side: the shared task-paths.mjs finds the workflow file in
+ * `.skribly/` before `.tasks/`, keeps a task in the `.tasks/<id>/` it has and sends a new one to `.skribly/tasks/`; the
+ * report skill drafts and writes REPORT.md in a Skribly Agent task folder, reading criteria an issue quotes; and the
  * test-loop skill takes its base branch from `.skribly/workflow.md` as from `.tasks/workflow.md`.
  */
 
@@ -33,18 +33,33 @@ describe('task folders of D67', () => {
     }
   })
 
-  it('finds a task folder in .tasks/ first, then in .skribly/tasks/', () => {
+  it('keeps a task in its .tasks/ folder, and sends a new one to .skribly/tasks/', () => {
     const box = sandbox()
     try {
       assert.deepEqual(taskFolder(box.project, 'T1'), {
-        dir: path.join(box.project, '.tasks', 'T1'),
-        rel: '.tasks/T1',
-        exists: false
+        dir: path.join(box.project, '.skribly', 'tasks', 'T1'),
+        rel: '.skribly/tasks/T1',
+        exists: false,
+        legacy: false
       })
+      mkdirSync(path.join(box.project, '.skryba', 'tasks', 'T1'), { recursive: true })
+      assert.equal(taskFolder(box.project, 'T1').rel, '.skryba/tasks/T1')
       mkdirSync(path.join(box.project, '.skribly', 'tasks', 'T1'), { recursive: true })
       assert.equal(taskFolder(box.project, 'T1').rel, '.skribly/tasks/T1')
       mkdirSync(path.join(box.project, '.tasks', 'T1'), { recursive: true })
       assert.equal(taskFolder(box.project, 'T1').rel, '.tasks/T1')
+    } finally {
+      box.cleanup()
+    }
+  })
+
+  it('names a folder by the full key and never takes the plans or specs for a task', () => {
+    const box = sandbox()
+    try {
+      assert.equal(taskFolder(box.project, '7', 'owner/repo#7').rel, '.skribly/tasks/owner-repo-7')
+      assert.equal(taskFolder(box.project, '../../x').rel, '.skribly/tasks/x')
+      mkdirSync(path.join(box.project, '.tasks', 'specs'), { recursive: true })
+      assert.equal(taskFolder(box.project, 'specs').rel, '.skribly/tasks/specs')
     } finally {
       box.cleanup()
     }
@@ -57,7 +72,7 @@ describe('task folders of D67', () => {
       write(
         box.project,
         '.skribly/tasks/SKR-7/TASK.md',
-        '# SKR-7: Export\n\n## Acceptance criteria\n- [ ] the export downloads\n'
+        '# SKR-7 — Export\n\n## Opis\n\n> ## Acceptance criteria\n> - [ ] the export downloads\n'
       )
       const report = path.join(REPO, 'skills', 'report', 'scripts', 'report.mjs')
       const run = (args) => spawnSync(process.execPath, [report, ...args], { cwd: box.project, encoding: 'utf8' })
