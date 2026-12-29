@@ -18,6 +18,33 @@ import { taskFolder } from './task-paths.mjs';
 
 const TASK_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/;
 
+const isTerm = (c) => c === '\n' || c === '\r' || c === '\u2028' || c === '\u2029';
+const isBlank = (c) => c !== undefined && /\s/.test(c);
+
+export function criterion(line) {
+  let s = line;
+  if (s.endsWith('\r\n')) s = s.slice(0, -2);
+  else if (s.length && isTerm(s[s.length - 1])) s = s.slice(0, -1);
+  let at = 0;
+  while (at < s.length && isBlank(s[at])) at += 1;
+  if (s[at] !== '-') return null;
+  at += 1;
+  const dash = at;
+  while (at < s.length && isBlank(s[at])) at += 1;
+  if (at === dash || s[at] !== '[') return null;
+  const mark = s[at + 1];
+  if (!(mark === ' ' || mark === 'x' || mark === 'X') || s[at + 2] !== ']') return null;
+  at += 3;
+  const gap = at;
+  while (at < s.length && isBlank(s[at])) at += 1;
+  if (at === gap) return null;
+  if (at >= s.length) return at - gap >= 2 && !isTerm(s[s.length - 1]) ? { mark, text: s[s.length - 1] } : null;
+  for (let i = at; i < s.length; i++) if (isTerm(s[i])) return null;
+  let end = s.length;
+  while (end > at && isBlank(s[end - 1])) end -= 1;
+  return { mark, text: s.slice(at, end) };
+}
+
 export function readSpec(text) {
   const lines = String(text).split(/\r?\n/);
   const title = (lines.find((l) => /^#\s+\S/.test(l)) ?? '').replace(/^#\s+/, '').trim();
@@ -26,8 +53,8 @@ export function readSpec(text) {
   for (const line of lines) {
     if (/^##\s+/.test(line)) inCriteria = /^##\s+acceptance criteria\s*$/i.test(line);
     else if (inCriteria) {
-      const m = /^\s*-\s+\[( |x|X)\]\s+(.+?)\s*$/.exec(line);
-      if (m && !/^<.*>$/.test(m[2])) criteria.push({ text: m[2], ticked: m[1] !== ' ' });
+      const m = criterion(line);
+      if (m && !/^<.*>$/.test(m.text)) criteria.push({ text: m.text, ticked: m.mark !== ' ' });
     }
   }
   return { title, criteria };
