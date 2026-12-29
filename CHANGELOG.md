@@ -5,6 +5,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Vendor recommendations detect Flutter projects by reading each line of the manifest once.
+
 - The repository map reads environment variable names in one pass.
 
 - The application reference finds demo arrays in linear time.
