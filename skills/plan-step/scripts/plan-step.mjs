@@ -90,6 +90,12 @@ export function check(text, plan, fileId) {
   return errors;
 }
 
+function withoutFinalNewlines(text) {
+  let end = text.length;
+  while (end > 0 && text[end - 1] === '\n') end -= 1;
+  return text.slice(0, end);
+}
+
 export function addTask(text, model, title) {
   if (!MODELS.includes(model)) throw new Error(`model must be one of ${MODELS.join(', ')}`);
   const tasks = parseTasks(text);
@@ -100,7 +106,7 @@ export function addTask(text, model, title) {
   const entry = `- [ ] ${id} [${model}] **${title.replace(/\.$/, '')}.**\n  Files: ${FILL}.\n  Do: ${FILL}.\n  Check: ${FILL} command and expected result.\n`;
   const at = text.search(/^## Owner actions/m);
   if (at < 0) throw new Error('file has no "## Owner actions" heading to insert before');
-  return { id, text: `${text.slice(0, at).replace(/\n*$/, '\n')}${entry}\n${text.slice(at)}` };
+  return { id, text: `${withoutFinalNewlines(text.slice(0, at))}\n${entry}\n${text.slice(at)}` };
 }
 
 function main(argv) {

@@ -5,6 +5,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- ADR files and planning tasks read final newlines in one pass from the end before appending text.
+
 - Newsletter links and seed files remove their final characters in one pass from the end.
 
 - The drift check removes outer slashes from documented paths and ignored folders in one pass.
