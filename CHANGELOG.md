@@ -50,6 +50,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - `anonymise-db.mjs` judges psql by its exit code when psql ends before it reads all of its input; such a run left EPIPE, which was read as "psql could not start", so a run that went through failed now and then.
 - `check-standard.mjs` reads a centred logo block at the start of the README in one pass; a block of 160 KB that never closes took about 4 s.
 - The standard skill trims the lines of a failed tool's output with `trimEnd`; a line with 80 KB of blanks before its last character took about 7 s.
+- `check-build.mjs` keeps the offsets of inline script and style blocks after characters such as `İ`, and finds many closed blocks without reading the whole file again for each one.
+- `check-build.mjs` finds inline script and style blocks in an HTML file in one pass; 16,000 unclosed openers took about 0.7 s.
 
 ## [0.6.0] - 2026-12-26
 
