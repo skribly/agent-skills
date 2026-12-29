@@ -5,6 +5,20 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **One WCAG rule set for the `wcag-audit` skill and the browser extension** (W4-B-T03). `skills/wcag-audit/rules/` now holds five rules: target size (2.5.8), touch target advice (2.5.5, on narrow screens only), focus order (2.4.3), focus not obscured (2.4.11) and focus visible (2.4.7), with texts in English and Polish. `collectPage` reads the page and walks the keyboard focus over it, then puts the focus and the scroll positions back; `run(root, options)` does both steps in one call. Eight fixture pages with `expected.json` say what every rule must find, and `rules/README.md` says how another repository takes a copy and proves it. The set has its own version, `RULE_SET_VERSION`.
+- `skills/wcag-audit/scripts/axe.mjs` runs the shared rules after axe-core and prints them below its report (`skribly` in `--json`); a finding of either makes the exit code 1. `--axe-only` gives the report as it was.
+- `test/e2e/wcag-rules.test.mjs` runs the fixtures and `axe.mjs` in Chromium when Playwright is found (or named by `PLAYWRIGHT`), and says that it was skipped otherwise.
+
+### Changed
+
+- The target size rule passes a checkbox or radio whose label is a target of 24 px, asks a person about one at the browser's own size, and no longer counts a control under fixed or sticky content as a neighbour.
+
+### Fixed
+
+- `axe.mjs` works on a page with a strict Content-Security-Policy. It added axe-core as a script tag, which such a page refuses, and ended with exit code 2.
+
 ## [0.6.0] - 2026-12-26
 
 ### Added

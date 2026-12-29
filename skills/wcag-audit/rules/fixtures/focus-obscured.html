@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Focus not obscured fixture</title>
+    <style>
+      html { scroll-behavior: smooth; }
+      body { margin: 0; font: 16px/20px sans-serif; }
+      main { position: relative; height: 2000px; }
+      main button { position: absolute; left: 20px; width: 120px; height: 32px; }
+      #banner { position: fixed; left: 0; bottom: 0; width: 50%; height: 100px; background: rgb(20, 20, 20); color: rgb(255, 255, 255); }
+      #glass { position: fixed; right: 0; bottom: 0; width: 50%; height: 100px; background: rgba(20, 20, 20, 0.4); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <button id="in-view" style="top: 40px">In view</button>
+      <button id="half-covered" style="top: 685px">Half covered</button>
+      <button id="behind-banner" style="top: 1200px">Behind the banner</button>
+      <button id="behind-glass" style="top: 1300px; left: 60%">Behind glass</button>
+      <button id="taller" style="top: 1500px; height: 180px">Taller than the banner</button>
+    </main>
+    <div id="banner"><button id="accept">Accept</button></div>
+    <div id="glass">Notice</div>
+  </body>
+</html>

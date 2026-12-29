@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Modal dialog and shadow root fixture</title>
+    <style>
+      body { margin: 0; font: 16px/20px sans-serif; }
+      button { box-sizing: border-box; padding: 0; border: 0; width: 120px; height: 32px; }
+      #behind-dialog { outline: none; }
+    </style>
+  </head>
+  <body>
+    <main><button id="behind-dialog">Behind the dialog</button></main>
+    <dialog id="dialog" aria-label="Settings"><button id="in-dialog">Close</button><shadow-field></shadow-field></dialog>
+    <script>
+      customElements.define('shadow-field', class extends HTMLElement {
+        connectedCallback() {
+          this.attachShadow({ mode: 'open' }).innerHTML = '<style>button{width:120px;height:32px}#quiet{outline:none}</style><button id="quiet">Quiet</button>'
+        }
+      })
+      document.getElementById('dialog').showModal()
+    </script>
+  </body>
+</html>
