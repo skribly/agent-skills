@@ -5,6 +5,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- README summaries and sections of the rule dictionary are read in one pass.
+
 - `check-standard.mjs` reads the links of Markdown files in one pass.
 
 - `check-comments.mjs` finds the end of script and style elements after characters such as `İ`, and lowercases the file only once.
