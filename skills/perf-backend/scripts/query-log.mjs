@@ -46,6 +46,19 @@ function withoutBindings(sql) {
   return sql;
 }
 
+function withoutArgs(sql) {
+  let lastEnd = sql.length - 1;
+  while (lastEnd >= 0 && !LINE_END.test(sql[lastEnd])) lastEnd -= 1;
+  let at = sql.indexOf(';');
+  while (at >= 0) {
+    let next = at + 1;
+    while (next < sql.length && SPACE.test(sql[next])) next += 1;
+    if (next + 5 > lastEnd && sql.startsWith('args=', next)) return sql.slice(0, at);
+    at = sql.indexOf(';', next);
+  }
+  return sql;
+}
+
 export function extract(text) {
   const trimmed = text.trim();
   if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
@@ -60,7 +73,7 @@ export function extract(text) {
     const start = line.search(SQL_START);
     if (start < 0) continue;
     let sql = line.slice(start);
-    sql = withoutBindings(sql.replace(/;\s*args=.*$/, ''));
+    sql = withoutBindings(withoutArgs(sql));
     let ms = NaN;
     const django = line.match(/^\s*\((\d+\.\d+)\)\s/);
     const pg = line.match(/duration:\s*([\d.]+)\s*ms/);
