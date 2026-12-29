@@ -311,7 +311,7 @@ export function buildSeed({ refText, ref, module, entity, refModule, refEntity, 
 export function extendSeed(text, rows, roles, helper) {
   const array = demoArray(text);
   if (!array) throw new Refusal('the existing seed.ts has no DEMO_ array to extend; rebuild it with --replace');
-  const before = text.slice(0, array.close).replace(/\s*$/, '');
+  const before = text.slice(0, array.close).trimEnd();
   const sep = before.endsWith('[') ? '' : ',';
   return `${before}${sep}\n  ${rows.map((r) => entry(r, roles, helper)).join(',\n  ')}\n${text.slice(array.close)}`;
 }

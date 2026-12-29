@@ -5,6 +5,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Newsletter links and seed files remove their final characters in one pass from the end.
+
 - The drift check removes outer slashes from documented paths and ignored folders in one pass.
 
 - Query logs remove parameter lists in one pass through each line.
