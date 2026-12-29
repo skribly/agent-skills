@@ -29,13 +29,22 @@ export const repoRoot = (cwd) => {
 
 export const currentBranch = (cwd) => git(['branch', '--show-current'], cwd) || '';
 
+function remotePath(pathname) {
+  let start = 0;
+  while (start < pathname.length && pathname[start] === '/') start += 1;
+  const value = pathname.slice(start).replace(/\.git$/, '');
+  let end = value.length;
+  while (end > 0 && value[end - 1] === '/') end -= 1;
+  return value.slice(0, end);
+}
+
 export function parseRemote(url) {
   if (!url) return null;
   const scp = url.match(/^(?:[\w.-]+@)?([\w.-]+):(?!\/\/)(.+?)(?:\.git)?\/?$/);
   if (scp && !/^[a-z]+:\/\//i.test(url)) return { host: scp[1].toLowerCase(), path: scp[2] };
   try {
     const u = new URL(url);
-    return { host: u.hostname.toLowerCase(), path: u.pathname.replace(/^\/+/, '').replace(/\.git$/, '').replace(/\/+$/, '') };
+    return { host: u.hostname.toLowerCase(), path: remotePath(u.pathname) };
   } catch {
     return null;
   }
