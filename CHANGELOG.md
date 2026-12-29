@@ -5,6 +5,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- `check-comments.mjs` reads the beginning of an Astro file before its header comment in one pass.
+
 - README summaries and sections of the rule dictionary are read in one pass.
 
 - `check-standard.mjs` reads the links of Markdown files in one pass.
