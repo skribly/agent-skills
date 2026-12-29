@@ -24,15 +24,59 @@ export function findPlan(explicit, cwd = process.cwd()) {
   return hit;
 }
 
+const TEMPLATE_SPACE = /\s/;
+const TEMPLATE_END = /[\n\r\u2028\u2029]/;
+
+function templateBlock(text) {
+  const open = text.indexOf('```');
+  if (open < 0) return null;
+  const lineEnd = text.indexOf('\n', open + 3);
+  if (lineEnd < 0) return null;
+  const close = text.indexOf('\n```', lineEnd + 1);
+  if (close < 0) return null;
+  return text.slice(lineEnd + 1, close);
+}
+
+function templateHeading(line) {
+  const value = line.replace(/^## /, '');
+  let lastEnd = value.length - 1;
+  while (lastEnd >= 0 && !TEMPLATE_END.test(value[lastEnd])) lastEnd -= 1;
+  let at = 0;
+  while (at < value.length) {
+    if (!TEMPLATE_SPACE.test(value[at])) {
+      at += 1;
+      continue;
+    }
+    const start = at;
+    while (at < value.length && TEMPLATE_SPACE.test(value[at])) at += 1;
+    if (at - start >= 2 && at > lastEnd) return value.slice(0, start).trim();
+  }
+  return value.trim();
+}
+
+function templateHint(line) {
+  if (line.startsWith('## ')) {
+    for (let at = 3; at < line.length; at += 1) {
+      if (at + 1 < line.length && TEMPLATE_SPACE.test(line[at]) && TEMPLATE_SPACE.test(line[at + 1])) {
+        let end = at;
+        while (end < line.length && TEMPLATE_SPACE.test(line[end])) end += 1;
+        return line.slice(end).trim();
+      }
+      if (TEMPLATE_END.test(line[at])) break;
+    }
+  }
+  return line.trim();
+}
+
 export function readTemplate(plan) {
   const text = readFileSync(path.join(plan, 'agents.md'), 'utf8');
   const start = text.search(/^#{2,4} 23\.6\b/m);
   if (start < 0) throw new Error('agents.md has no section 23.6');
-  const block = text.slice(start).match(/```[^\n]*\n([\s\S]*?)\n```/);
-  if (!block) throw new Error('section 23.6 has no template block');
-  const lines = block[1].split('\n');
-  const headings = lines.filter((l) => /^## /.test(l)).map((l) => l.replace(/^## /, '').replace(/\s{2,}.*$/, '').trim());
-  const hint = (h) => (lines.find((l) => l.startsWith(`## ${h}`)) || '').replace(/^## .*?\s{2,}/, '').trim();
+  const block = templateBlock(text.slice(start));
+  if (block === null) throw new Error('section 23.6 has no template block');
+  const lines = block.split('\n');
+  const headings = lines.filter((l) => /^## /.test(l)).map((l) => templateHeading(l));
+  const hint = (h) => templateHint(lines.find((l) => l.startsWith(`## ${h}`)) || '');
   const header = (lines.find((l) => /^Status, /.test(l)) || '').split(',').map((s) => s.trim()).filter(Boolean);
   if (!headings.length) throw new Error('section 23.6 template has no ## headings');
   return { headings, hint, header };
@@ -60,10 +104,39 @@ export function parseTasks(text) {
   return out;
 }
 
+export function stepHeadings(text) {
+  const found = [];
+  for (const line of text.split(/[\n\r\u2028\u2029]/)) {
+    if (!line.startsWith('## ') || /[\r\u2028\u2029]/.test(line)) continue;
+    const at = 3;
+    if (at >= line.length) continue;
+    let end = line.length;
+    while (end > at && /\s/.test(line[end - 1])) end -= 1;
+    found.push(end > at ? line.slice(at, end) : line[at]);
+  }
+  return found;
+}
+
+export function hasHeaderLine(text) {
+  const order = ['Track: ', 'Needs: ', 'Repositories: ', 'Decisions used: '];
+  for (const line of text.split(/[\n\r\u2028\u2029]/)) {
+    if (!line.startsWith('Status: ')) continue;
+    let at = 'Status: '.length;
+    let ok = true;
+    for (const label of order) {
+      const found = line.indexOf(label, at);
+      if (found < 0) { ok = false; break; }
+      at = found + label.length;
+    }
+    if (ok) return true;
+  }
+  return false;
+}
+
 export function check(text, plan, fileId) {
   const errors = [];
   const { headings } = readTemplate(plan);
-  const found = [...text.matchAll(/^## (.+?)\s*$/gm)].map((m) => m[1]);
+  const found = stepHeadings(text);
   let at = -1;
   for (const h of headings) {
     const idx = found.indexOf(h);
@@ -74,7 +147,7 @@ export function check(text, plan, fileId) {
   const title = text.match(/^# ([FW]\d+(?:-[AB])?): .+$/m);
   if (!title) errors.push('first heading must be "# <id>: <name>"');
   else if (fileId && title[1] !== fileId) errors.push(`heading id ${title[1]} differs from the file name ${fileId}`);
-  if (!/^Status: .*Track: .*Needs: .*Repositories: .*Decisions used: /m.test(text)) errors.push('missing the header line (Status, Track, Needs, Repositories, Decisions used)');
+  if (!hasHeaderLine(text)) errors.push('missing the header line (Status, Track, Needs, Repositories, Decisions used)');
   if (text.includes(FILL)) errors.push(`placeholder ${FILL} left in the file`);
   const tasks = parseTasks(text);
   const seen = new Set();
@@ -90,6 +163,12 @@ export function check(text, plan, fileId) {
   return errors;
 }
 
+function withoutFinalNewlines(text) {
+  let end = text.length;
+  while (end > 0 && text[end - 1] === '\n') end -= 1;
+  return text.slice(0, end);
+}
+
 export function addTask(text, model, title) {
   if (!MODELS.includes(model)) throw new Error(`model must be one of ${MODELS.join(', ')}`);
   const tasks = parseTasks(text);
@@ -100,7 +179,7 @@ export function addTask(text, model, title) {
   const entry = `- [ ] ${id} [${model}] **${title.replace(/\.$/, '')}.**\n  Files: ${FILL}.\n  Do: ${FILL}.\n  Check: ${FILL} command and expected result.\n`;
   const at = text.search(/^## Owner actions/m);
   if (at < 0) throw new Error('file has no "## Owner actions" heading to insert before');
-  return { id, text: `${text.slice(0, at).replace(/\n*$/, '\n')}${entry}\n${text.slice(at)}` };
+  return { id, text: `${withoutFinalNewlines(text.slice(0, at))}\n${entry}\n${text.slice(at)}` };
 }
 
 function main(argv) {

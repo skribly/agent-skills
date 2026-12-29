@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Focus order fixture</title>
+    <style>
+      body { margin: 0; font: 16px/20px sans-serif; }
+      main { position: relative; height: 700px; }
+      main button { position: absolute; left: 20px; width: 120px; height: 32px; }
+      nav a { display: inline-block; padding: 8px; }
+      label { display: inline-block; height: 32px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <button id="low" style="top: 600px">Low</button>
+      <button id="jump-back" style="top: 40px">Jump back</button>
+      <button id="small-step-back" style="top: 10px">Small step back</button>
+      <button id="positive" tabindex="3" style="top: 100px">Positive</button>
+      <button id="not-a-stop" tabindex="-1" style="top: 660px">Not a stop</button>
+    </main>
+    <nav><a id="after-main" href="#end">Another landmark</a></nav>
+    <form>
+      <label><input id="radio-one" type="radio" name="size" /> Small</label>
+      <label><input id="radio-two" type="radio" name="size" checked /> Large</label>
+    </form>
+  </body>
+</html>

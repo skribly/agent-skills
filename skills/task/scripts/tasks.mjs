@@ -3,7 +3,10 @@
  * Tracker client for the task skill. Fetches by script so the model spends no tokens on HTTP or re-reading.
  * Read-only unless `comment-draft --post --yes` is given explicitly; --dry-run makes fetch, attachments, notes --init and
  * the comment-draft skeleton say what they would write instead of writing it. A `Base branch` in workflow.md becomes a git
- * argument only when it passes branchProblem. `event` builds the skills.task.completed event of
+ * argument only when it passes branchProblem. A task goes to `.skribly/tasks/<safeKey>/` in the v1 task file format; one
+ * that has a `.tasks/<id>/` folder from an older version stays there (task-paths.mjs). The full key names a new folder, so
+ * `#7` of this repository is `owner-repo-7`, and the short number still finds it. `new` starts a task that has no issue.
+ * `event` builds the skills.task.completed event of
  * @skribly/core as a CloudEvents 1.0 envelope: the outcome defaults from the STATE status (done or review is a
  * success, blocked a failure), and a host such as Skribly Agent sends it on. The lines for people speak the language of
  * `--lang pl` or AGENT_SKILLS_LANG=pl (scripts/lang/<lang>.json, copies of the CLI's cli/lang/<lang>/tasks.json kept
@@ -11,7 +14,7 @@
  */
 
 import { randomUUID } from 'node:crypto';
-import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync, renameSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadCredentials, permissionWarning } from './lib/credentials.mjs';
@@ -21,11 +24,11 @@ import { canonical, currentBranch, git, originRemote, repoRoot } from './lib/git
 import { stripComments } from './lib/text.mjs';
 import { request, TrackerError } from './lib/http.mjs';
 import { canonicalTracker, dirName, RefError, resolveRef, TRACKERS } from './lib/ref.mjs';
-import { diffTask, ensureExcluded, frontmatter, localTasks, META_FILE, metaFor, readJson, renderComments, renderTask, taskDir, writeFileAtomic } from './lib/store.mjs';
+import { diffTask, ensureExcluded, keptSections, localTasks, META_FILE, metaFor, readJson, readState, renderComments, renderTask, SHARED_META_FILE, sharedMeta, writeFileAtomic } from './lib/store.mjs';
 import { pickLanguage, text } from './lib/lang.mjs';
 import { formatDate, humanSize, isImage, shortHash } from './lib/text.mjs';
 import { branchProblem } from './stack.mjs';
-import { workflowFile } from './task-paths.mjs';
+import { LEGACY_TASKS_DIR, safeKey, taskFolder, TASKS_DIR, workflowFile } from './task-paths.mjs';
 import github from './trackers/github.mjs';
 import gitlab from './trackers/gitlab.mjs';
 import jira from './trackers/jira.mjs';
@@ -67,7 +70,8 @@ const table = (rows, headers) => {
 };
 
 export async function run(argv, { cwd = process.cwd(), env = process.env, fetchImpl = globalThis.fetch, print = console.log } = {}) {
-  const [command = 'help', ...rest] = argv;
+  const [first = 'help', ...rest] = argv;
+  const command = rest.some((a) => a === '--help' || a === '-h') ? 'help' : first;
   const flags = parseArgs(rest);
   const say = text(pickLanguage(flags.lang, env));
   const here = canonical(cwd);
@@ -83,12 +87,53 @@ export async function run(argv, { cwd = process.cwd(), env = process.env, fetchI
   });
   const rel = (p) => path.relative(here, p).split(path.sep).join('/') || '.';
 
+  const typedId = (input) => String(input).replace(/^#/, '').replace(/[^\w.-]+/g, '-');
+
+  const folderFor = (ref) => taskFolder(root, dirName(ref, origin), ref.key);
+
+  const stored = (input) => {
+    const id = typedId(input);
+    const short = /^\d+$/.test(id) && origin?.path ? [taskFolder(root, id, `${origin.path}#${id}`)] : [];
+    for (const folder of [taskFolder(root, id), ...short]) {
+      const ref = folder.exists ? readJson(path.join(folder.dir, META_FILE))?.ref : null;
+      if (ref) return { ref, ...folder };
+    }
+    return null;
+  };
+
   const locate = (input) => {
-    const guess = taskDir(root, String(input).replace(/^#/, '').replace(/[^\w.-]+/g, '-'));
-    const stored = readJson(path.join(guess, META_FILE));
-    if (stored?.ref && !flags.tracker) return { ref: stored.ref, dir: guess };
-    const ref = resolveRef(input, { tracker: flags.tracker, workflowTracker: workflowValue(root, 'Tracker'), creds, origin, configured });
-    return { ref, dir: taskDir(root, dirName(ref, origin)) };
+    const known = flags.tracker ? null : stored(input);
+    if (known) return known;
+    const found = resolveRef(input, { tracker: flags.tracker, workflowTracker: workflowValue(root, 'Tracker'), creds, origin, configured });
+    const here = found.project && origin?.path && origin.path.toLowerCase() === found.project.toLowerCase();
+    const ref = here ? { ...found, project: origin.path, key: `${origin.path}#${found.number}` } : found;
+    return { ref, ...folderFor(ref) };
+  };
+
+  const locateLocal = (input) => {
+    const known = stored(input);
+    if (known) return known;
+    const typed = taskFolder(root, typedId(input));
+    if (typed.exists) return typed;
+    try {
+      return locate(input);
+    } catch (error) {
+      if (!(error instanceof RefError)) throw error;
+      return typed;
+    }
+  };
+
+  const adoptNotes = (ids, dir) => {
+    for (const id of ids) {
+      const { dir: early, exists, rel: name } = taskFolder(root, id);
+      if (!exists || !name.startsWith(`${TASKS_DIR}/`) || ['TASK.md', META_FILE, SHARED_META_FILE].some((n) => existsSync(path.join(early, n)))) continue;
+      renameSync(early, dir);
+      return;
+    }
+  };
+
+  const keepOutOfGit = (folder) => {
+    if (repoRoot(cwd) && ensureExcluded(root, folder.legacy ? LEGACY_TASKS_DIR : TASKS_DIR)) print(say('tasks.excluded', { dir: folder.legacy ? LEGACY_TASKS_DIR : TASKS_DIR }));
   };
 
   const requireTracker = (name, { anonymous = false } = {}) => {
@@ -103,9 +148,12 @@ export async function run(argv, { cwd = process.cwd(), env = process.env, fetchI
     case 'fetch': {
       const input = flags._[0];
       if (!input) throw new RefError(say('tasks.usageFetch'));
-      const { ref, dir } = locate(input);
+      const at = locate(input);
+      const { ref } = at;
       const tracker = requireTracker(ref.tracker, { anonymous: true });
       const task = await tracker.fetchTask(ref, creds, httpFor(tracker));
+      const folder = at.exists ? at : taskFolder(root, dirName(ref, origin), task.key);
+      const { dir } = folder;
       const metaPath = path.join(dir, META_FILE);
       const previous = readJson(metaPath);
       const change = diffTask(previous, task);
@@ -114,14 +162,20 @@ export async function run(argv, { cwd = process.cwd(), env = process.env, fetchI
         print(say(change.first ? 'tasks.fetchDry' : 'tasks.fetchDryUpdate', { file: rel(path.join(dir, 'TASK.md')), key: task.key, title: task.title, status: task.status, comments: task.comments.length, attachments: task.attachments.length }));
         return 0;
       }
-      writeFileAtomic(path.join(dir, 'TASK.md'), renderTask(task, now));
+      if (!folder.exists) adoptNotes([typedId(input), dirName(ref, origin)], dir);
+      const taskFile = path.join(dir, 'TASK.md');
+      const kept = !folder.legacy && existsSync(taskFile) ? keptSections(readFileSync(taskFile, 'utf8')) : '';
+      writeFileAtomic(taskFile, renderTask(task, now, { kept }));
+      if (!folder.legacy) {
+        const shared = path.join(dir, SHARED_META_FILE);
+        writeFileAtomic(shared, `${JSON.stringify(sharedMeta(task, readJson(shared)), null, 2)}\n`);
+      }
       writeFileAtomic(metaPath, `${JSON.stringify({ ...metaFor(task, ref, now), posted: previous?.posted || [] }, null, 2)}\n`);
       if (change.first) {
-        const excluded = ensureExcluded(root);
         const notesFile = path.join(dir, 'NOTES.md');
         if (existsSync(notesFile)) print(say('tasks.readNotes', { file: rel(notesFile) }));
         print(say('tasks.saved', { file: rel(path.join(dir, 'TASK.md')), key: task.key, title: task.title, status: task.status, comments: task.comments.length, attachments: task.attachments.length }));
-        if (excluded) print(say('tasks.excluded'));
+        keepOutOfGit(folder);
         return 0;
       }
       const notes = [];
@@ -145,7 +199,8 @@ export async function run(argv, { cwd = process.cwd(), env = process.env, fetchI
     case 'notes': {
       const id = String(flags._[0] ?? '').replace(/^#/, '');
       if (!id || !/^[\w.-]+$/.test(id) || /^\.+$/.test(id)) throw new RefError(say('tasks.usageNotes'));
-      const file = path.join(taskDir(root, id), 'NOTES.md');
+      const folder = locateLocal(id);
+      const file = path.join(folder.dir, 'NOTES.md');
       if (existsSync(file)) {
         print(readFileSync(file, 'utf8').trimEnd());
         return 0;
@@ -160,16 +215,35 @@ export async function run(argv, { cwd = process.cwd(), env = process.env, fetchI
       }
       const template = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'templates', 'NOTES.md'), 'utf8');
       writeFileAtomic(file, template.split('<id>').join(id));
-      const excluded = repoRoot(cwd) ? ensureExcluded(root) : false;
       print(say('tasks.notesWritten', { file: rel(file) }));
-      if (excluded) print(say('tasks.excluded'));
+      keepOutOfGit(folder);
+      return 0;
+    }
+
+    case 'new': {
+      const [id, ...words] = flags._;
+      const title = words.join(' ').trim();
+      if (!id || !title || safeKey(id) !== id) throw new RefError(say('tasks.usageNew'));
+      const folder = taskFolder(root, id);
+      const file = path.join(folder.dir, 'TASK.md');
+      if (existsSync(file)) throw new RefError(say('tasks.taskExists', { file: rel(file) }));
+      if (flags['dry-run']) {
+        print(say('tasks.newDry', { file: rel(file) }));
+        return 0;
+      }
+      const task = { tracker: 'local', key: id, title, url: '' };
+      writeFileAtomic(file, renderTask(task));
+      if (!folder.legacy) writeFileAtomic(path.join(folder.dir, SHARED_META_FILE), `${JSON.stringify(sharedMeta(task), null, 2)}\n`);
+      print(say('tasks.created', { file: rel(file) }));
+      keepOutOfGit(folder);
       return 0;
     }
 
     case 'attachments': {
       const input = flags._[0];
       if (!input) throw new RefError(say('tasks.usageAttachments'));
-      const { dir } = locate(input);
+      const { dir, legacy } = locate(input);
+      const store = path.join(dir, legacy ? 'att' : 'attachments');
       const meta = readJson(path.join(dir, META_FILE));
       if (!meta) throw new RefError(say('tasks.fetchFirst', { input }));
       const tracker = requireTracker(meta.tracker, { anonymous: true });
@@ -180,7 +254,7 @@ export async function run(argv, { cwd = process.cwd(), env = process.env, fetchI
         return 0;
       }
       if (flags['dry-run']) {
-        for (const a of files) print(say('tasks.wouldDownload', { name: a.name, dir: rel(path.join(dir, 'att')) }));
+        for (const a of files) print(say('tasks.wouldDownload', { name: a.name, dir: rel(store) }));
         print(say('tasks.downloadDry'));
         return 0;
       }
@@ -194,8 +268,8 @@ export async function run(argv, { cwd = process.cwd(), env = process.env, fetchI
         try {
           const sameOrigin = new URL(a.url).origin === auth.origin;
           const data = await http(a.url, { asBuffer: true, headers: sameOrigin ? auth.headers : {} });
-          writeFileAtomic(path.join(dir, 'att', name), data);
-          print(`${rel(path.join(dir, 'att', name))} (${humanSize(data.length)})`);
+          writeFileAtomic(path.join(store, name), data);
+          print(`${rel(path.join(store, name))} (${humanSize(data.length)})`);
         } catch (error) {
           print(say('tasks.skipped', { name: a.name, error: error.message, url: a.url }));
         }
@@ -279,7 +353,7 @@ export async function run(argv, { cwd = process.cwd(), env = process.env, fetchI
         return 0;
       }
       const url = await tracker.postComment(meta.ref, body, creds, httpFor(tracker));
-      writeFileSync(path.join(dir, META_FILE), `${JSON.stringify({ ...meta, posted: [...(meta.posted || []), { at: new Date().toISOString(), hash: digest }] }, null, 2)}\n`);
+      writeFileAtomic(path.join(dir, META_FILE), `${JSON.stringify({ ...meta, posted: [...(meta.posted || []), { at: new Date().toISOString(), hash: digest }] }, null, 2)}\n`);
       print(say(url ? 'tasks.postedUrl' : 'tasks.posted', { label: tracker.label, key: meta.key, url }));
       return 0;
     }
@@ -287,12 +361,12 @@ export async function run(argv, { cwd = process.cwd(), env = process.env, fetchI
     case 'event': {
       const input = flags._[0];
       if (!input) throw new RefError(say('tasks.usageEvent'));
-      const { dir } = locate(input);
+      const { dir } = locateLocal(input);
       const stateFile = path.join(dir, 'STATE.md');
       if (!existsSync(stateFile)) throw new RefError(say('tasks.noState', { file: rel(stateFile) }));
       print(JSON.stringify(completionEvent({
-        state: frontmatter(readFileSync(stateFile, 'utf8')),
-        meta: readJson(path.join(dir, META_FILE)) || {},
+        state: readState(readFileSync(stateFile, 'utf8')),
+        meta: readJson(path.join(dir, META_FILE)) || readJson(path.join(dir, SHARED_META_FILE)) || {},
         profile: readJson(path.join(root, '.skribly', 'project.json')) || {},
         outcome: flags._[1]
       }), null, 2));
@@ -341,7 +415,7 @@ export async function run(argv, { cwd = process.cwd(), env = process.env, fetchI
 
 export function completionEvent({ state, meta = {}, profile = {}, outcome, now = new Date(), id = randomUUID() }) {
   const result = outcome || (['done', 'review'].includes(state.status) ? 'success' : state.status === 'blocked' ? 'failure' : 'skipped');
-  if (!['success', 'failure', 'skipped'].includes(result)) throw new RefError('outcome must be success, failure or skipped');
+  if (!['success', 'failure', 'skipped'].includes(result)) throw new RefError('outcome must be success, failure or skipped', 'tasks.outcome');
   const issueKey = meta.key || null;
   const data = { taskId: state.task || meta.key || 'task', skill: 'task', issueKey, outcome: result };
   if (profile.tracker?.projectKey) data.projectId = profile.tracker.projectKey;
@@ -349,12 +423,19 @@ export function completionEvent({ state, meta = {}, profile = {}, outcome, now =
   return { specversion: '1.0', id, source: 'agent-skills', type: 'skills.task.completed', time: now.toISOString(), subject: issueKey || data.taskId, datacontenttype: 'application/json', data };
 }
 
+function messageOf(error, argv, env) {
+  if (!error.key) return error.message;
+  let lang = 'en';
+  try { lang = pickLanguage(parseArgs(argv).lang, env); } catch {}
+  return lang === 'en' ? error.message : text(lang)(error.key, error.values);
+}
+
 export async function main(argv, options = {}) {
   try {
     return await run(argv, options);
   } catch (error) {
     if (error instanceof TrackerError || error instanceof RefError) {
-      console.error(`tasks: ${error.message}`);
+      console.error(`tasks: ${messageOf(error, argv, options.env)}`);
       return 1;
     }
     throw error;

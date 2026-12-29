@@ -16,7 +16,7 @@ import {
   writeFileSync
 } from 'node:fs'
 import path from 'node:path'
-import { text } from './lang.mjs'
+import { fail, text } from './lang.mjs'
 import { REPO } from './paths.mjs'
 
 export const MARKER = '# agent-skills commit-msg hook'
@@ -48,7 +48,7 @@ fi
 
 function locate(project) {
   const root = git(['rev-parse', '--show-toplevel'], project)
-  if (!root) throw new Error(`not a git repository: ${project}`)
+  if (!root) throw fail('error.notGit', { path: project })
   const hooksPath = git(['config', '--get', 'core.hooksPath'], root)
   const dir = path.resolve(root, git(['rev-parse', '--git-path', 'hooks'], root))
   const gitHooks = path.resolve(root, git(['rev-parse', '--git-common-dir'], root), 'hooks')

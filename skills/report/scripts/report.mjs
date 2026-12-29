@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /*
- * The mechanical part of the report skill: `draft <task-id>` reads `.tasks/<id>/SPEC.md` (or TASK.md), takes the
+ * The mechanical part of the report skill: `draft <task-id>` reads SPEC.md (or TASK.md) of the task, takes the
  * title from its first heading and one table row per acceptance criterion (`- [ ]` or `- [x]` lines under
  * "Acceptance criteria"), and prints the report in the skill's shape with `?` where the agent fills in the place, the
  * check and the result from the diff and the checks it ran. It ends with the changed files against the base (git,
  * three-dot diff, plus uncommitted and untracked files), so the agent cites them without reading the whole diff.
- * The task folder is `.tasks/<id>/` or, for a task of the Skribly Agent, `.skribly/tasks/<id>/` (task-paths.mjs).
+ * The task folder is `.skribly/tasks/<id>/`, or the `.tasks/<id>/` an older version made (task-paths.mjs). In TASK.md the
+ * text of the issue stands as a quote; its headings and check boxes count like those of a spec.
  * `--write` saves the draft as REPORT.md in that folder and refuses to replace one unless `--force`. A task id is
  * letters, digits, dots, dashes and underscores only; a spec title that already starts with the id is kept as it is.
  * Usage: node report.mjs draft <task-id> [--base <ref>] [--write [--force]] [--project <dir>]
@@ -18,16 +19,43 @@ import { taskFolder } from './task-paths.mjs';
 
 const TASK_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/;
 
+const isTerm = (c) => c === '\n' || c === '\r' || c === '\u2028' || c === '\u2029';
+const isBlank = (c) => c !== undefined && /\s/.test(c);
+
+export function criterion(line) {
+  let s = line;
+  if (s.endsWith('\r\n')) s = s.slice(0, -2);
+  else if (s.length && isTerm(s[s.length - 1])) s = s.slice(0, -1);
+  let at = 0;
+  while (at < s.length && isBlank(s[at])) at += 1;
+  if (s[at] !== '-') return null;
+  at += 1;
+  const dash = at;
+  while (at < s.length && isBlank(s[at])) at += 1;
+  if (at === dash || s[at] !== '[') return null;
+  const mark = s[at + 1];
+  if (!(mark === ' ' || mark === 'x' || mark === 'X') || s[at + 2] !== ']') return null;
+  at += 3;
+  const gap = at;
+  while (at < s.length && isBlank(s[at])) at += 1;
+  if (at === gap) return null;
+  if (at >= s.length) return at - gap >= 2 && !isTerm(s[s.length - 1]) ? { mark, text: s[s.length - 1] } : null;
+  for (let i = at; i < s.length; i++) if (isTerm(s[i])) return null;
+  let end = s.length;
+  while (end > at && isBlank(s[end - 1])) end -= 1;
+  return { mark, text: s.slice(at, end) };
+}
+
 export function readSpec(text) {
   const lines = String(text).split(/\r?\n/);
-  const title = (lines.find((l) => /^#\s+\S/.test(l)) ?? '').replace(/^#\s+/, '').trim();
+  const title = (lines.find((l) => /^#\s+\S/.test(l)) ?? '').replace(/^#\s+/, '').replace(/^(\S+) — /, '$1: ').trim();
   const criteria = [];
   let inCriteria = false;
-  for (const line of lines) {
+  for (const line of lines.map((l) => l.replace(/^> ?/, ''))) {
     if (/^##\s+/.test(line)) inCriteria = /^##\s+acceptance criteria\s*$/i.test(line);
     else if (inCriteria) {
-      const m = /^\s*-\s+\[( |x|X)\]\s+(.+?)\s*$/.exec(line);
-      if (m && !/^<.*>$/.test(m[2])) criteria.push({ text: m[2], ticked: m[1] !== ' ' });
+      const m = criterion(line);
+      if (m && !/^<.*>$/.test(m.text)) criteria.push({ text: m.text, ticked: m.mark !== ' ' });
     }
   }
   return { title, criteria };

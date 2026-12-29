@@ -170,10 +170,34 @@ function stripTags(text, replace = '', empty = false) {
   }
 }
 
+function summaryLinks(text) {
+  const parts = [];
+  let copied = 0;
+  let at = text.indexOf('[');
+  let close = -1;
+  let paren = -1;
+  while (at >= 0) {
+    if (close <= at) close = text.indexOf(']', at + 1);
+    if (close < 0) break;
+    if (text[close + 1] === '(') {
+      if (paren <= close + 1) paren = text.indexOf(')', close + 2);
+      if (paren < 0) break;
+      const start = at > copied && text[at - 1] === '!' ? at - 1 : at;
+      parts.push(text.slice(copied, start), text.slice(at + 1, close));
+      copied = paren + 1;
+      at = text.indexOf('[', copied);
+      continue;
+    }
+    at = text.indexOf('[', close + 1);
+  }
+  parts.push(text.slice(copied));
+  return parts.join('');
+}
+
 export function readmeSummary(text) {
   for (const block of stripComments(text).split(/\n\s*\n/)) {
-    const plain = stripTags(block.split('\n').filter((l) => !/^\s*(#|<|!\[|\[!\[|```|---|\||>)/.test(l)).join(' '))
-      .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[*_`]/g, '').replace(/\s+/g, ' ').trim();
+    const plain = summaryLinks(stripTags(block.split('\n').filter((l) => !/^\s*(#|<|!\[|\[!\[|```|---|\||>)/.test(l)).join(' ')))
+      .replace(/[*_`]/g, '').replace(/\s+/g, ' ').trim();
     if (plain.length >= 20) return plain.length > 300 ? `${plain.slice(0, 297).trimEnd()}...` : plain;
   }
   return undefined;

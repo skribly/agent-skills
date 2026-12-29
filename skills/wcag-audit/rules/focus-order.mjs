@@ -3,40 +3,36 @@
  * folder's README.md. Flags positive tabindex (> 0) attributes and large backward vertical jumps
  * (y_next < y_prev - 240 px) across consecutive tab stops inside the same landmark container,
  * emitting the AuditReportV1 finding shape. The input must be the tab stops in sequential focus order.
+ * checkFocusMoves reads the focus walk: a page that takes the focus away from its controls (a focus
+ * trap or a script) is one needs-review line that names the first control and how many there were.
  */
+import { findingsOf, isReported, occurrence } from './finding.mjs'
+import { RULE_TEXTS } from './texts.mjs'
+
+const RULE_ID = 'skribly.focus-order-visual-jump'
 
 export const FOCUS_ORDER_RULE = Object.freeze({
-  ruleId: 'skribly.focus-order-visual-jump',
+  ruleId: RULE_ID,
   impact: 'moderate',
   standardRefs: Object.freeze(['WCAG22:2.4.3']),
   backwardJumpThresholdPx: 240,
-  title: 'Focus order has positive tabindex or large backward visual jump',
+  title: RULE_TEXTS.en[RULE_ID].title,
   helpUrl: 'https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html'
 })
-
-const MAX_SNIPPET_LEN = 500
-
-function toSnippet(node) {
-  const raw = typeof node.snippet === 'string' && node.snippet.length > 0 ? node.snippet : `<${node.selector}>`
-  return raw.slice(0, MAX_SNIPPET_LEN)
-}
 
 function landmarkOf(node) {
   return typeof node.landmark === 'string' && node.landmark.length > 0 ? node.landmark : 'document'
 }
 
-export function checkFocusOrder(nodes) {
+export function checkFocusOrder(nodes, { lang } = {}) {
   const occurrences = []
   const visible = nodes.filter((node) => node && node.visible !== false && node.disabled !== true)
+  const add = (node, key, values) => {
+    if (isReported(node)) occurrences.push(occurrence(FOCUS_ORDER_RULE, node, key, values, lang))
+  }
 
   for (const node of visible) {
-    if (typeof node.tabIndex === 'number' && node.tabIndex > 0) {
-      occurrences.push({
-        selector: node.selector,
-        snippet: toSnippet(node),
-        failureSummary: `Positive tabindex (${node.tabIndex}) disrupts natural DOM focus order.`
-      })
-    }
+    if (typeof node.tabIndex === 'number' && node.tabIndex > 0) add(node, 'positive', { tabIndex: node.tabIndex })
   }
 
   for (let i = 1; i < visible.length; i += 1) {
@@ -45,26 +41,20 @@ export function checkFocusOrder(nodes) {
     if (!prev?.rect || !curr?.rect) continue
     if (landmarkOf(prev) !== landmarkOf(curr)) continue
     if (curr.rect.y < prev.rect.y - FOCUS_ORDER_RULE.backwardJumpThresholdPx) {
-      occurrences.push({
-        selector: curr.selector,
-        snippet: toSnippet(curr),
-        failureSummary: `Focus jumps backward vertically by ${Math.round(prev.rect.y - curr.rect.y)} CSS px inside landmark "${landmarkOf(curr)}" after ${prev.selector}.`
+      add(curr, 'jump', {
+        distance: Math.round(prev.rect.y - curr.rect.y),
+        landmark: landmarkOf(curr),
+        previous: prev.selector
       })
     }
   }
 
-  if (occurrences.length === 0) {
-    return []
-  }
+  return findingsOf(FOCUS_ORDER_RULE, occurrences, lang)
+}
 
-  return [
-    {
-      ruleId: FOCUS_ORDER_RULE.ruleId,
-      impact: FOCUS_ORDER_RULE.impact,
-      standardRefs: [...FOCUS_ORDER_RULE.standardRefs],
-      title: FOCUS_ORDER_RULE.title,
-      helpUrl: FOCUS_ORDER_RULE.helpUrl,
-      occurrences
-    }
-  ]
+export function checkFocusMoves(walk, { lang } = {}) {
+  const moved = (walk ?? []).filter((step) => step.focus === 'moved' && isReported(step))
+  if (moved.length === 0) return []
+  const values = { to: moved[0].movedTo || 'document', count: moved.length }
+  return findingsOf(FOCUS_ORDER_RULE, [occurrence(FOCUS_ORDER_RULE, moved[0], 'moved', values, lang)], lang)
 }

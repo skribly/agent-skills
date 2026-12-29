@@ -10,7 +10,8 @@
  * error of the request would repeat it. Inside Skribly Agent the hook is silent: the app reports itself.
  *
  * What is sent, and what is not
- * - The issue is the one task of `.tasks/` whose STATE.md names the current branch and that came from Skribly Tracker.
+ * - The issue is the one task of `.skribly/tasks/` (or of `.tasks/`, where older versions wrote) whose STATE.md, or
+ *   meta.json when STATE.md names no branch, has the current branch and that came from Skribly Tracker.
  *   None or several: nothing is sent and the tokens used meanwhile are never counted later.
  * - Tokens are the agent's own counts, by model. Claude Code: every message of the transcript and of its subagents once,
  *   by message id (a line written again with a higher count adds the difference). Codex: the difference of the running
@@ -137,18 +138,34 @@ export function paidIn(places, env) {
   return PAID.includes(paid) ? paid : null
 }
 
+function unquote(value) {
+  const quote = value[0]
+  if (quote === '"' || quote === "'") {
+    const close = value.indexOf(quote, 1)
+    if (close > 0 && !/[\r\n\u2028\u2029]/u.test(value.slice(1))) return value.slice(1, close)
+  }
+  for (let hash = value.indexOf('#'); hash >= 0; hash = value.indexOf('#', hash + 1)) {
+    if (hash === 0) continue
+    if (/\s/u.test(value[hash - 1]) && !/[\r\n\u2028\u2029]/u.test(value.slice(hash))) return value.slice(0, hash).trimEnd()
+  }
+  return value
+}
+
 export function credentials(env = process.env) {
   const file = env.AGENT_SKILLS_CREDENTIALS || path.join(configDir(env), 'credentials.env')
   const kept = {}
   try {
     for (const line of readFileSync(file, 'utf8').split(/\r?\n/u)) {
       const found = line.match(/^\s*(?:export\s+)?(SKR(?:IBLY|YBA)_TRACKER_(?:URL|TOKEN))\s*=\s*(.*)$/u)
-      if (found) kept[found[1]] = found[2].trim().replace(/^(["'])(.*?)\1.*$|\s+#.*$/u, '$2')
+      if (found) kept[found[1]] = unquote(found[2].trim())
     }
   } catch {}
   const value = (name) =>
     env[`SKRIBLY_${name}`] || env[`SKRYBA_${name}`] || kept[`SKRIBLY_${name}`] || kept[`SKRYBA_${name}`] || ''
-  const url = value('TRACKER_URL').replace(/\/+$/u, '')
+  const address = value('TRACKER_URL')
+  let end = address.length
+  while (end > 0 && address[end - 1] === '/') end -= 1
+  const url = address.slice(0, end)
   const token = value('TRACKER_TOKEN').trim()
   const safe = /^https:\/\//u.test(url) || /^http:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:\/|$)/u.test(url)
   return safe && /^[\x20-\x7e]+$/u.test(token) ? { url, token } : null
@@ -157,8 +174,11 @@ export function credentials(env = process.env) {
 export function issueOf({ root, main, branch }) {
   if (!branch) return null
   const keys = new Set()
-  for (const base of new Set([root, main])) {
-    const tasks = path.join(base, '.tasks')
+  const places = [...new Set([root, main])].flatMap((base) => [
+    path.join(base, '.skribly', 'tasks'),
+    path.join(base, '.tasks')
+  ])
+  for (const tasks of places) {
     let names = []
     try {
       names = readdirSync(tasks)
@@ -171,7 +191,8 @@ export function issueOf({ root, main, branch }) {
         state = readFileSync(path.join(tasks, name, 'STATE.md'), 'utf8')
       } catch {}
       const head = state.match(/^---\r?\n([\s\S]*?)\r?\n---/u)?.[1] ?? ''
-      if (head.match(/^branch:[ \t]*(.+)$/mu)?.[1].trim() === branch) keys.add(meta.key)
+      const named = head.match(/^branch:[ \t]*(.+)$/mu)?.[1].trim() || readJson(path.join(tasks, name, 'meta.json'))?.branch
+      if (named === branch) keys.add(meta.key)
     }
   }
   return keys.size === 1 ? [...keys][0] : null

@@ -19,7 +19,7 @@ Every subagent pays for its own context. Parallelise only work that is truly ind
 
 ## 1. Plan (show it before launching)
 
-Write `.tasks/<id>/PLAN.md`, or show it inline when small:
+Write `.skribly/tasks/<id>/PLAN.md`, or show it inline when small:
 
 | # | Sub-task | Owns (may edit) | Reads | Done when | After |
 |---|---|---|---|---|---|

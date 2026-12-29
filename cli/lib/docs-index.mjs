@@ -284,6 +284,15 @@ export function renderBlock(entries, eol = '\n') {
   ].join(eol)
 }
 
+function dropFinalNewlines(text) {
+  let end = text.length
+  while (end > 0 && text[end - 1] === '\n') {
+    end -= 1
+    if (end > 0 && text[end - 1] === '\r') end -= 1
+  }
+  return text.slice(0, end)
+}
+
 export function applyBlock(text, entries) {
   const eol = text.includes('\r\n') ? '\r\n' : '\n'
   const start = text.indexOf(BEGIN)
@@ -291,17 +300,14 @@ export function applyBlock(text, entries) {
   const has = start !== -1 && stop !== -1
   if (!entries.length) {
     if (!has) return text
-    const before = text.slice(0, start).replace(/(\r?\n)+$/, '')
-    const after = text
-      .slice(stop + END.length)
-      .replace(/^(\r?\n)+/, '')
-      .replace(/(\r?\n)+$/, '')
+    const before = dropFinalNewlines(text.slice(0, start))
+    const after = dropFinalNewlines(text.slice(stop + END.length).replace(/^(\r?\n)+/, ''))
     return [before, after].filter(Boolean).join(`${eol}${eol}`) + (before || after ? eol : '')
   }
   const block = renderBlock(entries, eol)
   if (has) return text.slice(0, start) + block + text.slice(stop + END.length)
   if (!text.trim()) return `# Agent instructions${eol}${eol}${block}${eol}`
-  return `${text.replace(/(\r?\n)*$/, '')}${eol}${eol}${block}${eol}`
+  return `${dropFinalNewlines(text)}${eol}${eol}${block}${eol}`
 }
 
 export function writeDocsIndex(root, { dryRun = false } = {}) {

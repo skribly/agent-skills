@@ -16,7 +16,7 @@ import { createServer } from 'node:http'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { describe, it } from 'node:test'
-import { checksOf, credentials, gitPlaces, report, waitingForOther } from '../shared/scripts/work-record.mjs'
+import { checksOf, credentials, gitPlaces, issueOf, report, waitingForOther } from '../shared/scripts/work-record.mjs'
 import { git, initRepo, REPO, sandbox } from './helpers.mjs'
 
 const FIXTURES = path.join(REPO, 'test', 'fixtures', 'work-record')
@@ -458,6 +458,30 @@ describe('when nothing may leave the computer', () => {
 })
 
 describe('the parts', () => {
+  it('finds the issue in .skribly/tasks/, by STATE.md first and by meta.json when that names no branch', () => {
+    const box = sandbox()
+    try {
+      const put = (key, name, text) => {
+        const dir = path.join(box.project, '.skribly', 'tasks', key)
+        mkdirSync(dir, { recursive: true })
+        writeFileSync(path.join(dir, name), text)
+      }
+      const on = (branch) => issueOf({ root: box.project, main: box.project, branch })
+      put('WEB-1', '.fetch.json', '{"tracker":"skribly","key":"WEB-1"}')
+      put('WEB-1', 'meta.json', '{"key":"WEB-1","branch":"feat/one"}')
+      put('WEB-1', 'STATE.md', '# Stan: WEB-1 — One\n\nEtap: analiza\n')
+      assert.equal(on('feat/one'), 'WEB-1')
+      put('WEB-1', 'STATE.md', '---\nbranch: feat/two\n---\n')
+      assert.deepEqual([on('feat/one'), on('feat/two')], [null, 'WEB-1'])
+      put('WEB-2', 'meta.json', '{"key":"WEB-2","branch":"feat/three"}')
+      assert.equal(on('feat/three'), null, 'a folder that did not say it came from Skribly Tracker is left alone')
+      task(box, 'WEB-3', 'feat/two')
+      assert.equal(on('feat/two'), null, 'two tasks on one branch')
+    } finally {
+      box.cleanup()
+    }
+  })
+
   const root = path.join(REPO, 'test', 'fixtures', 'work-record')
   const checks = (command, more = {}) =>
     checksOf({ hook_event_name: 'PostToolUse', tool_name: 'Bash', tool_input: { command }, ...more }, root).map(

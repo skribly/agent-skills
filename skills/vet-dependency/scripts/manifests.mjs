@@ -63,6 +63,28 @@ const OPTION = {
 };
 const INDEX_OPTION = /^(-i|-f|--index-url|--extra-index-url|--find-links|--no-index|--trusted-host|--pypi-url)$/;
 
+const OPTION_SPACE = /\s/;
+
+function splitOptions(rest) {
+  const words = [];
+  let copied = 0;
+  let at = 0;
+  while (at < rest.length) {
+    if (!OPTION_SPACE.test(rest[at])) {
+      at += 1;
+      continue;
+    }
+    const start = at;
+    while (at < rest.length && OPTION_SPACE.test(rest[at])) at += 1;
+    if (rest.startsWith('--', at)) {
+      words.push(rest.slice(copied, start));
+      copied = at;
+    }
+  }
+  words.push(rest.slice(copied));
+  return words;
+}
+
 export function requirement(raw) {
   if (raw.length > 20000) return other('a line', '', `a line of ${raw.length} characters: ${UNVETTED}`);
   const text = raw.replace(/(^|\s)#.*$/, '').trim();
@@ -80,7 +102,7 @@ export function requirement(raw) {
   if (extras) rest = rest.slice(extras[0].length).trim();
   if (rest.startsWith('@') || /^(:|\+)/.test(rest) || (!extras && /^[/\\]/.test(rest))) return other(name, rest.startsWith('@') ? rest.slice(1).trim() : text);
   if (/\.(whl|zip|tar\.gz|tgz)$/i.test(name)) return other(name, text);
-  const words = rest.split(/\s+(?=--)/);
+  const words = splitOptions(rest);
   if (/^--/.test(rest)) words.unshift('');
   if (!words.slice(1).filter(Boolean).every((w) => /^--hash[=\s]\s*(sha256|sha384|sha512):[0-9a-f]{64,128}\s*$/i.test(w))) return unread();
   const cut = words[0].indexOf(';');

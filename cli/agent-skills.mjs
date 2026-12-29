@@ -5,7 +5,8 @@
  * third-party folder or repository); set a project up in one step (init), switch skills per project, update to the
  * newest release tag (update), write the plugin manifests (manifest), grade the trigger evals (eval), scan skills
  * (scan), check skills-lock.json (lock), report token costs; manage the commit-msg hook, Claude attribution and the
- * tracker client. Errors print one line; DEBUG=1 adds the stack trace. Zero runtime dependencies, Node >= 20.
+ * tracker client. `<command> --help` prints the help of that command and does nothing else. Errors print one line in the
+ * chosen language; DEBUG=1 adds the stack trace. Zero runtime dependencies, Node >= 20.
  */
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -53,7 +54,8 @@ import { budgetsOf, tokenRows } from './lib/skills.mjs'
 import { formatTokens, tokensMarkdown, TOKENS_DOC } from './lib/tokens.mjs'
 import { formatTechnologies, technologyMap } from './lib/technologies.mjs'
 import { readRulesIndex } from './lib/rules.mjs'
-import { pickLanguage } from './lib/lang.mjs'
+import { errorText, fail, pickLanguage } from './lib/lang.mjs'
+import { commandHelp, flagValue, helpText, parseArgs, wantsHelp } from './lib/usage.mjs'
 import {
   detectErrorText,
   detectText,
@@ -63,61 +65,6 @@ import {
 } from '../shared/scripts/project.mjs'
 
 const VERSION = JSON.parse(readFileSync(path.join(REPO, 'package.json'), 'utf8')).version
-const LANG_DIR = path.join(REPO, 'cli', 'lang')
-
-export function helpText(lang, env = process.env) {
-  const chosen = pickLanguage(lang, env)
-  return readFileSync(path.join(LANG_DIR, chosen, 'help.txt'), 'utf8')
-    .trimEnd()
-    .replaceAll('{version}', VERSION)
-}
-
-export function parseArgs(argv) {
-  const opts = { _: [] }
-  const valued = new Set([
-    'target',
-    'targets',
-    'scope',
-    'project',
-    'skills',
-    'agents',
-    'format',
-    'mode',
-    'agent',
-    'model',
-    'timeout',
-    'server',
-    'rebudget',
-    'channel',
-    'remote',
-    'skill',
-    'runs',
-    'tech',
-    'files',
-    'severity',
-    'skills-dir',
-    'pack',
-    'out',
-    'paid',
-    'lang'
-  ])
-  for (let i = 0; i < argv.length; i++) {
-    const a = argv[i]
-    if (!a.startsWith('--')) {
-      opts._.push(a)
-      continue
-    }
-    const [key, inline] = a.slice(2).split(/=(.*)/s)
-    if (valued.has(key)) {
-      const value = inline ?? argv[++i]
-      if (value === undefined || value.startsWith('--')) throw new Error(`--${key} needs a value`)
-      opts[key] = value
-    } else {
-      opts[key] = inline ?? true
-    }
-  }
-  return opts
-}
 
 const listArg = (value) =>
   value
@@ -133,7 +80,7 @@ function scopeOf(opts) {
 }
 
 function modeOf(opts) {
-  if (opts.link && opts.copy) throw new Error('choose --link or --copy, not both')
+  if (opts.link && opts.copy) throw fail('error.linkOrCopy')
   return opts.link ? 'link' : opts.copy ? 'copy' : opts.mode
 }
 
@@ -147,7 +94,15 @@ async function wordsFor(opts) {
 
 async function main(argv) {
   const [command = 'help', ...rest] = argv
+  if (command !== 'tasks' && (wantsHelp(rest) || (command === 'help' && rest[0] && !rest[0].startsWith('-')))) {
+    const about = command === 'help' ? rest.find((a) => !a.startsWith('-')) : command
+    const help = commandHelp(pickLanguage(flagValue(rest, 'lang')), about ?? command)
+    if (!help) throw fail('error.command', { command: about })
+    print(help)
+    return 0
+  }
   if (command === 'tasks') {
+    if (wantsHelp(rest)) rest.unshift('help')
     if (rest[0] === 'validate') {
       const opts = parseArgs(rest.slice(1))
       const target = opts._[0] || process.cwd()
@@ -175,7 +130,7 @@ async function main(argv) {
     const { main: tasks } = await import('../skills/task/scripts/tasks.mjs')
     return tasks(rest)
   }
-  const opts = parseArgs(rest)
+  const opts = parseArgs(rest, { command: command === 'guard' })
 
   switch (command) {
     case 'list': {
@@ -205,7 +160,7 @@ async function main(argv) {
       for (const n of notices) print(`note: ${n}`)
       const scope = scopeOf(opts)
       let source = null
-      if (opts.pack && opts._[0]) throw new Error('install takes a source or --pack, not both')
+      if (opts.pack && opts._[0]) throw fail('error.sourceOrPack')
       const from = opts.pack ? (await import('./lib/packs.mjs')).packSource(opts.pack) : opts._[0]
       if (from) {
         source = prepareSource(from)
@@ -294,8 +249,7 @@ async function main(argv) {
       const { pickLanguage, text } = await import('./lib/lang.mjs')
       const say = text(pickLanguage(opts.lang))
       if (opts.gone) {
-        if (opts.target || opts.targets || opts.skills || opts.project)
-          throw new Error('uninstall --gone takes no --target, --skills or --project: it forgets every deleted project')
+        if (opts.target || opts.targets || opts.skills || opts.project) throw fail('error.goneAlone')
         const { roots } = forgetGone({ dryRun: Boolean(opts['dry-run']) })
         const { display, homeDir } = await import('./lib/paths.mjs')
         print(`${opts['dry-run'] ? say('cli.dry') : ''}${say('uninstall.goneTitle')}`)
@@ -361,7 +315,7 @@ async function main(argv) {
         const { projectRoot } = await import('./lib/init.mjs')
         const { formatRuleFiles, ruleFiles, writeRuleFiles } = await import('./lib/rule-files.mjs')
         const agents = listArg(opts.agents) || []
-        if (!agents.length) throw new Error('rules --write needs --agents <a,b,...>')
+        if (!agents.length) throw fail('error.rulesAgents')
         const files = ruleFiles(REPO, { agents, tech: listArg(opts.tech) || [] })
         const dryRun = Boolean(opts['dry-run'])
         const result = writeRuleFiles(projectRoot(opts.project), files, { dryRun, force: Boolean(opts.force) })
@@ -675,9 +629,11 @@ async function main(argv) {
         else throw new Error(say('hooks.usageWorkRecord'))
         return 0
       }
+      const dryRun = Boolean(opts['dry-run'])
+      const dry = dryRun ? [say('hooks.dryRun')] : []
       if (action === 'install')
-        print(...installHook(project, { force: Boolean(opts.force), dryRun: Boolean(opts['dry-run']), say }).lines)
-      else if (action === 'uninstall') print(...uninstallHook(project, { dryRun: Boolean(opts['dry-run']), say }).lines)
+        print(...installHook(project, { force: Boolean(opts.force), dryRun, say }).lines, ...dry)
+      else if (action === 'uninstall') print(...uninstallHook(project, { dryRun, say }).lines, ...dry)
       else if (action === 'status') {
         const s = hookStatus(project)
         print(
@@ -847,18 +803,29 @@ async function main(argv) {
     }
 
     case 'eval': {
-      if (opts.static && (opts.agent || opts.live)) throw new Error('choose --static or --agent, not both')
-      if (opts.live && !opts.agent) throw new Error(`--live needs --agent ${Object.keys(EVAL_AGENTS).join('|')}`)
+      if (opts.static && (opts.agent || opts.live)) throw fail('error.evalStatic')
+      if (opts.live && !opts.agent) throw fail('error.evalLive', { list: Object.keys(EVAL_AGENTS).join('|') })
       const own = loadSkills(REPO)
+      if (opts._[0] === 'results') {
+        const report = await import('./lib/evals-report.mjs')
+        const say = await wordsFor(opts)
+        const dir = String(opts.out || report.RESULTS_DIR)
+        const rows = report.newestPerSkill(report.readResults(path.resolve(dir), say))
+        const names = own.map((s) => s.name)
+        if (opts.json) print(JSON.stringify(rows, null, 2))
+        else if (opts.markdown && rows.length) print(report.resultsMarkdown(rows, { names }).trimEnd())
+        else print(report.formatResults(rows, { dir, names }, say))
+        return rows.length ? 0 : 1
+      }
       let skills = own
       let only = listArg(opts.skill) || []
       if (opts['skills-dir']) {
         const dir = path.resolve(String(opts['skills-dir']))
-        if (!existsSync(dir)) throw new Error(`--skills-dir ${dir} does not exist`)
+        if (!existsSync(dir)) throw fail('error.evalDir', { path: dir })
         const outside = readdirSync(dir, { withFileTypes: true })
           .filter((e) => e.isDirectory() && existsSync(path.join(dir, e.name, 'SKILL.md')))
           .map((e) => loadSkill(path.join(dir, e.name)))
-        if (!outside.length) throw new Error(`--skills-dir ${dir} holds no skill folder with a SKILL.md`)
+        if (!outside.length) throw fail('error.evalDirEmpty', { path: dir })
         for (const skill of outside) {
           const problem = skillNameProblem(skill)
           if (problem) throw new Error(`--skills-dir: ${problem}`)
@@ -875,11 +842,11 @@ async function main(argv) {
         return results.every((r) => r.ok) ? 0 : 1
       }
       if (!EVAL_AGENTS[opts.agent])
-        throw new Error(`unknown agent "${opts.agent}" (use ${Object.keys(EVAL_AGENTS).join(', ')})`)
+        throw fail('error.evalAgent', { name: opts.agent, list: Object.keys(EVAL_AGENTS).join(', ') })
       const runs = opts.runs === undefined ? 1 : Number(opts.runs)
-      if (!Number.isInteger(runs) || runs < 1 || runs > 10) throw new Error('--runs takes a whole number from 1 to 10')
+      if (!Number.isInteger(runs) || runs < 1 || runs > 10) throw fail('error.evalRuns')
       const unknown = only.filter((n) => !skills.some((s) => s.name === n))
-      if (unknown.length) throw new Error(`unknown skill ${unknown.join(', ')}`)
+      if (unknown.length) throw fail('error.skillUnknown', { names: unknown.join(', ') })
       const { agentShell, livePlan, summarize, writeResults } = await import('./lib/evals-live.mjs')
       const marker = agentShell()
       if (marker)
@@ -901,7 +868,7 @@ async function main(argv) {
         keep: Boolean(opts.keep),
         ...trust
       })
-      const summary = summarize(results, { agent: opts.agent, runs })
+      const summary = { ...summarize(results, { agent: opts.agent, runs }), version: VERSION }
       const file = writeResults(path.resolve(String(opts.out || path.join('evals', 'results'))), summary)
       if (opts.json) print(JSON.stringify({ root, file, summary, results }, null, 2))
       for (const r of results.filter((x) => !x.ok && !x.baseline))
@@ -934,18 +901,27 @@ async function main(argv) {
     case 'help':
     case '--help':
     case '-h':
-      print(helpText(opts.lang))
+      print(helpText(pickLanguage(opts.lang), VERSION))
       return 0
 
     default:
-      throw new Error(`unknown command "${command}". Run: agent-skills help`)
+      throw fail('error.command', { command })
+  }
+}
+
+function errorLanguage(argv) {
+  if (argv.includes('--json')) return 'en'
+  try {
+    return pickLanguage(flagValue(argv, 'lang'))
+  } catch {
+    return 'en'
   }
 }
 
 try {
   process.exitCode = await main(process.argv.slice(2))
 } catch (error) {
-  const oneLine = String(error?.message ?? error)
+  const oneLine = errorText(error, errorLanguage(process.argv.slice(2)))
     .split('\n')
     .map((l) => l.trim())
     .filter(Boolean)

@@ -179,16 +179,51 @@ export function plain(html, limit = SUMMARY) {
   return text.length > limit ? `${text.slice(0, limit - 1).trimEnd()}…` : text;
 }
 
+const feedWord = (c) => c !== undefined && /[A-Za-z0-9_]/.test(c);
+const feedLower = (text) => text.replace(/[A-Z]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 32));
+
+function feedElements(text, name, { first = false, separated = false, tagsOnly = false } = {}) {
+  name = feedLower(name);
+  const lower = feedLower(text);
+  const found = [];
+  let search = 0;
+  for (;;) {
+    const start = lower.indexOf(`<${name}`, search);
+    if (start < 0) break;
+    const after = start + name.length + 1;
+    const next = text[after];
+    if (separated ? next !== '>' && !(next !== undefined && /\s/.test(next)) : feedWord(next)) {
+      search = start + 1;
+      continue;
+    }
+    const end = text.indexOf('>', after);
+    if (end < 0) break;
+    let attrs = text.slice(after, end);
+    if (tagsOnly) {
+      if (attrs.endsWith('/')) attrs = attrs.slice(0, -1);
+      found.push({ attrs });
+      search = end + 1;
+      continue;
+    }
+    const close = lower.indexOf(`</${name}>`, end + 1);
+    if (close < 0) break;
+    found.push({ attrs, body: text.slice(end + 1, close) });
+    if (first) break;
+    search = close + name.length + 3;
+  }
+  return found;
+}
+
 const tag = (block, names) => {
   for (const name of names) {
-    const m = block.match(new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)</${name}>`, 'i'));
-    if (m) return m[1];
+    const [m] = feedElements(block, name, { first: true, separated: true });
+    if (m) return m.body;
   }
   return '';
 };
 
 const atomLink = (block) => {
-  const links = [...block.matchAll(/<link\b([^>]*?)\/?>/gi)].map((m) => m[1]);
+  const links = feedElements(block, 'link', { tagsOnly: true }).map((m) => m.attrs);
   const attr = (attrs, name) => attrs.match(new RegExp(`\\b${name}\\s*=\\s*["']([^"']*)["']`, 'i'))?.[1];
   const alternate = links.find((a) => !attr(a, 'rel') || attr(a, 'rel') === 'alternate');
   return decode(attr(alternate || links[0] || '', 'href') || '');
@@ -196,7 +231,7 @@ const atomLink = (block) => {
 
 export function parseFeed(xml) {
   const text = String(xml);
-  const entries = [...text.matchAll(/<entry\b[^>]*>([\s\S]*?)<\/entry>/gi)].map((m) => m[1]);
+  const entries = feedElements(text, 'entry').map((m) => m.body);
   if (entries.length) {
     return entries.map((e) => ({
       title: plain(tag(e, ['title']), 300),
@@ -205,9 +240,9 @@ export function parseFeed(xml) {
       summary: plain(tag(e, ['summary', 'content']))
     }));
   }
-  return [...text.matchAll(/<item\b([^>]*)>([\s\S]*?)<\/item>/gi)].map((m) => {
-    const block = m[2];
-    const about = m[1].match(/rdf:about\s*=\s*["']([^"']*)["']/i)?.[1];
+  return feedElements(text, 'item').map((m) => {
+    const block = m.body;
+    const about = m.attrs.match(/rdf:about\s*=\s*["']([^"']*)["']/i)?.[1];
     let link = decode(tag(block, ['link'])).trim();
     if (!link) {
       const guid = decode(tag(block, ['guid'])).trim();
@@ -222,6 +257,18 @@ export function parseFeed(xml) {
   });
 }
 
+function withoutFinalSlashes(value) {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === '/') end -= 1;
+  return value.slice(0, end);
+}
+
+function withoutFinalPunctuation(value) {
+  let end = value.length;
+  while (end > 0 && '.,;:'.includes(value[end - 1])) end -= 1;
+  return value.slice(0, end);
+}
+
 export function normalizeLink(link) {
   try {
     const u = new URL(String(link).trim());
@@ -230,7 +277,7 @@ export function normalizeLink(link) {
     for (const key of [...u.searchParams.keys()]) if (/^(utm_|ref$|source$)/i.test(key)) u.searchParams.delete(key);
     u.searchParams.sort();
     const host = u.hostname.toLowerCase().replace(/^www\./, '');
-    const pathname = u.pathname.replace(/\/+$/, '') || '';
+    const pathname = withoutFinalSlashes(u.pathname) || '';
     return `${host}${pathname}${u.search}`;
   } catch {
     return null;
@@ -246,7 +293,7 @@ export function usedLinks(issuesDir) {
       const full = path.join(issuesDir, entry.name, file);
       if (!existsSync(full)) continue;
       for (const m of readFileSync(full, 'utf8').matchAll(/https?:\/\/[^\s)<>\]"']+/g)) {
-        const key = normalizeLink(m[0].replace(/[.,;:]+$/, ''));
+        const key = normalizeLink(withoutFinalPunctuation(m[0]));
         if (key) seen.add(key);
       }
     }

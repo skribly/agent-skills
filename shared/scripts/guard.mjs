@@ -354,6 +354,10 @@ function main() {
     process.stderr.write('Refused: guard received malformed JSON payload.\n')
     process.exit(2)
   }
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    process.stderr.write('Refused: guard received a payload that is not an object.\n')
+    process.exit(2)
+  }
   const cwd = typeof payload?.cwd === 'string' && payload.cwd ? payload.cwd : process.cwd()
   const decision = evaluateGuard(payload, { agent, currentBranch: branch ?? detectBranch(cwd), repoRoot: cwd })
   if (!decision.allow) {

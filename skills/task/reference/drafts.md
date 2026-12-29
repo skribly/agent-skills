@@ -8,7 +8,7 @@ Write the draft to a file, show it, change nothing in the tracker or the remote 
 - STATE.md (`Done`, `Checks`, `Decisions`) and TASK.md or SPEC.md acceptance criteria.
 - Free-text notes the user gave after the keyword (`/task 123 pr mention the API change`).
 
-## `pr`: `.tasks/<id>/PR.md`
+## `pr`: `<task>/PR.md`
 
 ```markdown
 <title in the commit convention, without trailing period>
@@ -27,10 +27,10 @@ Write the draft to a file, show it, change nothing in the tracker or the remote 
 ```
 
 Keep it short; reviewers skim. No "Generated with" lines or agent mentions. Then tell the user how to open it,
-e.g. `gh pr create --base <target> --title "<title>" --body-file .tasks/<id>/PR.md` or `glab mr create ...`.
+e.g. `gh pr create --base <target> --title "<title>" --body-file <task>/PR.md` or `glab mr create ...`.
 Run it only if the user asks.
 
-## `comment`: `.tasks/<id>/COMMENT.md`
+## `comment`: `<task>/COMMENT.md`
 
 `node scripts/tasks.mjs comment-draft <id>` creates the skeleton with the recent commits. Fill it for the
 reporter or PM, not for developers: what changed for them, where to check it (URL, steps), what is still open.

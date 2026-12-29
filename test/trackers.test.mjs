@@ -173,7 +173,7 @@ describe('task rendering and change detection', () => {
     const md = renderTask(task, new Date('2026-10-29T10:00:00Z'))
     assert.match(
       md,
-      /^# 482: Cart total ignores discount when quantity is zero\n\nhttps:\/\/redmine\.example\.test\/issues\/482\nStatus: In Progress/
+      /^# 482 — Cart total ignores discount when quantity is zero\n\n- Tracker: redmine \(https:\/\/redmine\.example\.test\/issues\/482\)\n- Status: In Progress\n/
     )
     assert.match(md, /## Attachments \(2\)/)
     assert.match(md, /## Comments \(1\)/)
@@ -497,7 +497,7 @@ describe('skribly adapter requests', () => {
         /Saved .*DOCS-12.*TASK\.md: DOCS-12 "Media library drops alt text on save" \[In progress\] · 2 comment\(s\) · 2 attachment\(s\)/
       )
       assert.equal(
-        JSON.parse(readFileSync(path.join(box.project, '.tasks', 'DOCS-12', '.fetch.json'), 'utf8')).tracker,
+        JSON.parse(readFileSync(path.join(box.project, '.skribly', 'tasks', 'DOCS-12', '.fetch.json'), 'utf8')).tracker,
         'skribly'
       )
     } finally {
@@ -612,7 +612,7 @@ describe('former skryba id and SKRYBA_TRACKER_* names keep working', () => {
       assert.equal(await exec(['fetch', 'DOCS-12']), 0, 'Tracker: skryba beats a configured Jira')
       assert.equal(calls[0].headers.Authorization, 'Bearer tok-old')
       assert.equal(
-        JSON.parse(readFileSync(path.join(box.project, '.tasks', 'DOCS-12', '.fetch.json'), 'utf8')).tracker,
+        JSON.parse(readFileSync(path.join(box.project, '.skribly', 'tasks', 'DOCS-12', '.fetch.json'), 'utf8')).tracker,
         'skribly'
       )
 
@@ -678,12 +678,12 @@ describe('tasks CLI (mocked tracker)', () => {
       const exec = (args) => run(args, { cwd: box.project, env, fetchImpl: fakeFetch(routes, calls), print })
 
       assert.equal(await exec(['fetch', '482']), 0)
-      const taskFile = path.join(box.project, '.tasks', '482', 'TASK.md')
+      const taskFile = path.join(box.project, '.skribly', 'tasks', '482', 'TASK.md')
       assert.ok(existsSync(taskFile))
       assert.match(out.join('\n'), /Saved .*TASK\.md: 482 "Cart total/)
       assert.equal(calls[0].headers['X-Redmine-API-Key'], 'test-key')
-      assert.match(readFileSync(path.join(box.project, '.git', 'info', 'exclude'), 'utf8'), /^\/\.tasks\/$/m)
-      assert.equal(git(['status', '--porcelain'], { cwd: box.project, env }), '', '.tasks/ stays out of git')
+      assert.match(readFileSync(path.join(box.project, '.git', 'info', 'exclude'), 'utf8'), /^\/\.skribly\/tasks\/$/m)
+      assert.equal(git(['status', '--porcelain'], { cwd: box.project, env }), '', '.skribly/tasks/ stays out of git')
 
       out.length = 0
       assert.equal(await exec(['fetch', '482']), 0)
@@ -706,7 +706,7 @@ describe('tasks CLI (mocked tracker)', () => {
 
       out.length = 0
       await exec(['comment-draft', '482'])
-      const draft = path.join(box.project, '.tasks', '482', 'COMMENT.md')
+      const draft = path.join(box.project, '.skribly', 'tasks', '482', 'COMMENT.md')
       assert.ok(existsSync(draft))
       writeFileSync(draft, '<!-- note -->\n## Done\n- Discount applied for zero quantity\n')
       await exec(['comment-draft', '482', '--post'])

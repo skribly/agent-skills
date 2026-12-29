@@ -123,7 +123,7 @@ export function parseYaml(text) {
     lines.push(raw);
   }
   const items = lines.map((raw) => {
-    const content = stripComment(raw).replace(/\s+$/, '');
+    const content = stripComment(raw).trimEnd();
     return { indent: raw.length - raw.trimStart().length, content: content.trim(), raw };
   });
   let i = 0;

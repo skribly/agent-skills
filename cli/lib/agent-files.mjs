@@ -41,7 +41,7 @@ import {
 import path from 'node:path'
 import { AGENTS, INSTRUCTION_AGENTS, INSTRUCTION_FILES, planTarget } from './adapters.mjs'
 import { copyDir, JUNK, removePath } from './installer.mjs'
-import { text } from './lang.mjs'
+import { fail, text } from './lang.mjs'
 import { REPO } from './paths.mjs'
 import { loadSkills } from './skills.mjs'
 
@@ -204,7 +204,7 @@ export function planItems({ root, repo = REPO, names = [], agents = [], env = pr
   const all = loadSkills(repo)
   const selected = names === 'all' ? all : all.filter((s) => names.includes(s.name))
   const unknown = names === 'all' ? [] : names.filter((n) => !all.some((s) => s.name === n))
-  if (unknown.length) throw new Error(`unknown skill ${unknown.join(', ')} (see: agent-skills list)`)
+  if (unknown.length) throw fail('error.skillUnknown', { names: unknown.join(', ') })
   for (const agent of INSTRUCTION_AGENTS) {
     if (INSTRUCTION_FILES[agent].skills === 'own' && !agents.includes(agent)) continue
     for (const skill of selected) {
@@ -320,7 +320,7 @@ function applyItem(real, item) {
   const problems = [item.rel, ...(item.state === 'hand' ? [`${item.rel}${BACKUP_SUFFIX}`] : [])]
     .map((rel) => containmentProblem(real, rel))
     .filter(Boolean)
-  if (problems.length) throw new Error(`refusing to change ${item.rel}: ${problems[0]}`)
+  if (problems.length) throw fail('error.refuseChange', { file: item.rel, reason: problems[0] })
   if (item.state === 'hand') {
     removePath(`${file}${BACKUP_SUFFIX}`)
     renameSync(file, `${file}${BACKUP_SUFFIX}`)

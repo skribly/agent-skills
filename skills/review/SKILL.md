@@ -22,7 +22,7 @@ Project first: read `.skribly/project.json` and `.skribly/lessons.md` when they 
 - Read the diff file by file (`git diff <base> -- <file>`), then only the code needed to judge it: callers, types, the function around the hunk. Grep before opening whole files.
 - Lessons: `node scripts/lessons.mjs for-diff --base <base>` prints only the lessons for the changed files; check the diff against them.
 - Rules: with the agent-skills CLI at hand, `agent-skills rules --check --files <changed files>` prints each rule hit with file, line and source; else read the rule files `rules --write` put in the project. Report hits as findings.
-- Active task: check the diff against the acceptance criteria in `.tasks/<id>/SPEC.md` or TASK.md.
+- Active task: check the diff against the acceptance criteria in SPEC.md or TASK.md of `.skribly/tasks/<id>/` (older: `.tasks/<id>/`).
 
 ## Look for, in this order
 

@@ -33,7 +33,7 @@ import { codexHook } from './codex-hook.mjs'
 import { insideProject, objectAt, readJsonObject, writeJsonObject } from './json-file.mjs'
 import { runSync } from '../../shared/scripts/launch.mjs'
 import { REPO } from './paths.mjs'
-import { text } from './lang.mjs'
+import { fail, text } from './lang.mjs'
 
 const MARK = 'delete-guard.mjs'
 const GUARD = '.agents/hooks/delete-guard.mjs'
@@ -370,7 +370,7 @@ function agentsOf(value, known, fallback) {
     .filter(Boolean)
   if (list.includes('all')) return known
   const bad = list.filter((a) => !known.includes(a))
-  if (bad.length) throw new Error(`no hook support known for: ${bad.join(', ')} (known: ${known.join(', ')})`)
+  if (bad.length) throw fail('error.hookAgents', { names: bad.join(', '), list: known.join(', ') })
   return list
 }
 

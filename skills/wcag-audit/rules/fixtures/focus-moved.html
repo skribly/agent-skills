@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Focus trap fixture</title>
+    <style>
+      body { margin: 0; padding: 20px; font: 16px/20px sans-serif; }
+      button { width: 120px; height: 32px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <button id="outside-one">One</button>
+      <button id="outside-two">Two</button>
+    </main>
+    <div role="dialog" aria-label="Offer" id="offer">
+      <button id="close-offer">Close</button>
+      <div role="group" aria-label="Theme"><button id="theme-light">Light</button> <button id="theme-dark">Dark</button></div>
+    </div>
+    <script>
+      const offer = document.getElementById('offer')
+      document.addEventListener('focusin', (event) => {
+        if (!offer.contains(event.target)) document.getElementById('close-offer').focus()
+        if (event.target.id === 'theme-dark') document.getElementById('theme-light').focus()
+      })
+    </script>
+  </body>
+</html>

@@ -32,6 +32,15 @@ const VERB = [
   [/^(bump|upgrade|update dependency|deps)/i, 'deps']
 ];
 
+function withoutPullRequest(text) {
+  let end = text.trimEnd().length;
+  if (end === 0 || text[end - 1] !== ')') return text;
+  let start = end - 1;
+  while (start > 0 && text[start - 1] >= '0' && text[start - 1] <= '9') start -= 1;
+  if (start === end - 1 || start < 2 || text[start - 1] !== '#' || text[start - 2] !== '(') return text;
+  return text.slice(0, start - 2).trimEnd();
+}
+
 export function classify(subject, body = '') {
   const m = subject.match(CONVENTIONAL);
   const refs = [...new Set([...`${subject} ${body}`.matchAll(/(?:^|[\s(])(#\d+|[A-Z][A-Z0-9]+-\d+)\b/g)].map((x) => x[1]))];
@@ -47,7 +56,7 @@ export function classify(subject, body = '') {
   } else {
     type = VERB.find(([re]) => re.test(subject))?.[1] || 'other';
   }
-  text = text.replace(/\s*\((#\d+)\)\s*$/, '').replace(/^[a-z]/, (c) => c.toUpperCase());
+  text = withoutPullRequest(text).replace(/^[a-z]/, (c) => c.toUpperCase());
   const note = breaking ? (body.match(/^BREAKING[ -]CHANGE:\s*([\s\S]*?)(\n\n|$)/m)?.[1] || '').trim() : '';
   return { type, scope, text, refs, breaking, note };
 }

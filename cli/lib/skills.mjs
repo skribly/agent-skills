@@ -182,15 +182,32 @@ const filesUnder = (dir) => {
   )
 }
 
+const isLinkSpace = (char) => /\s/.test(char)
+
+function* linkTargets(text) {
+  let at = text.indexOf('](')
+  while (at >= 0) {
+    const start = at + 2
+    let end = start
+    while (end < text.length && text[end] !== ')' && !isLinkSpace(text[end])) end += 1
+    if (end > start && text[end] === ')') {
+      yield text.slice(start, end)
+      at = text.indexOf('](', end + 1)
+    } else {
+      at = text.indexOf('](', end)
+    }
+  }
+}
+
 export function brokenLinks(file) {
   const text = readFileSync(file, 'utf8')
     .replace(/```[\s\S]*?```/g, '')
     .replace(/`[^`\n]*`/g, '')
   const missing = []
-  for (const m of text.matchAll(/\]\(([^)\s]+)\)/g)) {
-    const target = m[1].split('#')[0]
+  for (const value of linkTargets(text)) {
+    const target = value.split('#')[0]
     if (!target || /^[a-z]+:/i.test(target) || target.startsWith('/')) continue
-    if (!existsSync(path.resolve(path.dirname(file), target))) missing.push(m[1])
+    if (!existsSync(path.resolve(path.dirname(file), target))) missing.push(value)
   }
   return missing
 }

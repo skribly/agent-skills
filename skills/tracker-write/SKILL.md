@@ -18,7 +18,7 @@ Project first: read `.skribly/project.json` and `.skribly/lessons.md` when they 
 ## Steps
 
 1. Ask or infer what to write and for whom: a client or PM (plain words, no code), a reviewer (what changed and how to check), a teammate (the hand-off).
-2. Gather only the facts you need: `.tasks/<id>/` files, `git diff <base>...HEAD --stat`, the check results, the tracker's last comments.
+2. Gather only the facts you need: the files of `.skribly/tasks/<id>/` (older: `.tasks/<id>/`), `git diff <base>...HEAD --stat`, the check results, the tracker's last comments.
 3. Draft it in the `writing` skill's style:
    - **Issue**: title, what happens, what should happen, steps or context, acceptance criteria.
    - **Comment**: the news first (done, blocked, question), then the details, then what you need from them.

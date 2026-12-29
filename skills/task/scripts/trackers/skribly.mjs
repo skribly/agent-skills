@@ -3,9 +3,9 @@
  * It configures authenticated REST requests and formats issue fields and comments.
  * Skribly Tracker REST API v1 (JSON, Markdown bodies). Auth: Sanctum personal access token (Bearer).
  */
-import { clean, oneLine } from '../lib/text.mjs';
+import { clean, oneLine, withoutFinalSlashes } from '../lib/text.mjs';
 
-const base = (c) => String(c.SKRIBLY_TRACKER_URL || '').replace(/\/+$/, '');
+const base = (c) => withoutFinalSlashes(String(c.SKRIBLY_TRACKER_URL || ''));
 const api = (c) => `${base(c)}/api/v1`;
 const authHeaders = (c) => ({ Authorization: `Bearer ${c.SKRIBLY_TRACKER_TOKEN}` });
 const headers = (c) => ({ ...authHeaders(c), Accept: 'application/json' });

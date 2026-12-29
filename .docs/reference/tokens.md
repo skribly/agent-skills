@@ -14,7 +14,7 @@ The estimate is characters / 4, the rule of thumb of the `token-saver` skill. Th
 - **On demand**: the other `reference/*.md` files, read only when a step needs them.
 - **Stacks**: the project stacks a skill fits (`metadata.stacks`); `general` skills fit every project.
 
-Totals for 60 skills: listing 8022 tokens, runs 56443 tokens, on demand 25999 tokens.
+Totals for 60 skills: listing 8025 tokens, runs 56649 tokens, on demand 26014 tokens.
 
 | Skill | Stacks | Listing | Run | Budget | On demand |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -23,9 +23,9 @@ Totals for 60 skills: listing 8022 tokens, runs 56443 tokens, on demand 25999 to
 | [api-tests](../../skills/api-tests/SKILL.md) | backend | 116 | 886 | 1050 | 728 |
 | [backend-tests](../../skills/backend-tests/SKILL.md) | backend | 131 | 887 | 1050 | 901 |
 | [blast-radius](../../skills/blast-radius/SKILL.md) | general | 120 | 500 | 600 | 0 |
-| [browser-check](../../skills/browser-check/SKILL.md) | web | 116 | 668 | 800 | 0 |
+| [browser-check](../../skills/browser-check/SKILL.md) | web | 116 | 670 | 800 | 0 |
 | [ci-setup](../../skills/ci-setup/SKILL.md) | general | 124 | 898 | 1050 | 1578 |
-| [commit](../../skills/commit/SKILL.md) | general | 125 | 771 | 900 | 1494 |
+| [commit](../../skills/commit/SKILL.md) | general | 125 | 771 | 900 | 1509 |
 | [correct](../../skills/correct/SKILL.md) | general | 109 | 388 | 450 | 0 |
 | [db-migrations](../../skills/db-migrations/SKILL.md) | database | 130 | 890 | 1050 | 806 |
 | [debug](../../skills/debug/SKILL.md) | general | 111 | 819 | 950 | 0 |
@@ -36,18 +36,18 @@ Totals for 60 skills: listing 8022 tokens, runs 56443 tokens, on demand 25999 to
 | [docs-sync](../../skills/docs-sync/SKILL.md) | general | 126 | 1088 | 1300 | 0 |
 | [e2e-check](../../skills/e2e-check/SKILL.md) | web | 132 | 1081 | 1250 | 0 |
 | [e2e-tests](../../skills/e2e-tests/SKILL.md) | web | 107 | 813 | 950 | 543 |
-| [estimate](../../skills/estimate/SKILL.md) | general | 117 | 660 | 750 | 0 |
+| [estimate](../../skills/estimate/SKILL.md) | general | 117 | 672 | 750 | 0 |
 | [framework-guide](../../skills/framework-guide/SKILL.md) | general | 175 | 795 | 850 | 7965 |
 | [gate-convention](../../skills/gate-convention/SKILL.md) | general | 156 | 980 | 1150 | 0 |
 | [guide-tests](../../skills/guide-tests/SKILL.md) | general | 145 | 1245 | 1400 | 0 |
-| [handoff](../../skills/handoff/SKILL.md) | general | 98 | 783 | 900 | 0 |
+| [handoff](../../skills/handoff/SKILL.md) | general | 99 | 856 | 900 | 0 |
 | [i18n](../../skills/i18n/SKILL.md) | web | 115 | 805 | 950 | 0 |
 | [improve](../../skills/improve/SKILL.md) | general | 111 | 488 | 500 | 0 |
 | [learn](../../skills/learn/SKILL.md) | general | 157 | 883 | 1050 | 0 |
 | [load-test](../../skills/load-test/SKILL.md) | backend | 121 | 807 | 950 | 0 |
 | [merge](../../skills/merge/SKILL.md) | general | 129 | 545 | 650 | 0 |
 | [newsletter](../../skills/newsletter/SKILL.md) | general | 187 | 1988 | 2250 | 1212 |
-| [orchestrate](../../skills/orchestrate/SKILL.md) | general | 153 | 1216 | 1400 | 0 |
+| [orchestrate](../../skills/orchestrate/SKILL.md) | general | 153 | 1218 | 1400 | 0 |
 | [pagespeed](../../skills/pagespeed/SKILL.md) | web | 118 | 845 | 1000 | 954 |
 | [perf-backend](../../skills/perf-backend/SKILL.md) | backend | 132 | 928 | 1100 | 805 |
 | [plan](../../skills/plan/SKILL.md) | general | 107 | 630 | 750 | 0 |
@@ -58,9 +58,9 @@ Totals for 60 skills: listing 8022 tokens, runs 56443 tokens, on demand 25999 to
 | [record-docs](../../skills/record-docs/SKILL.md) | general | 132 | 488 | 550 | 0 |
 | [refactor](../../skills/refactor/SKILL.md) | general | 128 | 902 | 1050 | 0 |
 | [release](../../skills/release/SKILL.md) | general | 142 | 850 | 1000 | 0 |
-| [release-notes](../../skills/release-notes/SKILL.md) | general | 119 | 730 | 850 | 0 |
-| [report](../../skills/report/SKILL.md) | general | 112 | 487 | 500 | 0 |
-| [review](../../skills/review/SKILL.md) | general | 166 | 1066 | 1100 | 1123 |
+| [release-notes](../../skills/release-notes/SKILL.md) | general | 119 | 732 | 850 | 0 |
+| [report](../../skills/report/SKILL.md) | general | 112 | 486 | 500 | 0 |
+| [review](../../skills/review/SKILL.md) | general | 166 | 1075 | 1100 | 1123 |
 | [run-step](../../skills/run-step/SKILL.md) | general | 136 | 1354 | 1600 | 0 |
 | [security-audit](../../skills/security-audit/SKILL.md) | general | 139 | 1642 | 1850 | 0 |
 | [seed](../../skills/seed/SKILL.md) | skribly-app | 152 | 1232 | 1450 | 0 |
@@ -68,13 +68,13 @@ Totals for 60 skills: listing 8022 tokens, runs 56443 tokens, on demand 25999 to
 | [slice](../../skills/slice/SKILL.md) | skribly-app | 177 | 1527 | 1800 | 804 |
 | [spec](../../skills/spec/SKILL.md) | general | 150 | 1132 | 1300 | 0 |
 | [standard](../../skills/standard/SKILL.md) | general | 156 | 1367 | 1550 | 1762 |
-| [task](../../skills/task/SKILL.md) | general | 136 | 2030 | 2200 | 1825 |
+| [task](../../skills/task/SKILL.md) | general | 138 | 2076 | 2200 | 1825 |
 | [test-loop](../../skills/test-loop/SKILL.md) | general | 109 | 811 | 950 | 0 |
 | [token-saver](../../skills/token-saver/SKILL.md) | general | 105 | 772 | 900 | 0 |
-| [tracker-write](../../skills/tracker-write/SKILL.md) | general | 123 | 472 | 550 | 0 |
+| [tracker-write](../../skills/tracker-write/SKILL.md) | general | 123 | 482 | 550 | 0 |
 | [train-skills](../../skills/train-skills/SKILL.md) | general | 186 | 1012 | 1150 | 0 |
 | [upgrade](../../skills/upgrade/SKILL.md) | general | 130 | 935 | 1100 | 0 |
 | [verify](../../skills/verify/SKILL.md) | general | 135 | 669 | 700 | 0 |
 | [vet-dependency](../../skills/vet-dependency/SKILL.md) | general | 167 | 962 | 1000 | 0 |
-| [wcag-audit](../../skills/wcag-audit/SKILL.md) | web | 104 | 798 | 850 | 1281 |
+| [wcag-audit](../../skills/wcag-audit/SKILL.md) | web | 104 | 849 | 850 | 1281 |
 | [writing](../../skills/writing/SKILL.md) | general | 134 | 1357 | 1600 | 580 |

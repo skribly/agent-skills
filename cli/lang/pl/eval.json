@@ -11,5 +11,19 @@
   "eval.fail": "błąd",
   "eval.skip": "pominięto",
   "eval.summary": "ewaluacja statyczna: umiejętności {skills}, z błędem {failed}; zapytania {passed}/{prompts}, kontrole {checks}/{total}{skipped}",
-  "eval.summarySkipped": ", pominięte: {count} (poza tym repozytorium; --allow-checks je uruchamia)"
+  "eval.summarySkipped": ", pominięte: {count} (poza tym repozytorium; --allow-checks je uruchamia)",
+  "eval.resultsNone": "brak wyników ewaluacji na żywo w {dir}. Uruchamia ją człowiek: agent-skills eval --live --agent claude --out {dir}",
+  "eval.resultsBad": "{file} nie jest plikiem wyników ewaluacji na żywo: {reason}",
+  "eval.resultsAgent": "{agent}: zaliczone {passed} z {total} zapytań i przypadków ({rate}); na przypadek {tokens} tokenów, {cost} USD wobec przebiegu bez skilla",
+  "eval.resultsSkill": "skill",
+  "eval.resultsPrompts": "zapytania",
+  "eval.resultsWith": "ze skillem",
+  "eval.resultsWithout": "bez skilla",
+  "eval.resultsTokens": "tokeny",
+  "eval.resultsCost": "USD",
+  "eval.resultsRuns": "przebiegi",
+  "eval.resultsVersion": "wersja",
+  "eval.resultsDate": "data",
+  "eval.resultsNote": "Najnowszy przebieg każdego skilla. ~ to koszt oszacowany z cennika, - oznacza brak pomiaru.",
+  "eval.resultsMissing": "Jeszcze bez pomiaru: {count} z {total} skilli."
 }
