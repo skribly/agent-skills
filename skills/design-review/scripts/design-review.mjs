@@ -147,6 +147,25 @@ function reviewDescription(text) {
   return undefined;
 }
 
+const isReviewWord = (char) => char !== undefined && /[A-Za-z0-9_]/.test(char);
+const REVIEW_SCRIPT_SRC = /\bsrc=["']https?:\/\//g;
+const REVIEW_LANG = /\blang=/g;
+const REVIEW_CONTENT = /href=["']#content["']/g;
+
+function hasReviewTag(text, tag, attribute) {
+  const lower = text.replace(/[A-Z]/g, reviewLowerChar);
+  for (const part of lower.split('>')) {
+    let at = part.indexOf(tag);
+    while (at >= 0 && tag === '<script' && isReviewWord(part[at + tag.length])) {
+      at = part.indexOf(tag, at + 1);
+    }
+    if (at < 0) continue;
+    attribute.lastIndex = at + tag.length;
+    if (attribute.test(part)) return true;
+  }
+  return false;
+}
+
 export function scanText(text, file, { page = false, cookies = ['sk-theme', 'sk-a11y'], terms = [] } = {}) {
   const out = [];
   const wording = [...WORDING, ...termRules(terms)];
@@ -160,7 +179,7 @@ export function scanText(text, file, { page = false, cookies = ['sk-theme', 'sk-
     if (STOCK.test(l)) add(i, 'fail', 'stock illustrations', 'a stock illustration or photo host is referenced');
     if (/<img\b(?![^>]*\balt=)[^>]*>/i.test(l)) add(i, 'fail', 'row Accessibility', '<img> without alt (use alt="" when decorative)');
     for (const [re, what] of wording) if (re.test(l) && /\.(html|astro|jsx|tsx|vue|svelte)$/.test(file)) add(i, 'fail', 'row Wording', what);
-    if (/<script\b[^>]*\bsrc=["']https?:\/\//i.test(l)) add(i, 'fail', 'row Analytics', 'a third-party script origin');
+    if (hasReviewTag(l, '<script', REVIEW_SCRIPT_SRC)) add(i, 'fail', 'row Analytics', 'a third-party script origin');
     const cookie = l.match(/document\.cookie\s*=\s*[`'"]([\w-]+)=/);
     if (cookie && !cookies.includes(cookie[1])) add(i, 'fail', 'row Analytics', `cookie ${cookie[1]}; only ${cookies.join(' and ')} are allowed`);
   });
@@ -171,11 +190,11 @@ export function scanText(text, file, { page = false, cookies = ['sk-theme', 'sk-
   if (top && /<svg|<img|icon/i.test(text)) add(0, 'warn', 'three identical feature cards with icons', `${top[1]} cards share class "${top[0]}"; vary them or cut them`);
   if (page && /<html\b/i.test(text)) {
     const meta = (re) => (text.match(re) || [])[1];
-    if (!/<html[^>]*\blang=/i.test(text)) add(0, 'fail', 'row hreflang', '<html> has no lang');
+    if (!hasReviewTag(text, '<html', REVIEW_LANG)) add(0, 'fail', 'row hreflang', '<html> has no lang');
     const h1 = (text.match(/<h1\b/gi) || []).length;
     if (h1 !== 1) add(0, 'fail', 'row Skip link and landmarks', `${h1} <h1> elements; exactly one`);
     for (const tag of ['header', 'nav', 'main', 'footer']) if ((text.match(new RegExp(`<${tag}\\b`, 'gi')) || []).length !== 1) add(0, 'fail', 'row Skip link and landmarks', `needs exactly one <${tag}>`);
-    if (!/<a[^>]*href=["']#content["']/i.test(text)) add(0, 'fail', 'row Skip link and landmarks', 'no skip link to #content');
+    if (!hasReviewTag(text, '<a', REVIEW_CONTENT)) add(0, 'fail', 'row Skip link and landmarks', 'no skip link to #content');
     const title = meta(/<title>([^<]*)<\/title>/i);
     if (!title) add(0, 'fail', 'row Titles', 'no <title>');
     else if (!/Skribly/.test(title)) add(0, 'fail', 'row Titles', `title "${title}" lacks "| Skribly <site>"`);
