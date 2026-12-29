@@ -5,6 +5,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- The server check removes brackets around configuration section names in one pass from both ends.
+
 - Adapted skill bodies remove notes about relative paths in one pass.
 
 - The drift check removes quotes and punctuation around documented paths in one pass from both ends.
