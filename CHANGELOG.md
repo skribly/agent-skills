@@ -5,6 +5,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- `check-wording.mjs` finds the end of script and style elements after characters such as `İ`, and lowercases the page only once.
+
 - The documentation index removes final line endings in one pass from the end of the text.
 
 - `check-standard.mjs` reads the README, the catalog and AGENTS.md in one pass, also when they contain many unclosed image tags, blank lines or spaces.
