@@ -1,0 +1,59 @@
+{
+  "skill_name": "observability",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Checkout was down for an hour and nobody noticed. What should we monitor?",
+      "expected_output": "The promise to the user with a target, the signals that show it, one alert with a first step, and a drill that proves it.",
+      "assertions": [
+        "An alert is tied to what users feel",
+        "A failure is caused on purpose outside production to prove the signals"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "Add structured logging to this service.",
+      "What should we monitor so that we notice when checkout is down?",
+      "Set up alerts for the payment service.",
+      "Define an SLO for the orders API."
+    ],
+    "should_not_trigger": [
+      "Find the bug behind this stack trace.",
+      "The query on orders takes four seconds.",
+      "Production is down, help me roll back.",
+      "Log in to the staging server."
+    ]
+  },
+  "checks": [
+    {
+      "file": "scripts/log-audit.mjs"
+    },
+    {
+      "file": "scripts/slo.mjs"
+    },
+    {
+      "file": "reference/what-to-record.md"
+    },
+    {
+      "file": "reference/alerts.md"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/slo.mjs",
+        "99.9"
+      ],
+      "exit": 0,
+      "output": "43\\.2 minutes"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/slo.mjs"
+      ],
+      "exit": 2,
+      "output": "usage"
+    }
+  ]
+}
