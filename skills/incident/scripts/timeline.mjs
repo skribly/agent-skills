@@ -6,32 +6,49 @@
  * time), sorted, with its source, as a Markdown table for templates/POSTMORTEM.md. A note line whose text starts with
  * one of the words started, detected, acknowledged, mitigated or resolved (or "event: ...") marks that moment, and
  * the script works out the times between them. `suspects` lists what reached the branch before the start, newest first.
- * Tokens and passwords pasted into the notes are masked. Nothing is written.
+ * Tokens, passwords, keys and logins in addresses are masked, in notes and in commit messages; the masking knows the
+ * usual forms, not every one, so read the table before you share it. Nothing is written.
  * Usage: node timeline.mjs <notes.md...> --date <YYYY-MM-DD> [--offset +02:00] [--hours 24] [--json]
  *        node timeline.mjs suspects --before <ISO time> [--hours 24] [--path <folder>] [--json]
  *        exit 0, or 2 for wrong usage or no line with a time
  */
 import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { git, readArgs, repoRoot } from './diff-lines.mjs';
+import { git, hasCommit, readArgs, repoRoot } from './diff-lines.mjs';
 
 const EVENTS = ['started', 'detected', 'acknowledged', 'mitigated', 'resolved'];
 const OFFSET = /^[+-](?:0\d|1[0-4]):[0-5]\d$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const STAMP = /^[\s>*|-]{0,10}\[?(\d{4}-\d{2}-\d{2})[T ](\d{1,2}:\d{2}(?::\d{2})?)(?:\.\d{1,6})?\s?(Z|UTC|[+-]\d{2}:?\d{2})?\]?[\s|:,-]{0,5}(.*)$/;
 const CLOCK = /^[\s>*|-]{0,10}\[?(\d{1,2}:\d{2}(?::\d{2})?)\]?[\s|:,-]{0,5}(.*)$/;
-const SECRET = /\b((?:password|passwd|token|secret|api[_-]?key|authorization|bearer)\b\s?[:=]?\s?)(\S{6,})/gi;
+const NAMES = 'password|passwd|passphrase|pwd|secret|token|credentials?|cookie|api[_-]?key|access[_-]?key|private[_-]?key|signing[_-]?key|encryption[_-]?key|client[_-]?key';
+const QUOTE = '\\\\{0,8}["\']';
+const VALUE = '(?<slashes>\\\\{1,8})(?<quote>["\']).*?(?:(?<!\\\\)\\k<slashes>\\k<quote>|$)|"(?:[^"\\\\]|\\\\.)*"?|\'(?:[^\'\\\\]|\\\\.)*\'?|\\S+';
+const PLAIN = 'expir(?:ed|es|y|ing|ation)|rotat(?:ed|ion|ing)|refresh(?:ed|es|ing)?|renew(?:ed|al)|revoked|invalid|missing|leaked|changed|rejected|required|incorrect|failed|failure|errors|bucket|service|server|manager|storage|header|banner|policy|length|validation|endpoint';
+const SECRETS = [
+  [/-----BEGIN [A-Z ]{0,40}PRIVATE KEY.*/g, '***'],
+  [/([a-z][a-z0-9+.-]{0,20}:\/\/)[^\s/]{1,500}@/gi, '$1***@'],
+  [new RegExp(`((?:authorization|cookies?)(?:${QUOTE})?\\s{0,3}[:=]\\s{0,3}).+`, 'gi'), '$1***'],
+  [/\b(bearer\s{1,3})\S{6,}/gi, '$1***'],
+  [new RegExp(`((?:${NAMES})[\\w-]{0,40}(?:${QUOTE})?\\s{0,3}(?:=>|[:=])\\s{0,3})(?:${VALUE})`, 'gi'), '$1***'],
+  [new RegExp(`(--[\\w-]{0,40}(?:${NAMES})[\\w-]{0,40}\\s{1,3})(?:${VALUE})`, 'gi'), '$1***'],
+  [new RegExp(`((?:${NAMES})\\s{1,3}(?:(?:is|was|to)[\\s:]{1,4})?)(?!(?:${PLAIN})(?:[\\s.,;:!?)]|$))\\S{6,}`, 'gi'), '$1***'],
+  [/([?&](?:key|sig|signature|auth|code|session|sid)=)[^\s&]+/gi, '$1***'],
+  [/\beyJ[\w-]{5,}(?:\.[\w-]+){0,4}/g, '***'],
+  [/\b(?:gh[pousr]_|github_pat_|glpat-|npm_|xox[abeoprs]-|sk-|sk_live_|sk_test_|rk_live_|whsec_|AIza)[\w-]{10,}/g, '***'],
+  [/\b(?:AKIA|ASIA)[0-9A-Z]{12,}\b/g, '***']
+];
 
 const zone = (raw) => (!raw || raw === 'Z' || raw === 'UTC' ? 'Z' : raw.includes(':') ? raw : `${raw.slice(0, 3)}:${raw.slice(3)}`);
 const clock = (raw) => (raw.length === 4 || raw.length === 7 ? `0${raw}` : raw);
-export const mask = (text) => text.replace(SECRET, '$1***');
+export const mask = (text) => SECRETS.reduce((out, [re, to]) => out.replace(re, to), text);
 
 export function parseNotes(text, { date, offset = 'Z', source = 'notes' }) {
   const out = [];
   let day = date;
   let last = null;
   for (const raw of text.split(/\r?\n/)) {
-    const line = raw.slice(0, 1000);
+    const line = mask(raw.slice(0, 20000)).slice(0, 1000);
     const full = line.match(STAMP);
     const short = !full && line.match(CLOCK);
     if (!full && !short) continue;
@@ -43,7 +60,7 @@ export function parseNotes(text, { date, offset = 'Z', source = 'notes' }) {
       at += 86400000;
     }
     last = at;
-    const text_ = mask((full ? full[4] : short[2]).replace(/\s?\|\s?$/, '').trim());
+    const text_ = (full ? full[4] : short[2]).replace(/\s?\|\s?$/, '').trim();
     const word = text_.toLowerCase().replace(/^event:\s?/, '').match(/^[a-z]+/)?.[0];
     if (text_) out.push({ at, source, text: text_, event: EVENTS.includes(word) ? word : undefined });
   }
@@ -53,12 +70,13 @@ export function parseNotes(text, { date, offset = 'Z', source = 'notes' }) {
 export function commits(root, since, until, folder) {
   const args = ['log', '--first-parent', `--since=${new Date(since).toISOString()}`, `--until=${new Date(until).toISOString()}`, '--format=%ct%x09%h%x09%D%x09%s', '--'];
   if (folder) args.push(folder);
+  if (!hasCommit(root)) return [];
   let text = '';
-  try { text = git(args, root); } catch { return []; }
+  try { text = git(args, root); } catch { throw new Error('reading the commits failed (git log)'); }
   return text.split('\n').filter(Boolean).map((l) => {
     const [time, sha, refs, ...subject] = l.split('\t');
     const tag = refs.split(', ').find((r) => r.startsWith('tag: '))?.slice(5);
-    return { at: Number(time) * 1000, source: tag ? `release ${tag}` : 'commit', text: mask(`${sha} ${subject.join(' ')}`.slice(0, 160)) };
+    return { at: Number(time) * 1000, source: tag ? `release ${tag}` : 'commit', text: mask(`${sha} ${subject.join(' ')}`.slice(0, 20000)).slice(0, 160) };
   });
 }
 

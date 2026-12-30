@@ -23,7 +23,7 @@ import { hintsOf } from '../skills/spec/scripts/spec.mjs'
 
 const PIECES = [
   ' ', '\t', '(', '((', '"', '`', "'", '{', '[', '/*', '--', '- ', '1', '1.', 'a', 'a ', 'a.', 'a(', '0:0', '#', '|', '*', '\\',
-  '$_', 'SELECT ', 'query("', 'exec(`', 'token', 'password=', 'md5(', 'catch (e) {', 'console.log(', 'logger.info("', 'export const a = (',
+  '$_', 'SELECT ', 'query("', 'exec(`', 'token', 'password=', 'token ', 'Authorization: ', 'bearer ', 'cookie', 'a://', 'eyJaaaaa.', '--token ', 'password is ', '\\"password\\":\\"', 'password=\\"', '\\"', 'md5(', 'catch (e) {', 'console.log(', 'logger.info("', 'export const a = (',
   "test('", 'expect(', 'CREATE TABLE a (', 'REFERENCES a (', 'ALTER TABLE ', '    at a (', 'File "', '#0 ', 'Seq Scan on a  (', 'rows=', '- `a/', 'Check: ', '1. a - ', '1,000'
 ] // prettier-ignore
 const lined = (text) => text.split('\n').map((t, i) => ({ line: i + 1, text: t }))

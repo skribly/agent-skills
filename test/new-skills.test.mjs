@@ -217,8 +217,69 @@ describe('timeline.mjs', () => {
     assert.deepEqual(spans(notes), [{ name: 'time to mitigate', minutes: 20 }])
   })
 
-  it('masks what looks like a secret', () => {
-    assert.equal(mask(`used token=${'x'.repeat(12)} for it`), 'used token=*** for it')
+  it('masks the usual forms of a secret', () => {
+    const x = 'Zx9'.repeat(8)
+    const jwt = `${'ey'}J${x}.${x}.${x}`
+    const forms = {
+      'header, bearer': `Authorization: Bearer ${x}`,
+      'header, basic': `authorization: Basic ${x}==`,
+      'header in JSON': `{"Authorization": "Bearer ${x}"}`,
+      'header without a scheme': `Authorization: ${x}`,
+      'bearer alone': `sent bearer ${x}`,
+      cookie: `Cookie: a=${x}; sid=${x}`,
+      'environment variable': `DB_PASSWORD=${x}`,
+      'variable with a suffix': `export API_KEY_PROD='${x}'`,
+      'short value': `password=${x.slice(0, 3)}`,
+      'JSON pair': `{"password": "${x} ${x}", "a": 1}`,
+      'escaped quote': `{"client_secret":"a\\"${x}"}`,
+      'header with a scheme of its own': `Authorization: AWS4-HMAC-SHA256 Credential=${x}, Signature=${x}`,
+      'header of a digest': `Proxy-Authorization: Digest username="a", response="${x}"`,
+      'JSON inside JSON': `{\\"password\\": \\"a ${x}\\", \\"a\\": 1}`,
+      'a quote inside JSON inside JSON': `{\\"token\\":\\"a\\\\\\"${x}\\"}`,
+      'header inside JSON inside JSON': `{\\"Authorization\\": \\"Basic ${x}\\"}`,
+      'a quote in a bare value': `password=ab"${x}'${x}`,
+      'command line': `deploy --db-password ${x} --now`,
+      'in words': `the password is ${x}`,
+      'login in an address': `postgres://shop:${x}@db.example.test/shop`,
+      'at sign in the password': `postgres://shop:p@${x}@db.example.test/shop`,
+      'key in an address': `https://example.test/f?a=1&sig=${x}`,
+      'a JWT': `got ${jwt} back`,
+      'a GitHub token': `used ${'gh'}p_${x}`,
+      'an AWS key': `key ${'AK'}IA${x.toUpperCase().slice(0, 16)}`,
+      'an sk- key': `key ${'s'}k-${x}`,
+      'a private key': `-----BEGIN RSA ${'PRIVATE'} KEY-----${x}`
+    }
+    for (const [name, text] of Object.entries(forms)) {
+      const got = mask(text)
+      assert.match(got, /\*\*\*/, name)
+      for (const part of [x, x.slice(0, 3), x.toUpperCase().slice(0, 16)])
+        assert.ok(!got.includes(part), `${name}: ${got}`)
+    }
+    assert.match(mask(forms['login in an address']), /@db\.example\.test/)
+    assert.equal(mask(forms['JSON inside JSON']), '{\\"password\\": ***, \\"a\\": 1}')
+  })
+
+  it('masks a word after the name of a secret, unless it is a common one', () => {
+    for (const text of ['the password is hunterhunter', 'db_password hunterhunter', 'token expired-hunterhunter'])
+      assert.ok(!mask(text).includes('hunter'), mask(text))
+  })
+
+  it('leaves ordinary notes alone', () => {
+    for (const text of [
+      'rolled back v1.4.0',
+      'the token bucket was empty',
+      'the token expired, then the secret rotation ran',
+      'token refresh failed; password is incorrect',
+      'see https://example.test/@shop/a',
+      'time to detect: 4 min'
+    ])
+      assert.equal(mask(text), text)
+  })
+
+  it('masks before it cuts a long line, in notes and in commits', () => {
+    const secret = `${'gh'}p_${'Zx9'.repeat(10)}`
+    const [note] = parseNotes(`14:00 ${'a'.repeat(980)} ${secret}`, { date: '2026-05-04' })
+    assert.ok(!note.text.includes('Zx9'))
   })
 
   it('lists the commits before the start', (t) => {
