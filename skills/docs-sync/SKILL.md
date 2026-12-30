@@ -7,7 +7,7 @@ metadata:
   title: Docs move with the code
   category: docs
   tags: docs, changelog, i18n, translations, rules
-  version: 0.6.0
+  version: 0.7.0
 ---
 
 # Docs sync

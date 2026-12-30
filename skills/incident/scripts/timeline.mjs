@@ -24,14 +24,15 @@ const CLOCK = /^[\s>*|-]{0,10}\[?(\d{1,2}:\d{2}(?::\d{2})?)\]?[\s|:,-]{0,5}(.*)$
 const NAMES = 'bearer|password|passwd|passphrase|pwd|secret|token|credentials?|cookie|api[_-]?key|access[_-]?key|private[_-]?key|signing[_-]?key|encryption[_-]?key|client[_-]?key';
 const QUOTE = '\\\\{0,8}["\']';
 const VALUE = '(?<slashes>\\\\{1,8})(?<quote>["\']).*?(?:(?<!\\\\)\\k<slashes>\\k<quote>|$)|"(?:[^"\\\\]|\\\\.)*"?|\'(?:[^\'\\\\]|\\\\.)*\'?|\\S+';
+const SCHEME = '(?:(?:bearer|basic|digest|negotiate|apikey|token)\\s{1,3}){0,2}';
 const PLAIN = 'expir(?:ed|es|y|ing|ation)|rotat(?:ed|ion|ing)|refresh(?:ed|es|ing)?|renew(?:ed|al)|revoked|invalid|missing|leaked|changed|rejected|required|incorrect|failed|failure|errors|bucket|tokens|service|server|manager|storage|header|banner|policy|length|validation|endpoint';
 const SECRETS = [
   [/-----BEGIN [A-Z ]{0,40}PRIVATE KEY.*/g, '***'],
   [/([a-z][a-z0-9+.-]{0,20}:\/\/)[^\s/]{1,500}@/gi, '$1***@'],
   [new RegExp(`((?:authorization|cookies?)(?:${QUOTE})?\\s{0,3}[:=]\\s{0,3}).+`, 'gi'), '$1***'],
   [/(authorization\s{1,3}(?:basic|digest|negotiate|ntlm|apikey|hmac[\w-]{0,40}|aws4[\w-]{0,40})\s{1,3}).+/gi, '$1***'],
-  [new RegExp(`((?:${NAMES})[\\w-]{0,40}(?:${QUOTE})?\\s{0,3}(?:=>|[:=])\\s{0,3})(?:${VALUE})`, 'gi'), '$1***'],
-  [new RegExp(`(--[\\w-]{0,40}(?:${NAMES})[\\w-]{0,40}\\s{1,3})(?:${VALUE})`, 'gi'), '$1***'],
+  [new RegExp(`((?:${NAMES})[\\w-]{0,40}(?:${QUOTE})?\\s{0,3}(?:=>|[:=])\\s{0,3})${SCHEME}(?:${VALUE})`, 'gi'), '$1***'],
+  [new RegExp(`(--[\\w-]{0,40}(?:${NAMES})[\\w-]{0,40}\\s{1,3})${SCHEME}(?:${VALUE})`, 'gi'), '$1***'],
   [new RegExp(`((?:(?:authorization|${NAMES})\\s{1,3}(?:(?:is|was|to)[\\s:]{1,4})?){1,4})(?!(?:${PLAIN}|${NAMES})(?:[\\s.,;:!?)]|$))\\S{6,}`, 'gi'), '$1***'],
   [/([?&](?:key|sig|signature|auth|code|session|sid)=)[^\s&]+/gi, '$1***'],
   [/\beyJ[\w-]{5,}(?:\.[\w-]+){0,4}/g, '***'],

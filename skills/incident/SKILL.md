@@ -7,7 +7,7 @@ metadata:
   title: Incident response and postmortem
   category: workflow
   tags: incident, outage, rollback, postmortem
-  version: 0.6.0
+  version: 0.7.0
 ---
 
 # Incident

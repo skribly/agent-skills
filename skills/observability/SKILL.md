@@ -8,7 +8,7 @@ metadata:
   category: quality
   tags: logging, metrics, tracing, alerts, slo
   stacks: backend
-  version: 0.6.0
+  version: 0.7.0
 ---
 
 # Observability

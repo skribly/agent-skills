@@ -8,7 +8,7 @@ metadata:
   category: docs
   tags: writing, style, polish, english
   loads: reference/avoid-en.md
-  version: 0.6.0
+  version: 0.7.0
 ---
 
 # Writing

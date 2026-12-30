@@ -7,7 +7,7 @@ metadata:
   title: Convention gate
   category: quality
   tags: review, conventions, agents-md, gate
-  version: 0.6.0
+  version: 0.7.0
 ---
 
 # Gate: conventions

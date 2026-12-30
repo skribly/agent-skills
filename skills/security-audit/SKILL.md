@@ -7,7 +7,7 @@ metadata:
   title: Security audit
   category: audit
   tags: security, secrets, dependencies, owasp
-  version: 0.6.0
+  version: 0.7.0
 ---
 
 # Security audit

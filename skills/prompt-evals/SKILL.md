@@ -8,7 +8,7 @@ metadata:
   category: quality
   tags: llm, prompts, evals, agents, regression
   stacks: llm
-  version: 0.6.0
+  version: 0.7.0
 ---
 
 # Prompt evals

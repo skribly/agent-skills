@@ -7,7 +7,7 @@ metadata:
   title: Release notes
   category: docs
   tags: changelog, release, git, documentation
-  version: 0.6.0
+  version: 0.7.0
 ---
 
 # Release notes

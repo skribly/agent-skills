@@ -8,7 +8,7 @@ metadata:
   category: quality
   tags: database, schema, tables, constraints, erd
   stacks: database
-  version: 0.6.0
+  version: 0.7.0
 ---
 
 # Data modeling
