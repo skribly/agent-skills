@@ -30,17 +30,18 @@ Project first: read `.skribly/project.json` and `.skribly/lessons.md` when they 
 - Database: a separate test database (never dev or production); the framework's transactional test case or rollback fixture. No reliance on test order or leftover rows.
 - Data: factories or builders with minimal fields, created inside the test.
 - External HTTP, mail, queues, time, randomness: mocked or faked at the boundary. A test must not need the network.
-- Stack-specific recipes (Django/DRF, Laravel, Node + supertest, Go, Spring/JUnit): [reference/frameworks.md](reference/frameworks.md).
+- Which double to use, how to build data, time and concurrency: [reference/doubles-and-data.md](reference/doubles-and-data.md). Recipes per stack (Django/DRF, Laravel, Node + supertest, Go, Spring/JUnit): [reference/frameworks.md](reference/frameworks.md).
 
 ## 4. Run only what is affected
 
 - Run the new and touched test files first, then the module's tests. Full suite only when asked or the change is shared infrastructure.
 - Condense output when the `test-loop` skill is installed: `node <test-loop>/scripts/squeeze.mjs -- <command>`; otherwise pipe through `tail -n 40`.
-- A red test that fails for an unrelated reason: report it, do not "fix" it silently. Never weaken assertions to get green.
+- `node scripts/test-smells.mjs` reads the changed tests for a missing or always-true assertion, a sleep, a skipped or focused test, a real host. Fix each hit or say why it stays.
+- Red for an unrelated reason: report it, do not "fix" it silently. Never weaken assertions to get green. Prove new tests with the `prove-tests` skill.
 
 ## 5. Coverage of the changed lines
 
-Generate Cobertura XML or LCOV with the project's tool (`pytest --cov --cov-report=xml`, `php artisan test --coverage-cobertura=coverage.xml` / `phpunit --coverage-cobertura`, `vitest run --coverage --coverage.reporter=lcov`, `jest --coverage --coverageReporters=lcov`, `go test -coverprofile` + `gocover-cobertura`), then:
+Generate Cobertura XML or LCOV with the project's tool (`pytest --cov --cov-report=xml`, `phpunit --coverage-cobertura`, `vitest run --coverage --coverage.reporter=lcov`, `go test -coverprofile` + `gocover-cobertura`), then:
 `node scripts/changed-coverage.mjs <coverage.xml|lcov.info> [--base origin/main]` lists changed lines no test executed. Cover what matters; do not chase 100% on trivial lines.
 
 ## Report
