@@ -48,6 +48,18 @@
       ],
       "exit": 2,
       "output": "not a git repository"
+    },
+    {
+      "file": "scripts/code-patterns.mjs"
+    },
+    {
+      "file": "reference/triage.md"
+    },
+    {
+      "file": "reference/access-control.md"
+    },
+    {
+      "file": "reference/threat-model.md"
     }
   ]
 }
