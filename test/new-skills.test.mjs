@@ -13,7 +13,15 @@ import { projectTags } from '../cli/lib/fit.mjs'
 import { coverage, matches } from '../skills/api-tests/scripts/api-coverage.mjs'
 import { mask, parseNotes, spans } from '../skills/incident/scripts/timeline.mjs'
 import { slo } from '../skills/observability/scripts/slo.mjs'
-import { caseProblems, compare, grade, runCheck, signTest, wilson } from '../skills/prompt-evals/scripts/grade.mjs'
+import {
+  caseProblems,
+  compare,
+  grade,
+  runCheck,
+  signTest,
+  testPattern,
+  wilson
+} from '../skills/prompt-evals/scripts/grade.mjs'
 import { git, initRepo, REPO, sandbox } from './helpers.mjs'
 
 const script = (skill, name) => path.join(REPO, 'skills', skill, 'scripts', name)
@@ -338,13 +346,38 @@ describe('grade.mjs', () => {
     assert.deepEqual([change.better, change.worse], [['b'], ['a']])
   })
 
+  it('stops a pattern that backtracks without end, and goes on', () => {
+    const evil = `${'a'.repeat(40)}!`
+    for (const pattern of ['^(a+)+$', '^(a|aa)+$', '^(a|a?)+$']) {
+      const start = performance.now()
+      const got = runCheck({ regex: pattern }, evil)
+      assert.equal(got.pass, false, pattern)
+      assert.match(got.reason, /stopped after 1 s/, pattern)
+      assert.ok(performance.now() - start < 14000, pattern)
+    }
+    assert.equal(testPattern('^b$', '', 'b'), 'match')
+    assert.equal(runCheck({ regex: ['^B$', 'i'] }, 'b').pass, true)
+    assert.match(runCheck({ regex: '^c$' }, 'b').reason, /does not match/)
+  })
+
+  it('ends by itself after a pattern was stopped', (t) => {
+    const b = box(t, {
+      'cases.jsonl': '{"id":"a","input":"x","expect":[{"regex":"^(a|aa)+$"}]}\n',
+      'answers.jsonl': `{"id":"a","output":"${'a'.repeat(60)}!"}\n`
+    })
+    const { code, out } = run(script('prompt-evals', 'grade.mjs'), ['cases.jsonl', 'answers.jsonl'], b)
+    assert.equal(code, 1, out)
+    assert.match(out, /0 of 1 case/)
+    assert.match(out, /stopped after 1 s/)
+  })
+
   it('refuses a case file with mistakes', () => {
     const text = caseProblems([
-      { id: 1, input: 'a', expect: [{ regex: '(a+)+$' }] },
+      { id: 1, input: 'a', expect: [{ regex: '(a' }] },
       { id: 1, input: 'a', expect: [{ json_path: { path: 'a', one_of: [1] } }] },
       { id: 2, input: 'b', expect: [] }
     ]).join('\n')
-    for (const part of [/can hang/, /used twice/, /the same input/, /json_path takes/, /at least one check/])
+    for (const part of [/does not compile/, /used twice/, /the same input/, /json_path takes/, /at least one check/])
       assert.match(text, part)
   })
 })

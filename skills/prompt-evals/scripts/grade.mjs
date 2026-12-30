@@ -9,17 +9,30 @@
  * unstable. The pass rate comes with its 95 percent Wilson interval. --against compares two answer files case by case:
  * only the cases that flipped count, with the exact two-sided sign test. Checks for tone or quality are not here:
  * they need a judge, see reference/graders.md.
+ * Patterns run in a thread of their own that is stopped after a second; the check then fails and says so.
  * Usage: node grade.mjs <cases.jsonl> <answers.jsonl> [--against <old answers.jsonl>] [--json]
  *        node grade.mjs check <cases.jsonl>
  *        exit 0 every case passed (or no case got worse), 1 otherwise, 2 usage or an unreadable file
  */
 import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { Worker } from 'node:worker_threads';
 
 const Z = 1.959964;
 const MAX_OUTPUT = 100000;
 const CHECKS = ['equals', 'contains', 'not_contains', 'one_of', 'regex', 'json', 'json_path', 'max_chars', 'number'];
-const NESTED = /\([^)]*[+*][^)]*\)[+*{]/;
+const REGEX_MS = 1000;
+const START_MS = 15000;
+const WORKER = `
+const { parentPort, workerData } = require('node:worker_threads');
+const state = new Int32Array(workerData);
+const say = (n) => { Atomics.store(state, 0, n); Atomics.notify(state, 0); };
+parentPort.on('message', ({ pattern, flags, text }) => {
+  try { say(new RegExp(pattern, flags).test(text) ? 2 : 3); } catch { say(4); }
+});
+say(1);
+`;
+let helper = null;
 
 export function readLines(text, name) {
   return text.split(/\r?\n/).flatMap((line, i) => {
@@ -50,7 +63,6 @@ export function caseProblems(cases) {
       } else if (kinds[0] === 'regex') {
         const [pattern, flags] = [check.regex].flat();
         try { new RegExp(pattern, flags); } catch { problems.push(`${where}: the pattern ${JSON.stringify(pattern)} does not compile`); }
-        if (NESTED.test(String(pattern))) problems.push(`${where}: the pattern ${JSON.stringify(pattern)} repeats a repeated group and can hang`);
       }
     }
   });
@@ -69,6 +81,27 @@ export function pathOf(value, route) {
   return at;
 }
 
+function stopHelper() {
+  helper?.worker.terminate();
+  helper = null;
+}
+
+export function testPattern(pattern, flags, text, limit = REGEX_MS) {
+  if (!helper) {
+    const state = new Int32Array(new SharedArrayBuffer(4));
+    const worker = new Worker(WORKER, { eval: true, workerData: state.buffer, resourceLimits: { maxOldGenerationSizeMb: 128 } });
+    worker.on('error', () => {});
+    worker.unref();
+    helper = { worker, state };
+    if (Atomics.wait(state, 0, 0, START_MS) === 'timed-out') { stopHelper(); throw new Error('the thread that runs patterns did not start'); }
+  }
+  const { worker, state } = helper;
+  Atomics.store(state, 0, 0);
+  worker.postMessage({ pattern, flags, text });
+  if (Atomics.wait(state, 0, 0, limit) === 'timed-out') { stopHelper(); return 'timeout'; }
+  return { 2: 'match', 3: 'no match' }[Atomics.load(state, 0)] || 'error';
+}
+
 export function runCheck(check, output) {
   const [[kind, want]] = Object.entries(check);
   const text = output.slice(0, MAX_OUTPUT);
@@ -79,7 +112,12 @@ export function runCheck(check, output) {
   if (kind === 'one_of') return want.map((w) => String(w).trim()).includes(text.trim()) ? pass : failed(`is none of ${want.join(', ')}`);
   if (kind === 'contains') { const lost = [want].flat().filter((w) => !low.includes(String(w).toLowerCase())); return lost.length ? failed(`does not contain ${lost.map((w) => JSON.stringify(w)).join(', ')}`) : pass; }
   if (kind === 'not_contains') { const got = [want].flat().filter((w) => low.includes(String(w).toLowerCase())); return got.length ? failed(`contains ${got.map((w) => JSON.stringify(w)).join(', ')}`) : pass; }
-  if (kind === 'regex') { const [pattern, flags] = [want].flat(); return new RegExp(pattern, flags).test(text) ? pass : failed(`does not match ${pattern}`); }
+  if (kind === 'regex') {
+    const [pattern, flags] = [want].flat();
+    const got = testPattern(String(pattern), flags, text);
+    if (got === 'match') return pass;
+    return failed(got === 'timeout' ? `the pattern ${pattern} was stopped after ${REGEX_MS / 1000} s: it backtracks without end, rewrite it` : got === 'error' ? `the pattern ${pattern} could not run` : `does not match ${pattern}`);
+  }
   if (kind === 'max_chars') return output.length <= want ? pass : failed(`${output.length} characters, at most ${want}`);
   if (kind === 'number') {
     const got = Number(text.replace(/(\d)[ ,](?=\d{3}(?!\d))/g, '$1').match(/-?\d+(?:\.\d+)?/g)?.at(-1));
