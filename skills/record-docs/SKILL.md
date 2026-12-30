@@ -7,7 +7,7 @@ metadata:
   title: Record how a feature is built
   category: docs
   tags: docs, as-built, decisions
-  version: 0.6.0
+  version: 0.7.0
 ---
 
 # Record docs

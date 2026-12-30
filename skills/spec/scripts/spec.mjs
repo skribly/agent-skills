@@ -2,7 +2,9 @@
 /*
  * Creates, checks and lists the specs of .tasks/specs/ (SPEC-<slug>.md, cut by the spec skill). new writes a spec from
  * templates/SPEC.md and the folder README when it is missing, and never overwrites a file. check reports a wrong
- * Status, a missing section, a phase without a Check line, and placeholders left in an approved spec. list prints
+ * Status, a missing section, a phase without a Check line, and placeholders left in an approved spec; it also prints
+ * hints that never fail it: a check nobody can run or see, a path under Touches that does not exist and is not marked
+ * (?) or (new), a phase of more than eight steps, more than seven phases, nothing out of scope. list prints
  * each spec with its status and the phases whose steps are all ticked. status sets the Status line.
  * Usage: node spec.mjs new <slug> [--title <text>] [--plan <ref>] [--source <ref>] [--project <dir>]
  *        node spec.mjs check <file|slug> [--project <dir>]
@@ -22,6 +24,7 @@ const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const MAX_SLUG = 80;
 const tooLong = (slug) => typeof slug === 'string' && slug.length > MAX_SLUG;
 const longSlug = () => new Error(`the slug is longer than ${MAX_SLUG} characters`);
+const VAGUE = /^(?:it |everything |all )?(?:works?|is ok|ok|is correct|looks good|tests? pass|done|tested|manual(?:ly)?|verified)(?: correctly| properly| as expected| fine)?\.?$/i;
 const PLACEHOLDER = /<[a-z][^<>\n]*>/i;
 
 export const specPath = (root, slug) => path.join(root, SPECS_DIR, `SPEC-${slug}.md`);
@@ -62,6 +65,31 @@ export function checkSpec(markdown) {
     for (const [n, l] of left.slice(0, 5)) problems.push(`line ${n}: placeholder left in a ${spec.status} spec: ${l.trim().slice(0, 80)}`);
   }
   return { spec, problems };
+}
+
+const sectionLines = (markdown, name) => {
+  const lines = markdown.split('\n');
+  const from = lines.findIndex((l) => l.trim() === `## ${name}`);
+  if (from < 0) return [];
+  const to = lines.findIndex((l, i) => i > from && l.startsWith('## '));
+  return lines.slice(from + 1, to < 0 ? undefined : to);
+};
+
+export function hintsOf(markdown, root) {
+  const { phases } = parseSpec(markdown);
+  const hints = [];
+  for (const phase of phases) {
+    if (VAGUE.test(phase.check.replace(/`/g, '').trim())) hints.push(`${phase.name}: ${JSON.stringify(phase.check)} names no command and nothing a person can see`);
+    if (phase.steps > 8) hints.push(`${phase.name}: ${phase.steps} steps; two phases would each be checked sooner`);
+  }
+  if (phases.length > 7) hints.push(`${phases.length} phases: this is a plan (the plan skill), or some phases belong together`);
+  const scope = sectionLines(markdown, 'Scope');
+  if (scope.length && !scope.some((l) => /^- Out: *[^ <]/.test(l))) hints.push('Scope: nothing is out; name the nearest thing somebody would expect and will not get');
+  for (const line of sectionLines(markdown, 'Touches')) {
+    const file = line.slice(0, 1000).match(/^- `([^`<>*{}$ ]+)`/)?.[1];
+    if (file && file.includes('/') && !/\((?:\?|new)\)/.test(line) && !existsSync(path.resolve(root, file))) hints.push(`Touches: ${file} does not exist; mark a new file (new) and a guess (?)`);
+  }
+  return hints;
 }
 
 export function newSpec(root, slug, { title, plan, source } = {}) {
@@ -120,7 +148,10 @@ function main(argv) {
       const arg = opts._[0];
       if (tooLong(arg)) throw longSlug();
       const file = SLUG.test(arg) ? specPath(root, arg) : path.resolve(root, arg);
-      const { spec, problems } = checkSpec(readFileSync(file, 'utf8'));
+      const text = readFileSync(file, 'utf8');
+      const { spec, problems } = checkSpec(text);
+      const hints = hintsOf(text, root).slice(0, 10);
+      if (hints.length) console.log(hints.map((h) => `hint: ${h}`).join('\n'));
       if (problems.length) {
         console.log(`${problems.map((p) => `problem: ${p}`).join('\n')}\n${problems.length} problem(s) in ${path.relative(root, file)}`);
         return 1;

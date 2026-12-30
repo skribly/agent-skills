@@ -8,7 +8,7 @@ metadata:
   category: quality
   tags: performance, database, n-plus-one, indexes, caching, profiling
   stacks: backend
-  version: 0.6.0
+  version: 0.7.0
 ---
 
 # Backend performance
@@ -33,10 +33,12 @@ Save the query log to a file and run `node scripts/query-log.mjs <log>` (or pipe
 |---|---|
 | N+1 (one query per row) | eager loading: `select_related`/`prefetch_related`, `with()`/`load()`, `include`, `JOIN FETCH`/`@EntityGraph`; GraphQL: DataLoader |
 | COUNT per row | annotate/aggregate in one query (`annotate(Count())`, `withCount()`) |
-| slow single query | `EXPLAIN (ANALYZE, BUFFERS)` / `EXPLAIN ANALYZE`: seq scan on a filtered or sorted column -> index (composite in filter-then-sort order); select only needed columns; avoid functions on indexed columns |
-| identical queries repeated | memoise per request, cache with a clear invalidation rule (`cache.get_or_set`, `Cache::remember`), HTTP caching for public GETs |
+| slow single query | its plan (below), then an index in filter-then-sort order, fewer columns, no function on an indexed column |
+| identical queries repeated | memoise per request; then a cache with a written invalidation rule |
 | heavy work in the request | move to a queue job (Celery, Laravel queues, BullMQ) and return early |
-| CPU-bound code | profile (py-spy, cProfile, Xdebug/Blackfire/SPX, `node --cpu-prof`/clinic, pprof, async-profiler) and fix the hot spot |
+| CPU-bound code | profile (py-spy, Xdebug/SPX, `node --cpu-prof`, pprof, async-profiler) and fix the hot spot |
+
+**Plan**: save `EXPLAIN (ANALYZE, BUFFERS)` (MySQL: `EXPLAIN ANALYZE`) and run `node scripts/explain.mjs <file>`: the own time of each step, and what the plan proves (rows thrown away, wrong estimates, a sort on disk, an inner side run thousands of times). ANALYZE executes the query: a write goes in `BEGIN ... ROLLBACK`. Which fix for which finding: [reference/query-plans.md](reference/query-plans.md). Caching, and when not to: [reference/caching.md](reference/caching.md).
 
 New indexes go through a migration (the `db-migrations` skill covers locking on big tables).
 
@@ -48,4 +50,4 @@ New indexes go through a migration (the `db-migrations` skill covers locking on 
 
 ## Report
 
-The bottleneck with evidence, each fix (file:line), measurements before and after, the regression test added, and remaining hot spots ranked by impact.
+The bottleneck with evidence, each fix (file:line), before and after, the regression test, and remaining hot spots by impact.

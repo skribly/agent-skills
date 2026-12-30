@@ -37,6 +37,12 @@
       ],
       "exit": 2,
       "output": "usage"
+    },
+    {
+      "file": "scripts/test-smells.mjs"
+    },
+    {
+      "file": "reference/doubles-and-data.md"
     }
   ]
 }

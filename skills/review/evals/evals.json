@@ -29,6 +29,21 @@
   "checks": [
     {
       "file": "reference/pr-mode.md"
+    },
+    {
+      "file": "scripts/diff-map.mjs"
+    },
+    {
+      "file": "reference/checklists.md"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/diff-map.mjs",
+        "--help"
+      ],
+      "exit": 2,
+      "output": "usage"
     }
   ]
 }

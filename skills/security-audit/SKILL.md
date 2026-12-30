@@ -7,8 +7,7 @@ metadata:
   title: Security audit
   category: audit
   tags: security, secrets, dependencies, owasp
-  loads: reference/patterns.md
-  version: 0.6.0
+  version: 0.7.0
 ---
 
 # Security audit
@@ -32,7 +31,12 @@ Triage each: real, test fixture or false positive. A real secret is **critical**
 
 ## 3. Code patterns
 
-Grep with [reference/patterns.md](reference/patterns.md) for the languages present, then read each hit in context. Confirm reachability (does user input reach it?) before rating it. Also check: authorization on every new route or mutation, CSRF on cookie-authenticated forms, cookie flags, CORS, security headers, debug mode or verbose errors in production config, file uploads (type, size, path).
+`node scripts/code-patterns.mjs [paths | --all] [--base <ref>]` prints the lines worth reading, by rule with its CWE; `!` marks a line that also names request data. A hit is a place to read, not a finding.
+
+1. Follow each value back to where it enters and forward to where it does harm. Rate it only with a path: [reference/triage.md](reference/triage.md).
+2. By eye, because no pattern sees it: access control on every route and object the scope touches: [reference/access-control.md](reference/access-control.md).
+3. A language or topic the script does not know: grep hints in [reference/patterns.md](reference/patterns.md). A whole system or a new feature: start from its threats, [reference/threat-model.md](reference/threat-model.md).
+4. CSRF on cookie-authenticated forms, cookie flags, CORS, security headers, verbose errors in production, file uploads (type, size, path).
 
 ## 4. Report
 
@@ -40,6 +44,6 @@ Grep with [reference/patterns.md](reference/patterns.md) for the languages prese
 |---|---|---|---|---|
 | critical | config/app.php:12 | hard-coded API key | `sk_l…` (40 chars) | move to env, rotate the key |
 
-- Severity: critical (exploitable now, data or account takeover), high, medium, low, info. Map to OWASP Top 10 categories when it helps.
+- Severity: critical (exploitable now, data or account takeover), high, medium, low, info. Every finding names who can do it, how, and what they get; without that it is `info`.
 - Findings file: pipe the table rows to `node scripts/findings.mjs write --skill security-audit`; it writes `.skribly/findings/security-audit.json` for the person, CI and Skribly Agent.
 - End with the top 3 actions in order. Note what was not covered (e.g. infrastructure, runtime config).

@@ -36,6 +36,12 @@
       ],
       "exit": 0,
       "output": "0 migration file"
+    },
+    {
+      "file": "reference/locks.md"
+    },
+    {
+      "file": "reference/backfill.md"
     }
   ]
 }

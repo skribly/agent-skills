@@ -24,5 +24,28 @@
       "Fix the bug where the total is off by one cent.",
       "Rename the variable x to total on line 12."
     ]
-  }
+  },
+  "checks": [
+    {
+      "file": "scripts/hotspots.mjs"
+    },
+    {
+      "file": "scripts/surface.mjs"
+    },
+    {
+      "file": "reference/moves.md"
+    },
+    {
+      "file": "reference/example.md"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/surface.mjs",
+        "--help"
+      ],
+      "exit": 2,
+      "output": "usage"
+    }
+  ]
 }

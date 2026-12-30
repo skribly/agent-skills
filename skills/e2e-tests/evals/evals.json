@@ -39,6 +39,12 @@
       ],
       "exit": 2,
       "output": "not a Playwright JSON report"
+    },
+    {
+      "file": "scripts/test-smells.mjs"
+    },
+    {
+      "file": "reference/patterns.md"
     }
   ]
 }

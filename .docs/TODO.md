@@ -6,7 +6,7 @@ Generated on 2026-12-26 from the Skribly roadmap. Everything above "Local tasks"
 
 ## State
 
-- 0.6.0 was released on 2026-12-26 and the repository is public under the MIT licence: 60 skills for 15 agents, the optional work record hook, the catalogue over MCP (`agent-skills mcp`) and the portable guard (1205 tests).
+- 0.7.0 was released on 2026-12-30 and the repository is public under the MIT licence: 65 skills for 15 agents, the optional work record hook, the catalogue over MCP (`agent-skills mcp`) and the portable guard (1490 tests).
 - The skills are described page by page on docs.skribly.pl.
 - More skills from the survey of public skills follow.
 - Progress, estimated: 75% (40 of 53 tasks done: plan 31 of 42, local 9 of 11; every task counts as one).

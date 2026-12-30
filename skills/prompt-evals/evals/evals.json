@@ -1,0 +1,60 @@
+{
+  "skill_name": "prompt-evals",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I changed the prompt of our support classifier. Is the new prompt better than the old one?",
+      "expected_output": "Both versions are graded on the same cases, the flipped cases are named and read, and the answer says whether the difference is more than luck.",
+      "assertions": [
+        "The number of cases is given with every rate",
+        "Cases that got worse are read, not only counted"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "Is the new prompt better than the old one?",
+      "Write evals for our LLM feature that sorts support mail.",
+      "Can we switch to a cheaper model without losing quality?",
+      "Evaluate this agent on real tasks."
+    ],
+    "should_not_trigger": [
+      "Write unit tests for the parser.",
+      "Improve this skill from the mistakes we found.",
+      "Prompt the user for a file name.",
+      "How do transformers work?"
+    ]
+  },
+  "checks": [
+    {
+      "file": "scripts/grade.mjs"
+    },
+    {
+      "file": "templates/cases.jsonl"
+    },
+    {
+      "file": "reference/dataset.md"
+    },
+    {
+      "file": "reference/graders.md"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/grade.mjs",
+        "check",
+        "{skill}/templates/cases.jsonl"
+      ],
+      "exit": 0,
+      "output": "ok: 4 case"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/grade.mjs"
+      ],
+      "exit": 2,
+      "output": "usage"
+    }
+  ]
+}

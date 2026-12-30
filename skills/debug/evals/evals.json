@@ -37,6 +37,29 @@
       ],
       "exit": 2,
       "output": "usage"
+    },
+    {
+      "file": "scripts/trace.mjs"
+    },
+    {
+      "file": "scripts/flaky.mjs"
+    },
+    {
+      "file": "reference/by-symptom.md"
+    },
+    {
+      "file": "reference/flaky.md"
+    },
+    {
+      "file": "reference/example.md"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/flaky.mjs"
+      ],
+      "exit": 2,
+      "output": "usage"
     }
   ]
 }
