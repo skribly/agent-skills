@@ -62,11 +62,22 @@ routes them against every description in `npm run check`, so improve the descrip
   (a frontend or page-serving framework, or page files such as `.html`, `.vue`, `.tsx`, `.blade.php`), `backend`
   (a server framework or an API spec), `database` (migrations, a database in compose or env files, an ORM, or a
   framework with one built in), `docker` (a Dockerfile or compose file), `data` (notebooks or pandas, numpy and
-  their like) and `skribly-app` (a dependency on `@skribly/core`).
+  their like), `llm` (the SDK of a model provider or an agent framework) and `skribly-app` (a dependency on
+  `@skribly/core`).
 - A person's choice wins: `agent-skills project disable <skill>` keeps a skill out and `project enable <skill>`
   keeps one in, both recorded in `.skribly/agent-skills.json`.
 
 Tag a skill only when it is useless without that stack (`wcag-audit` needs `web`); when in doubt, leave it general.
+
+## What makes a skill more than advice
+
+- **A script where a script is surer than prose**: counting, comparing, reading a long file. It prints a few lines; the
+  agent judges them. A reader of a diff builds on `shared/scripts/diff-lines.mjs` (add the skill to `DIFF_USERS`).
+- **A decision table** where the reader has to choose, with a default.
+- **Depth in `reference/`**, one level deep, each file linked from the step that needs it and with a contents list when
+  it is long. A worked example shows the real output of the script, and the cases that go wrong.
+- **Neighbours**: name the skill that takes over, and add a line to the table in
+  [skills.md](../reference/skills.md#which-skill-when-two-look-alike) when two look alike.
 
 ## Token budget
 

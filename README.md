@@ -4,12 +4,12 @@
 
 <h1 align="center">agent-skills</h1>
 
-<p align="center"><strong>60 portable skills that take AI coding agents from a tracker ticket to a reviewed, tested commit: adapted to each project, cheap on tokens, safe by default, no AI co-author trailers.</strong></p>
+<p align="center"><strong>65 portable skills that take AI coding agents from a tracker ticket to a reviewed, tested commit: adapted to each project, cheap on tokens, safe by default, no AI co-author trailers.</strong></p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Node.js-%E2%89%A520-5FA04E?logo=nodedotjs&logoColor=white" alt="Node.js 20+">
   <img src="https://img.shields.io/badge/runtime%20deps-0-14171D" alt="Runtime dependencies: 0">
-  <img src="https://img.shields.io/badge/skills-60-14171D" alt="Skills: 60">
+  <img src="https://img.shields.io/badge/skills-65-14171D" alt="Skills: 65">
   <img src="https://img.shields.io/badge/agents-15-14171D" alt="Agents: 15">
   <img src="https://img.shields.io/badge/status-in%20active%20development-B45309" alt="Status: in active development">
   <img src="https://img.shields.io/badge/licence-MIT-14171D" alt="Licence: MIT">
@@ -62,7 +62,7 @@ manifest on purpose: install with `agent-skills install --target devin`. Adding 
 loads its `AGENTS.md` (the guide for working on agent-skills) into every session of your project
 ([ADR 0002](.docs/adr/0002-no-devin-plugin-manifest-while-devin-loads-the-root-agents-md.md)).
 
-Or with the [`skills` CLI](https://github.com/vercel-labs/skills) (Node 22.20 or newer; it finds the 60 folders in
+Or with the [`skills` CLI](https://github.com/vercel-labs/skills) (Node 22.20 or newer; it finds the 65 folders in
 `skills/` and writes `skills-lock.json` with the same content hashes `agent-skills lock --check` reads):
 
 ```bash
@@ -161,10 +161,11 @@ Full catalog with when-to-use and examples: [.docs/reference/skills.md](.docs/re
 | [`handoff`](skills/handoff/SKILL.md)             | `STATE.md` save and resume: continue in another agent, after `/clear` or a usage limit.                                                                                                                                                                                                                                                                                                                             |
 | [`orchestrate`](skills/orchestrate/SKILL.md)     | Parallel subagents with self-contained briefs and file ownership, then merge and verify.                                                                                                                                                                                                                                                                                                                            |
 | [`estimate`](skills/estimate/SKILL.md)           | Deliverables, O/L/P hours, PERT total, risks and questions for whoever asked, without touching code.                                                                                                                                                                                                                                                                                                                |
-| [`plan`](skills/plan/SKILL.md)                   | A large initiative as `.tasks/plans/<slug>.md`: goal, out of scope, risks and small tasks each with its check, handed one by one to `task`.                                                                                                                                                                                                                                                                         |
+| [`plan`](skills/plan/SKILL.md)                   | A large initiative as `.tasks/plans/<slug>.md`: small tasks, each with a check somebody can run, in waves that can run side by side.                                                                                                                                                                                                                                                                                |
 | [`spec`](skills/spec/SKILL.md)                   | An implement-ready spec for one task as `.tasks/specs/SPEC-<slug>.md`: goal, scope, the files and contracts it touches, phases that each end with an exact check; `task` works it phase by phase.                                                                                                                                                                                                                   |
 | [`improve`](skills/improve/SKILL.md)             | A live session of small fixes after a feature works: one named item at a time, the smallest change, checked and shown before the next.                                                                                                                                                                                                                                                                              |
 | [`merge`](skills/merge/SKILL.md)                 | Finishes a green branch into `develop` the project's way, pushes, then removes the branch and its worktree after your OK; never the release branch, never a force push.                                                                                                                                                                                                                                             |
+| [`incident`](skills/incident/SKILL.md)           | An outage from "how bad" to the postmortem: recent releases, one timeline in UTC, mitigation first, nothing on production without a yes.                                                                                                                                                                                                                                                                            |
 | [`tracker-write`](skills/tracker-write/SKILL.md) | Drafts an issue, a tracker comment, a PR description or a review reply for your approval; posts nothing until you say so.                                                                                                                                                                                                                                                                                           |
 
 #### Quality and tests
@@ -176,28 +177,32 @@ Full catalog with when-to-use and examples: [.docs/reference/skills.md](.docs/re
 | [`prove-tests`](skills/prove-tests/SKILL.md)         | Runs the tests of a change with it and without it in a temporary copy: they must go red without it; `--each` names every changed hunk no test notices.                  |
 | [`backend-tests`](skills/backend-tests/SKILL.md)     | pytest/Django/DRF, Laravel PHPUnit/Pest, Node + supertest, Go, Spring: test DB, factories, isolation, mocked HTTP, coverage of changed lines.                           |
 | [`api-tests`](skills/api-tests/SKILL.md)             | REST/GraphQL contract and integration tests from OpenAPI (Schemathesis, Dredd, Hurl, newman), auth and error cases.                                                     |
+| [`api-design`](skills/api-design/SKILL.md)           | API contract before code: resources, errors, paging, idempotency; an OpenAPI reviewer that also names every breaking change between two versions.                       |
 | [`e2e-tests`](skills/e2e-tests/SKILL.md)             | Playwright specs for changed flows, affected specs only, traces, flaky-test root causes.                                                                                |
 | [`e2e-check`](skills/e2e-check/SKILL.md)             | Walks a feature scenario by scenario in a headless browser against the app that already runs, a screenshot per step, Playwright when present.                           |
 | [`load-test`](skills/load-test/SKILL.md)             | k6/autocannon smoke to stress with thresholds, condensed results, bottleneck hunt.                                                                                      |
 | [`review`](skills/review/SKILL.md)                   | Self-review of the diff: findings first, `file:line`, severity and fix; `review pr` runs the whole branch through every gate as a draft review.                         |
 | [`gate-convention`](skills/gate-convention/SKILL.md) | The project's own rules (AGENTS.md, nested AGENTS.md, the profile, scoped lessons) as a numbered checklist, the diff checked against each, findings citing the rule.    |
-| [`debug`](skills/debug/SKILL.md)                     | Reproduce, narrow down, prove the cause, smallest fix, same reproduction as proof.                                                                                      |
-| [`refactor`](skills/refactor/SKILL.md)               | Behaviour-preserving refactors: characterization tests first, small verified steps.                                                                                     |
+| [`debug`](skills/debug/SKILL.md)                     | Reproduce, read the trace (project frames only), measure flaky failures, prove the cause, smallest fix, same reproduction as proof.                                     |
+| [`refactor`](skills/refactor/SKILL.md)               | Behaviour-preserving refactors: where it pays (commits x complexity), characterization tests first, small steps, a check that the public API stayed.                    |
 | [`db-migrations`](skills/db-migrations/SKILL.md)     | Zero-downtime migrations for Django, Laravel, Prisma, Alembic, Flyway, Rails, with a lock/risk linter.                                                                  |
+| [`data-modeling`](skills/data-modeling/SKILL.md)     | Tables from the questions and rules of the feature; a schema checker for keys, indexes, types and constraints, and the ER diagram.                                      |
 | [`i18n`](skills/i18n/SKILL.md)                       | Missing/empty keys, placeholder mismatches, unused and undefined keys, string extraction.                                                                               |
 | [`browser-check`](skills/browser-check/SKILL.md)     | Headless Chromium element screenshots (desktop + mobile) and console errors, only with consent.                                                                         |
 | [`verify`](skills/verify/SKILL.md)                   | Proves a change in the running app: uses the app that already runs (never a second copy), a smoke request or a headless page check, then lint, types and related tests. |
 | [`framework-guide`](skills/framework-guide/SKILL.md) | Framework code for the installed version: the version and its docs from the lock file, each API confirmed in the installed package, the common errors of that major.    |
-| [`blast-radius`](skills/blast-radius/SKILL.md)       | What a change breaks outside its diff: every user of what changed, the one fact it relies on, proved by running code.                                                   |
+| [`prompt-evals`](skills/prompt-evals/SKILL.md)       | Evals for prompts, models and agents: cases, checks without a model, pass rate with its interval, is the difference more than luck.                                     |
+| [`blast-radius`](skills/blast-radius/SKILL.md)       | What a change breaks outside its diff: exports, routes and variables it removed or altered with the uses left, the one fact it relies on, proved by running code.       |
 | [`deslop`](skills/deslop/SKILL.md)                   | Cleans machine-written leftovers from the added lines only: comments that repeat code, impossible guards, type escapes, filler prose.                                   |
 | [`correct`](skills/correct/SKILL.md)                 | Turns a mistake agents keep making into a type, lint rule, test or check, instead of one more lesson.                                                                   |
 
 #### Performance
 
-| Skill                                          | What it does                                                                                                                                  |
-| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`pagespeed`](skills/pagespeed/SKILL.md)       | Core Web Vitals via PageSpeed Insights or local Lighthouse, mobile + desktop, top opportunities, fix loop for Next.js, Vite, Django, Laravel. |
-| [`perf-backend`](skills/perf-backend/SKILL.md) | N+1 detection from query logs, EXPLAIN-driven indexes, caching, profiling, before/after proof.                                                |
+| Skill                                            | What it does                                                                                                                                  |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`pagespeed`](skills/pagespeed/SKILL.md)         | Core Web Vitals via PageSpeed Insights or local Lighthouse, mobile + desktop, top opportunities, fix loop for Next.js, Vite, Django, Laravel. |
+| [`perf-backend`](skills/perf-backend/SKILL.md)   | N+1 detection from query logs, query plans read step by step, indexes, caching, profiling, before/after proof.                                |
+| [`observability`](skills/observability/SKILL.md) | Logs, metrics, traces, SLOs and alerts a person can act on; finds secrets in logs and errors that disappear, computes error budgets.          |
 
 #### Security and accessibility
 
@@ -210,12 +215,12 @@ Full catalog with when-to-use and examples: [.docs/reference/skills.md](.docs/re
 
 #### DevOps
 
-| Skill                                        | What it does                                                                                                          |
-| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| [`docker`](skills/docker/SKILL.md)           | Dockerfile and compose review: multi-stage, pinned, non-root, cache, healthchecks, secrets, exposed DBs (+ hadolint). |
-| [`ci-setup`](skills/ci-setup/SKILL.md)       | GitHub Actions or GitLab CI for the detected stack, plus a workflow security linter (+ actionlint).                   |
-| [`deps-update`](skills/deps-update/SKILL.md) | Outdated packages grouped by risk, changelogs for majors, one group at a time with tests and a commit.                |
-| [`upgrade`](skills/upgrade/SKILL.md)         | A framework or runtime major by its migration guide: one area at a time, a failing test first, your OK between areas. |
+| Skill                                        | What it does                                                                                                                         |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| [`docker`](skills/docker/SKILL.md)           | Dockerfile and compose review (+ hadolint), what a build would send, working files per stack, and what to do when it does not start. |
+| [`ci-setup`](skills/ci-setup/SKILL.md)       | GitHub Actions or GitLab CI for the detected stack, a workflow security linter (+ actionlint), and where the minutes of a run go.    |
+| [`deps-update`](skills/deps-update/SKILL.md) | Outdated packages grouped by risk, changelogs for majors, one group at a time with tests and a commit.                               |
+| [`upgrade`](skills/upgrade/SKILL.md)         | A framework or runtime major by its migration guide: one area at a time, a failing test first, your OK between areas.                |
 
 #### Docs and meta
 
@@ -245,7 +250,7 @@ plan -> spec -> task -> verify -> e2e-check -> improve -> commit -> merge
 
 - **One profile**: `.skribly/project.json` holds the stack, the commands and the conventions, in the schema of `@skribly/core`. `/project` or `agent-skills install --scope project` detects it from package.json and lockfiles, pyproject, composer.json, go.mod, Cargo.toml, Dockerfiles, CI files, the README and your commit history.
 - **Safe commands**: a package folder goes into a command such as `cd web && npm test` only when its path is made of plain segments (letters, digits, dot, underscore, hyphen; no `..`, no leading hyphen). Any other folder is left out of every command and reported as `skipped` with the reason, and a profile command that has a line break or a leading `cd` into such a folder is dropped and reported, also from a profile someone else wrote. The check does not judge the rest of a command, so every skill tells the agent to show the profile commands of a repository you did not write before running them. A branch name goes into a git command only when it is plain (`conventions.defaultBranch`, a `Base branch` in `.tasks/workflow.md`), and the path lists printed by `affected-specs` and `related` skip any other path.
-- **Only the skills that fit**: `agent-skills init` turns the profile and the detected stack into stack tags (`node`, `php`, `python` and the other runtimes, plus `web`, `backend`, `database`, `docker`, `data`, `skribly-app`) and installs a skill when it declares no `metadata.stacks` (a general skill) or shares a tag with the project: a Node API gets `api-tests` but not `wcag-audit`, a Python data project neither. `agent-skills project list` shows the choice, `project enable` and `project disable` change it and are kept in `.skribly/agent-skills.json`.
+- **Only the skills that fit**: `agent-skills init` turns the profile and the detected stack into stack tags (`node`, `php`, `python` and the other runtimes, plus `web`, `backend`, `database`, `docker`, `data`, `llm`, `skribly-app`) and installs a skill when it declares no `metadata.stacks` (a general skill) or shares a tag with the project: a Node API gets `api-tests` but not `wcag-audit`, a Python data project neither. `agent-skills project list` shows the choice, `project enable` and `project disable` change it and are kept in `.skribly/agent-skills.json`.
 - **Read first, everywhere**: every skill starts from the profile and falls back to its own detection only when it is missing. Values you edit by hand win over every later detection.
 - **Learns from the work**: task, test-loop, review and debug end by proposing one confirmed lesson; with your OK it goes into `.skribly/lessons.md`, dated and with its source, and every skill reads it next time. No secrets, ever.
 
