@@ -1,0 +1,47 @@
+{
+  "skill_name": "data-modeling",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Design the database for class bookings: weekly classes, limited seats, and we need to know who came.",
+      "expected_output": "Entities with one name each, keys, constraints for the rules that must never break, an index per named question, and a diagram.",
+      "assertions": [
+        "Every rule that must never break has a constraint or is named as kept by code",
+        "The SQL passes the schema check"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "Design the database for class bookings.",
+      "Which tables do I need for invoices and payments?",
+      "Review this schema for missing constraints.",
+      "Should this be JSON or a table?"
+    ],
+    "should_not_trigger": [
+      "Is this migration safe on a table with 40 million rows?",
+      "Seed the database with demo data.",
+      "Draw a chart of the monthly sales.",
+      "What does ACID mean?"
+    ]
+  },
+  "checks": [
+    {
+      "file": "scripts/schema-check.mjs"
+    },
+    {
+      "file": "reference/decisions.md"
+    },
+    {
+      "file": "reference/example.md"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/schema-check.mjs"
+      ],
+      "exit": 2,
+      "output": "usage"
+    }
+  ]
+}
