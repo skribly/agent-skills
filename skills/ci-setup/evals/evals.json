@@ -36,6 +36,12 @@
       ],
       "exit": 0,
       "output": "no CI config found"
+    },
+    {
+      "file": "scripts/ci-timing.mjs"
+    },
+    {
+      "file": "reference/slow-and-flaky.md"
     }
   ]
 }

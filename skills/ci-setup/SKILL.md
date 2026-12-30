@@ -24,6 +24,8 @@ Project first: read `.skribly/project.json` and `.skribly/lessons.md` when they 
 
 `node scripts/ci-lint.mjs` (runs `actionlint` too when installed) reports: missing `permissions`, `${{ github.event.* }}` injected into `run:`, `pull_request_target` checking out PR code, actions on `@main` or mutable third-party tags, missing timeouts, missing caches and concurrency. Fix high findings first.
 
+Too slow: `gh run view <id> --json jobs > run.json` (GitLab: the pipeline's jobs from the API), three runs or more, then `node scripts/ci-timing.mjs run*.json` shows which job decides the wait and what setup costs. What to do about it, and about jobs that fail at random: [reference/slow-and-flaky.md](reference/slow-and-flaky.md).
+
 ## 3. Build the pipeline
 
 Templates per stack: [reference/github-actions.md](reference/github-actions.md) and [reference/gitlab-ci.md](reference/gitlab-ci.md).
@@ -33,16 +35,15 @@ Templates per stack: [reference/github-actions.md](reference/github-actions.md) 
 - `concurrency` with `cancel-in-progress: true` for PRs; `timeout-minutes` on every job.
 - Jobs: lint and types (fast, fail early), tests (with `services:` for Postgres, MySQL or Redis when the tests need them), build. Run in parallel where independent.
 - Caching through the setup actions (`cache: npm|pnpm|pip|poetry|gradle|maven`) or `actions/cache` keyed on the lockfile; Docker builds with Buildx and `cache-from/to: type=gha`.
-- Matrix only for what the project supports (e.g. two Node or Python versions, or OSes for a CLI); one version for apps.
+- Matrix only for what the project supports; one version for apps.
 - Pin versions: language versions from the project files; first-party actions to a major tag, third-party to a commit SHA.
 - Secrets: only through `secrets.*` mapped to `env:`, never echoed, never available to fork PRs; prefer OIDC over long-lived cloud keys.
 
 ## 4. Verify
 
-- Validate syntax: `actionlint` or `glab ci lint` if available.
-- Run the same commands locally first (lint, types, tests) so CI failures are real.
+- `actionlint` or `glab ci lint` if available; run the same commands locally first so CI failures are real.
 - Commit on a branch and let the user push; read the run with `gh run view --log-failed` (condense with `tail` or the `test-loop` squeezer) instead of dumping full logs.
 
 ## Report
 
-Files created or changed, the jobs and what each runs, expected duration, required secrets or variables (names only) the user must add, and ci-lint findings fixed or left.
+Files created or changed, the jobs and what each runs, the ci-timing line before and after, required secrets or variables (names only) the user must add, and ci-lint findings fixed or left.
