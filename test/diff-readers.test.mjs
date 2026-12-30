@@ -7,10 +7,10 @@
 
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, it } from 'node:test'
-import { changesOf, readArgs, targetsOf } from '../shared/scripts/diff-lines.mjs'
+import { changesOf, parseDiff, readArgs, shown, targetsOf, unquote } from '../shared/scripts/diff-lines.mjs'
 import { compare, surfaceOf } from '../shared/scripts/surface.mjs'
 import { smells } from '../shared/scripts/test-smells.mjs'
 import { audit } from '../skills/observability/scripts/log-audit.mjs'
@@ -86,6 +86,192 @@ describe('diff-lines', () => {
   it('refuses an option without a value and one it does not know', () => {
     assert.throws(() => readArgs(['--base'], ['base']), /needs a value/)
     assert.throws(() => readArgs(['--nope'], ['base']), /unknown option --nope/)
+  })
+})
+
+describe('diff-lines against a repository that hides a change', () => {
+  const evil = 'db.query(`SELECT * FROM t WHERE id = ${req.params.id}`);\n'
+  const scanChange = (r) => run(script('security-audit', 'code-patterns.mjs'), ['--base', 'main'], r)
+
+  it('reads lines that .gitattributes calls binary or sends through a converter', (t) => {
+    const r = repo(t)
+    r.put({ '.gitattributes': '*.mjs -diff\n*.js diff=quiet\n', 'src/b.js': 'let b;\n' })
+    git(['config', 'diff.quiet.textconv', 'true'], r)
+    git(['add', '.'], r)
+    git(['commit', '-qm', 'chore: attributes'], r)
+    r.put({ 'src/orders.mjs': `${BASE['src/orders.mjs']}${evil}`, 'src/b.js': `let b;\n${evil}` })
+    const { code, out } = scanChange(r)
+    assert.equal(code, 1, out)
+    assert.match(out, /src\/orders\.mjs:5/)
+    assert.match(out, /src\/b\.js:2/)
+  })
+
+  it('is not misled by the diff settings of a person', (t) => {
+    const r = repo(t)
+    const settings = {
+      'diff.noprefix': 'true',
+      'diff.mnemonicPrefix': 'true',
+      'diff.srcPrefix': 'x/',
+      'diff.dstPrefix': 'y/',
+      'diff.relative': 'true',
+      'color.ui': 'always'
+    }
+    for (const [key, value] of Object.entries(settings)) git(['config', key, value], r)
+    r.put({ 'b/a/new.mjs': evil })
+    git(['add', '.'], r)
+    const change = changesOf(r.project, { base: 'main' })
+    assert.deepEqual(
+      change.files.map((f) => [f.file, f.added.length]),
+      [['b/a/new.mjs', 1]]
+    )
+    assert.deepEqual(change.unread, [])
+  })
+
+  it('decodes a quoted path and finds its lines', { skip: process.platform === 'win32' }, (t) => {
+    assert.equal(unquote('"a/\\305\\274 \\"x\\"\\t.js"'), 'a/ż "x"\t.js')
+    assert.equal(unquote('plain.js'), 'plain.js')
+    const r = repo(t)
+    const names = ['src/od "x".js', 'src/tab\there.js', 'src/żółć 1.js', 'src/back\\slash.js']
+    r.put(Object.fromEntries(names.map((n) => [n, evil])))
+    git(['add', '.'], r)
+    const change = changesOf(r.project, { base: 'main' })
+    assert.deepEqual(change.files.map((f) => [f.file, f.added.length]).sort(), names.map((n) => [n, 1]).sort())
+    assert.equal(
+      JSON.parse(run(script('security-audit', 'code-patterns.mjs'), ['--base', 'main', '--json'], r).out).hits.length,
+      4
+    )
+    git(['commit', '-qm', 'feat: names'], r)
+    git(['mv', names[0], 'src/new "y".js'], r)
+    git(['commit', '-qm', 'refactor: rename'], r)
+    assert.equal(parseDiff(git(['diff', '-M', 'HEAD~1'], r))[0].file, 'src/new "y".js')
+  })
+
+  it('names a changed file whose lines it could not read', (t) => {
+    const r = repo(t)
+    r.put({ 'src/logo.mjs': 'a\0b\n', 'src/large.mjs': `${'let a;\n'.repeat(160000)}`, 'src/empty.mjs': '' })
+    const untracked = scanChange(r)
+    git(['add', '.'], r)
+    for (const { code, out } of [untracked, scanChange(r)]) {
+      assert.match(out, /not read .*src\/large\.mjs, src\/logo\.mjs$/m)
+      assert.equal(code, 1, out)
+    }
+    const map = run(script('review', 'diff-map.mjs'), ['--base', 'main'], r)
+    assert.match(map.out, /not read .*src\/logo\.mjs/)
+    assert.equal(map.code, 1, map.out)
+    assert.match(run(script('security-audit', 'code-patterns.mjs'), ['src/none.mjs'], r).out, /no such file/)
+  })
+
+  it('keeps the lines of a text file with a NUL far inside, or with one in the lines that went', (t) => {
+    const r = repo(t)
+    const filler = 'let a;\n'.repeat(1500)
+    r.put({ 'src/was.mjs': 'a\0b\n', 'src/far.mjs': filler })
+    git(['add', '.'], r)
+    git(['commit', '-qm', 'chore: files'], r)
+    git(['branch', '-f', 'main'], r)
+    r.put({ 'src/was.mjs': evil, 'src/far.mjs': `${filler}// \0\n${evil}` })
+    const change = changesOf(r.project, { base: 'main' })
+    assert.deepEqual(change.unread, [])
+    assert.deepEqual(
+      change.files.map((f) => [f.file, f.added.length, f.removed.length]),
+      [
+        ['src/far.mjs', 2, 0],
+        ['src/was.mjs', 1, 0]
+      ]
+    )
+    const { out } = scanChange(r)
+    assert.match(out, /src\/far\.mjs:1502/)
+    assert.match(out, /src\/was\.mjs:1/)
+  })
+
+  it(
+    'does not call a new mode, an empty file or a picture a blind spot',
+    { skip: process.platform === 'win32' },
+    (t) => {
+      const r = repo(t)
+      r.put({ 'src/empty.mjs': '', 'img/a.png': 'a\0b' })
+      chmodSync(path.join(r.project, 'src/orders.mjs'), 0o755)
+      git(['add', '.'], r)
+      const change = changesOf(r.project, { base: 'main' })
+      assert.deepEqual(change.files.map((f) => f.file).sort(), ['img/a.png', 'src/empty.mjs', 'src/orders.mjs'])
+      assert.deepEqual(change.unread, ['img/a.png'])
+      assert.equal(scanChange(r).code, 0)
+      assert.equal(run(script('review', 'diff-map.mjs'), ['--base', 'main'], r).code, 0)
+    }
+  )
+
+  it('escapes the control characters of a name in all it prints', { skip: process.platform === 'win32' }, (t) => {
+    const esc = String.fromCharCode(27)
+    assert.equal(shown(`a${esc}[2J\n\u202eb ż`), 'a\\x1b[2J\\x0a\\u{202e}b ż')
+    const r = repo(t)
+    const odd = (name) => `src/${esc}[2J${name}`
+    r.put({ [odd('old.mjs')]: 'export const gone = () => 1;\n' })
+    git(['add', '.'], r)
+    git(['commit', '-qm', 'chore: names'], r)
+    git(['branch', '-f', 'main'], r)
+    r.put({
+      [odd('old.mjs')]: `console.log(password);\nconsole.log(user.password);\n${evil}`,
+      [odd('nul.mjs')]: 'a\0b',
+      [odd('a.test.mjs')]: "it.only('x', () => {})\n"
+    })
+    const scripts = [
+      ['security-audit', 'code-patterns.mjs'],
+      ['review', 'diff-map.mjs'],
+      ['refactor', 'surface.mjs'],
+      ['observability', 'log-audit.mjs'],
+      ['backend-tests', 'test-smells.mjs'],
+      ['refactor', 'hotspots.mjs']
+    ]
+    for (const [skill, name] of scripts) {
+      const { out } = run(script(skill, name), name === 'hotspots.mjs' ? [] : ['--base', 'main'], r)
+      assert.ok(!out.includes(esc), `${name}: ${JSON.stringify(out)}`)
+      assert.match(out, /src\/\\x1b\[2J/, name)
+    }
+    const missing = run(script('security-audit', 'code-patterns.mjs'), [odd('none.mjs')], r)
+    assert.equal(missing.code, 2)
+    assert.ok(!missing.out.includes(esc))
+  })
+
+  it('ends with 2 when git fails, never with "nothing found"', { skip: process.platform === 'win32' }, (t) => {
+    const r = repo(t)
+    r.put({ 'src/orders.mjs': evil })
+    const head = git(['rev-parse', 'main:src/orders.mjs'], r)
+    const object = path.join(r.project, '.git', 'objects', head.slice(0, 2), head.slice(2))
+    chmodSync(object, 0o644)
+    writeFileSync(object, 'broken')
+    const scripts = [
+      ['security-audit', 'code-patterns.mjs'],
+      ['observability', 'log-audit.mjs'],
+      ['review', 'diff-map.mjs'],
+      ['refactor', 'surface.mjs']
+    ]
+    for (const [skill, name] of scripts) {
+      const { code, out } = run(script(skill, name), ['--base', 'main'], r)
+      assert.equal(code, 2, `${name}: ${out}`)
+      assert.match(out, /failed \(git /, name)
+    }
+    writeFileSync(path.join(r.project, '.git', 'index'), 'broken')
+    for (const [skill, name] of [
+      ['backend-tests', 'test-smells.mjs'],
+      ['security-audit', 'code-patterns.mjs']
+    ])
+      assert.equal(run(script(skill, name), ['--all'], r).code, 2, name)
+    assert.equal(run(script('refactor', 'hotspots.mjs'), [], r).code, 2)
+  })
+
+  it('refuses a base without a common commit and reads a repository without any', (t) => {
+    const r = repo(t)
+    git(['checkout', '-q', '--orphan', 'other'], r)
+    git(['commit', '-qm', 'feat: other'], r)
+    const apart = scanChange(r)
+    assert.equal(apart.code, 2, apart.out)
+    assert.match(apart.out, /no common commit/)
+    const b = sandbox()
+    t.after(b.cleanup)
+    initRepo(b.project, b.env)
+    writeFileSync(path.join(b.project, 'a.js'), evil)
+    const at = { cwd: b.project, env: b.env }
+    git(['add', '.'], at)
+    assert.equal(run(script('security-audit', 'code-patterns.mjs'), [], at).code, 1)
   })
 })
 

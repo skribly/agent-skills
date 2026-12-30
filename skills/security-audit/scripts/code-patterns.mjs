@@ -7,13 +7,14 @@
  * at where the value comes from. A hit is a place to read, never a finding by itself: rate it with
  * reference/triage.md after following the data. Test and documentation files are left out unless they are named.
  * Usage: node code-patterns.mjs [files or folders...] [--all] [--base <ref>] [--json]   (default: the changed lines)
- *        exit 0 no hit, 1 hits to read, 2 usage
+ *        exit 0 no hit, 1 hits to read or a code file it could not read, 2 usage or a git error
  */
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { readArgs, targetsOf } from './diff-lines.mjs';
+import { readArgs, shown, targetsOf, unreadNote } from './diff-lines.mjs';
 
 const LANG = { js: /\.(?:[cm]?[jt]sx?|vue|svelte|astro)$/, py: /\.py$/, php: /\.php$/, rb: /\.(?:rb|erb)$/, java: /\.(?:java|kt)$/, cs: /\.cs$/, go: /\.go$/, html: /\.(?:html?|twig|vue|svelte|ejs|hbs|erb)$|\.blade\.php$/, conf: /\.(?:ya?ml|toml|ini|conf|json)$|(^|\/)\.env\.[\w.]+$|settings[^/]*\.py$/ };
+const isCode = (file) => Object.entries(LANG).some(([lang, re]) => lang !== 'conf' && re.test(file));
 const LEFT_OUT = /(^|\/)(?:tests?|specs?|__tests__|e2e|fixtures?|docs?|\.docs|examples?)\/|[._-](?:test|spec)\.[a-z]+$|(^|\/)test_[^/]+\.py$|_test\.go$|\.(?:md|mdx|lock|map)$|\.min\.js$|(^|\/)package-lock\.json$/;
 const TAINT = /\breq(?:uest)?\s?\.(?:body|query|params|headers|cookies|url|input|get|GET|POST|args|form|json|data|files)|\$_(?:GET|POST|REQUEST|COOKIE|FILES|SERVER)|\$request\b|\bparams\[|\bctx\.(?:query|params|request)|searchParams|\bevent\.(?:body|queryStringParameters)|\bgetParameter\(|\br\.(?:URL|FormValue|PostForm)/;
 
@@ -74,7 +75,7 @@ export function format({ mode, base, files, hits }) {
   for (const h of hits) by.set(h.rule, [...(by.get(h.rule) || []), h]);
   for (const [rule, list] of by) {
     lines.push(`${rule} (${list[0].cwe}, ${list[0].severity}): ${list[0].message}`);
-    for (const h of list.slice(0, 10)) lines.push(`  ${h.tainted ? '!' : ' '} ${h.file}:${h.line}  ${h.source}`);
+    for (const h of list.slice(0, 10)) lines.push(`  ${h.tainted ? '!' : ' '} ${shown(h.file)}:${h.line}  ${h.source}`);
     if (list.length > 10) lines.push(`    ... ${list.length - 10} more (--json lists all)`);
   }
   return lines.join('\n');
@@ -89,10 +90,11 @@ function main(argv) {
     const named = new Set(opts._);
     picked = targetsOf({ paths: opts._, all: opts.all, base: opts.base, keep: (f) => Object.values(LANG).some((re) => re.test(f)) && (named.has(f) || !LEFT_OUT.test(f)) });
   } catch (error) { console.error(error.message); return 2; }
+  if (picked.unread.length) console.error(unreadNote(picked.unread));
   const hits = picked.targets.flatMap(scan).sort((a, b) => Number(b.tainted) - Number(a.tainted) || ORDER[a.severity] - ORDER[b.severity] || a.file.localeCompare(b.file) || a.line - b.line);
-  const result = { mode: picked.mode, base: picked.base, files: picked.targets.length, hits };
+  const result = { mode: picked.mode, base: picked.base, files: picked.targets.length, unread: picked.unread, hits };
   console.log(opts.json ? JSON.stringify(result, null, 2) : format(result));
-  return hits.length ? 1 : 0;
+  return hits.length || picked.unread.some(isCode) ? 1 : 0;
 }
 
 const isMain = () => {

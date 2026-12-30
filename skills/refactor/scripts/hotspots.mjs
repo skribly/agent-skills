@@ -12,7 +12,7 @@
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { git, readArgs, readText, repoRoot, slash, trackedFiles } from './diff-lines.mjs';
+import { git, hasCommit, readArgs, readText, repoRoot, shown, slash, trackedFiles, unquote } from './diff-lines.mjs';
 
 const CODE = /\.(?:[cm]?[jt]sx?|vue|svelte|py|php|rb|go|rs|java|kt|cs|swift|dart|scala)$/;
 const LEFT_OUT = /(^|\/)(?:tests?|specs?|__tests__|e2e|fixtures?|migrations|generated|__generated__)\/|[._-](?:test|spec|min|generated)\.[a-z]+$|\.d\.ts$|(^|\/)test_[^/]+\.py$|_test\.go$/;
@@ -37,7 +37,7 @@ export function shapeOf(text) {
 
 export function countCommits(log) {
   const counts = new Map();
-  for (const file of log.split('\n')) if (file) counts.set(file, (counts.get(file) || 0) + 1);
+  for (const file of log.split('\n').filter(Boolean).map(unquote)) counts.set(file, (counts.get(file) || 0) + 1);
   return counts;
 }
 
@@ -53,7 +53,7 @@ export function rank(files, counts, read) {
 export function format(rows, { months, top }) {
   if (!rows.length) return `hotspots: no code file changed in the last ${months} month(s)`;
   const lines = [`hotspots: ${rows.length} code file(s) changed in the last ${months} month(s), the top ${Math.min(top, rows.length)} by commits x complexity`, 'commits  lines  longest block  deepest  file'];
-  for (const r of rows.slice(0, top)) lines.push(`${String(r.commits).padStart(7)}  ${String(r.lines).padStart(5)}  ${String(r.longest).padStart(13)}  ${String(r.deepest).padStart(7)}  ${r.file}`);
+  for (const r of rows.slice(0, top)) lines.push(`${String(r.commits).padStart(7)}  ${String(r.lines).padStart(5)}  ${String(r.longest).padStart(13)}  ${String(r.deepest).padStart(7)}  ${shown(r.file)}`);
   return lines.join('\n');
 }
 
@@ -69,8 +69,12 @@ function main(argv) {
   const months = Number(opts.months || 12);
   const folder = opts._[0] ? slash(path.relative(root, path.resolve(opts._[0]))) : '';
   let log = '';
-  try { log = git(['log', `--since=${months}.months`, '--no-merges', '--name-only', '--format='], root); } catch {}
-  const files = trackedFiles(root).filter((f) => !folder || f === folder || f.startsWith(`${folder}/`));
+  let tracked;
+  try {
+    if (hasCommit(root)) log = git(['log', `--since=${months}.months`, '--no-merges', '--name-only', '--format='], root);
+    tracked = trackedFiles(root);
+  } catch (error) { console.error(`hotspots: git failed: ${error.message.split('\n')[0]}`); return 2; }
+  const files = tracked.filter((f) => !folder || f === folder || f.startsWith(`${folder}/`));
   const rows = rank(files, countCommits(log), (f) => readText(path.join(root, f)));
   console.log(opts.json ? JSON.stringify(rows, null, 2) : format(rows, { months, top: Number(opts.top || 10) }));
   return 0;

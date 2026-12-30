@@ -134,7 +134,8 @@ function main(argv) {
     if (opts.help || opts._.length > 1 || (opts.max && !/^\d{1,3}$/.test(opts.max))) throw new Error('usage: trace.mjs [trace-file] [--max 8] [--json]');
     text = readFileSync(opts._[0] ?? 0, 'utf8');
   } catch (error) { console.error(`trace: ${error.message}`); return 2; }
-  const result = explain(repoRoot() || process.cwd(), text, { max: Number(opts.max || 8) });
+  let result;
+  try { result = explain(repoRoot() || process.cwd(), text, { max: Number(opts.max || 8) }); } catch (error) { console.error(`trace: ${error.message}`); return 2; }
   if (!result.frames) { console.error('trace: no stack frame found in the input'); return 2; }
   console.log(opts.json ? JSON.stringify(result, null, 2) : format(result));
   return result.project ? 0 : 1;

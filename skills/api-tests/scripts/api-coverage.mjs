@@ -11,7 +11,7 @@
  */
 import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { targetsOf } from './diff-lines.mjs';
+import { targetsOf, unreadNote } from './diff-lines.mjs';
 import { parseSpec, summarise } from './openapi-map.mjs';
 
 const TEST = /(^|\/)(?:tests?|specs?|__tests__|e2e)\/.*\.(?:[cm]?[jt]sx?|py|php|java|kt|go|rb|cs)$|[._-](?:test|spec)\.[cm]?[jt]sx?$|\.hurl$|postman[^/]*\.json$|_test\.(?:go|py)$|(^|\/)test_[^/]+\.py$|Test\.(?:php|java|kt)$|_spec\.rb$/i;
@@ -86,7 +86,9 @@ function main(argv) {
   let targets;
   try {
     endpoints = summarise(parseSpec(readFileSync(spec, 'utf8'))).endpoints.filter((e) => !grep || `${e.method} ${e.path} ${e.tags.join(' ')}`.toLowerCase().includes(grep.toLowerCase()));
-    targets = targetsOf({ paths, all: !paths.length, keep: (f) => paths.length > 0 || TEST.test(f) }).targets;
+    const picked = targetsOf({ paths, all: !paths.length, keep: (f) => paths.length > 0 || TEST.test(f) });
+    targets = picked.targets;
+    if (picked.unread.length) console.error(unreadNote(picked.unread));
   } catch (error) { console.error(`api-coverage: ${error.message}`); return 2; }
   const rows = coverage(endpoints, targets);
   console.log(argv.includes('--json') ? JSON.stringify({ tests: targets.length, operations: rows }, null, 2) : format(rows, targets.length));

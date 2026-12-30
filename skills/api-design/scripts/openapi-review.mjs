@@ -223,7 +223,6 @@ function main(argv) {
       if (!root) throw new Error('--base needs a git repository');
       const ref = baseRef(root, opts.base);
       const text = oldText(root, ref, slash(path.relative(root, realpathSync(opts._[0]))));
-      if (text === null) throw new Error(`${opts._[0]} does not exist at ${ref}`);
       old = load(text);
       against = ref;
     }

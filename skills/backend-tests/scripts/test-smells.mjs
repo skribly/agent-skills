@@ -11,7 +11,7 @@
  */
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { readArgs, targetsOf } from './diff-lines.mjs';
+import { readArgs, shown, targetsOf, unreadNote } from './diff-lines.mjs';
 
 const TEST = /[._-](?:test|spec|e2e|cy)\.[cm]?[jt]sx?$|(^|\/)(?:test_[^/]+|[^/]+_test)\.py$|Test\.(?:php|java|kt)$|Tests\.(?:java|cs)$|_test\.go$|_(?:spec|test)\.rb$|(^|\/)tests\/(?:Feature|Unit)\/[^/]+\.php$/;
 const BROWSER = /@playwright\/test|cypress|\bpage\.(?:goto|getBy|locator)|\bcy\.(?:visit|get)/;
@@ -82,7 +82,7 @@ const ORDER = { high: 0, medium: 1, low: 2 };
 export function format({ findings, files, mode, base }) {
   const scope = mode === 'diff' ? `changed against ${base}` : mode;
   const lines = [`test-smells: ${files} test file(s) [${scope}], ${findings.length} finding(s)`];
-  for (const f of findings) lines.push(`${f.severity.padEnd(6)} ${f.file}:${f.line}  ${f.rule}  ${f.message}`);
+  for (const f of findings) lines.push(`${f.severity.padEnd(6)} ${shown(f.file)}:${f.line}  ${f.rule}  ${f.message}`);
   return lines.join('\n');
 }
 
@@ -94,8 +94,9 @@ function main(argv) {
     if (opts.help) throw new Error('usage: test-smells.mjs [files or folders...] [--all] [--base <ref>] [--json]');
     picked = targetsOf({ paths: opts._, all: opts.all, base: opts.base, keep: (f) => TEST.test(f) });
   } catch (error) { console.error(error.message); return 2; }
+  if (picked.unread.length) console.error(unreadNote(picked.unread));
   const findings = picked.targets.flatMap(smells).sort((a, b) => ORDER[a.severity] - ORDER[b.severity] || a.file.localeCompare(b.file) || a.line - b.line);
-  const result = { mode: picked.mode, base: picked.base, files: picked.targets.length, findings };
+  const result = { mode: picked.mode, base: picked.base, files: picked.targets.length, unread: picked.unread, findings };
   console.log(opts.json ? JSON.stringify(result, null, 2) : format(result));
   return findings.some((f) => f.severity === 'high') ? 1 : 0;
 }

@@ -14,7 +14,7 @@
 import { existsSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { changesOf, git, MAX_LINE, oldText, readArgs, readText, repoRoot } from './diff-lines.mjs';
+import { changesOf, git, MAX_LINE, oldText, readArgs, readText, repoRoot, shown, unreadNote } from './diff-lines.mjs';
 
 const LANGS = {
   js: /\.(?:[cm]?[jt]sx?|vue|svelte)$/, py: /\.py$/, php: /\.php$/, go: /\.go$/, jvm: /\.(?:java|kt)$/, cs: /\.cs$/, rb: /\.rb$/, rs: /\.rs$/
@@ -174,7 +174,8 @@ export function usesOf(root, item) {
   let text = '';
   try {
     text = git(['grep', '-n', '-I', '--untracked', '-F', ...(item.kind === 'route' ? [] : ['-w']), '-e', word, '--'], root);
-  } catch {
+  } catch (error) {
+    if (error.status !== 1) throw new Error('searching for the uses failed (git grep)');
     return { count: 0, other: 0, where: [] };
   }
   const where = text.split('\n').filter(Boolean).map((l) => {
@@ -194,16 +195,16 @@ export function report(root, base) {
   const before = files.filter((f) => f.status !== 'added').flatMap((f) => tag(f.file, oldText(root, change.from, f.file)));
   const after = files.filter((f) => existsSync(path.join(root, f.file))).flatMap((f) => tag(f.file, readText(path.join(root, f.file))));
   const items = compare(before, after).map((item) => (item.change === 'added' ? item : { ...item, uses: usesOf(root, item) }));
-  return { base: change.base, files: files.length, items };
+  return { base: change.base, files: files.length, items, unread: change.unread.filter((f) => langOf(f)) };
 }
 
 export function format(result) {
   const count = (c) => result.items.filter((i) => i.change === c).length;
   const lines = [`surface: ${result.files} changed code file(s) against ${result.base}: ${count('removed')} removed, ${count('changed')} changed, ${count('moved')} moved, ${count('added')} added`];
   for (const i of result.items) {
-    const detail = i.change === 'changed' ? `  ${i.before || '-'} -> ${i.after || '-'}` : i.change === 'moved' ? `  from ${i.from}${i.before === i.after ? '' : `, ${i.before} -> ${i.after}`}` : '';
-    const uses = i.uses ? `  uses elsewhere: ${i.uses.count}${i.uses.other ? ` + ${i.uses.other} in files that are not code` : ''}${i.uses.where.length ? ` (${i.uses.where.join(', ')}${i.uses.count + i.uses.other > i.uses.where.length ? ', ...' : ''})` : ''}` : '';
-    lines.push(`${i.change.padEnd(7)} ${i.kind} ${i.name}  ${i.file}:${i.line}${detail}${uses}`);
+    const detail = i.change === 'changed' ? `  ${i.before || '-'} -> ${i.after || '-'}` : i.change === 'moved' ? `  from ${shown(i.from)}${i.before === i.after ? '' : `, ${i.before} -> ${i.after}`}` : '';
+    const uses = i.uses ? `  uses elsewhere: ${i.uses.count}${i.uses.other ? ` + ${i.uses.other} in files that are not code` : ''}${i.uses.where.length ? ` (${i.uses.where.map(shown).join(', ')}${i.uses.count + i.uses.other > i.uses.where.length ? ', ...' : ''})` : ''}` : '';
+    lines.push(`${i.change.padEnd(7)} ${i.kind} ${i.name}  ${shown(i.file)}:${i.line}${detail}${uses}`);
   }
   if (!result.items.length) lines.push('the public surface is unchanged');
   return lines.join('\n');
@@ -217,6 +218,7 @@ function main(argv) {
   if (!root) { console.error('surface: not a git repository'); return 2; }
   let result;
   try { result = report(root, opts.base); } catch (error) { console.error(`surface: ${error.message}`); return 2; }
+  if (result.unread.length) console.error(unreadNote(result.unread));
   console.log(opts.json ? JSON.stringify(result, null, 2) : format(result));
   return result.items.some((i) => i.change !== 'added') ? 1 : 0;
 }
