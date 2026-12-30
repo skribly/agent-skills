@@ -19,6 +19,7 @@ Project first: read `.skribly/project.json` and `.skribly/lessons.md` when they 
 
 - `node scripts/stack.mjs` (path relative to this file): framework, test runner, and any OpenAPI or GraphQL files found.
 - Spec found: `node scripts/openapi-map.mjs <spec> [--grep orders]` prints one line per operation (method, path, auth, params, body, response codes). Never read a large spec whole.
+- What is not tested yet: `node scripts/api-coverage.mjs <spec> [tests folder]` prints operations with no test, then documented answers no test expects. Start with the writes.
 - No spec: list routes with the framework (`python manage.py show_urls`, `php artisan route:list --json`, Express/Nest route files) and ask whether to generate a spec (drf-spectacular, l5-swagger/scribe, @nestjs/swagger) or test without one.
 
 ## 2. Choose the tool
@@ -35,12 +36,11 @@ Commands and examples: [reference/tools.md](reference/tools.md). Prefer what the
 
 ## 3. What every changed endpoint gets
 
-- Happy path: status, content type, response shape matches the spec (required fields, types).
-- Auth: no token (401), wrong role or other user's resource (403 or 404), expired token where the auth flow allows it.
-- Validation: missing required field, wrong type, boundary values (422 or 400 with a useful error body).
-- Not found (404), conflict or duplicate (409) where relevant, rate limit headers if the API documents them.
-- Lists: pagination limits, sorting and filtering params from the spec. Writes: idempotency (PUT, retries with idempotency keys).
-- Never hard-code real credentials; use test users and fixtures. Never run write tests against production.
+- Happy path: status, content type, shape as in the spec; for a write, read it back.
+- Auth: no token (401), wrong role, another user's resource (403 or 404).
+- Validation: a missing required field, a wrong type, each boundary (422 or 400 naming the field). Not found (404), conflict (409).
+- The rest by kind of endpoint (list, create, change, delete, upload, webhook) with a worked case table: [reference/cases.md](reference/cases.md).
+- Assert what the client relies on, not the whole body. Never hard-code real credentials; use test users and fixtures. Never run write tests against production.
 
 ## 4. Run
 
@@ -48,4 +48,4 @@ Start the server against a test database (or ask the user to), run the new tests
 
 ## Report
 
-Endpoints covered (method + path: cases), commands and results, spec mismatches found, and gaps left with the reason.
+Endpoints covered (method + path: cases), the `api-coverage.mjs` line before and after, commands and results, spec mismatches, and gaps left with the reason.
