@@ -1,0 +1,117 @@
+#!/usr/bin/env node
+/*
+ * Builds the timeline of an incident from what already exists: notes a person or an agent wrote while it ran (lines
+ * such as `14:32 errors on checkout`, `2026-05-04T14:32Z ...`, `[14:32] ...`), and the commits, merges and tags of
+ * the repository in the same hours. Everything is printed in one zone (UTC, or --offset for notes written in local
+ * time), sorted, with its source, as a Markdown table for templates/POSTMORTEM.md. A note line whose text starts with
+ * one of the words started, detected, acknowledged, mitigated or resolved (or "event: ...") marks that moment, and
+ * the script works out the times between them. `suspects` lists what reached the branch before the start, newest first.
+ * Tokens and passwords pasted into the notes are masked. Nothing is written.
+ * Usage: node timeline.mjs <notes.md...> --date <YYYY-MM-DD> [--offset +02:00] [--hours 24] [--json]
+ *        node timeline.mjs suspects --before <ISO time> [--hours 24] [--path <folder>] [--json]
+ *        exit 0, or 2 for wrong usage or no line with a time
+ */
+import { readFileSync, realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { git, readArgs, repoRoot } from './diff-lines.mjs';
+
+const EVENTS = ['started', 'detected', 'acknowledged', 'mitigated', 'resolved'];
+const OFFSET = /^[+-](?:0\d|1[0-4]):[0-5]\d$/;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const STAMP = /^[\s>*|-]{0,10}\[?(\d{4}-\d{2}-\d{2})[T ](\d{1,2}:\d{2}(?::\d{2})?)(?:\.\d{1,6})?\s?(Z|UTC|[+-]\d{2}:?\d{2})?\]?[\s|:,-]{0,5}(.*)$/;
+const CLOCK = /^[\s>*|-]{0,10}\[?(\d{1,2}:\d{2}(?::\d{2})?)\]?[\s|:,-]{0,5}(.*)$/;
+const SECRET = /\b((?:password|passwd|token|secret|api[_-]?key|authorization|bearer)\b\s?[:=]?\s?)(\S{6,})/gi;
+
+const zone = (raw) => (!raw || raw === 'Z' || raw === 'UTC' ? 'Z' : raw.includes(':') ? raw : `${raw.slice(0, 3)}:${raw.slice(3)}`);
+const clock = (raw) => (raw.length === 4 || raw.length === 7 ? `0${raw}` : raw);
+export const mask = (text) => text.replace(SECRET, '$1***');
+
+export function parseNotes(text, { date, offset = 'Z', source = 'notes' }) {
+  const out = [];
+  let day = date;
+  let last = null;
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.slice(0, 1000);
+    const full = line.match(STAMP);
+    const short = !full && line.match(CLOCK);
+    if (!full && !short) continue;
+    if (full) day = full[1];
+    let at = Date.parse(`${day}T${clock(full ? full[2] : short[1])}${full?.[3] ? zone(full[3]) : offset}`);
+    if (Number.isNaN(at)) continue;
+    if (short && last !== null && at < last - 12 * 3600 * 1000) {
+      day = new Date(Date.parse(`${day}T00:00Z`) + 86400000).toISOString().slice(0, 10);
+      at += 86400000;
+    }
+    last = at;
+    const text_ = mask((full ? full[4] : short[2]).replace(/\s?\|\s?$/, '').trim());
+    const word = text_.toLowerCase().replace(/^event:\s?/, '').match(/^[a-z]+/)?.[0];
+    if (text_) out.push({ at, source, text: text_, event: EVENTS.includes(word) ? word : undefined });
+  }
+  return out;
+}
+
+export function commits(root, since, until, folder) {
+  const args = ['log', '--first-parent', `--since=${new Date(since).toISOString()}`, `--until=${new Date(until).toISOString()}`, '--format=%ct%x09%h%x09%D%x09%s', '--'];
+  if (folder) args.push(folder);
+  let text = '';
+  try { text = git(args, root); } catch { return []; }
+  return text.split('\n').filter(Boolean).map((l) => {
+    const [time, sha, refs, ...subject] = l.split('\t');
+    const tag = refs.split(', ').find((r) => r.startsWith('tag: '))?.slice(5);
+    return { at: Number(time) * 1000, source: tag ? `release ${tag}` : 'commit', text: mask(`${sha} ${subject.join(' ')}`.slice(0, 160)) };
+  });
+}
+
+export function spans(entries) {
+  const first = (event) => entries.find((e) => e.event === event)?.at;
+  const pairs = [['time to detect', 'started', 'detected'], ['time to acknowledge', 'detected', 'acknowledged'], ['time to mitigate', 'started', 'mitigated'], ['time to resolve', 'started', 'resolved']];
+  return pairs.flatMap(([name, from, to]) => {
+    const [a, b] = [first(from), first(to)];
+    return a === undefined || b === undefined || b < a ? [] : [{ name, minutes: Math.round((b - a) / 60000) }];
+  });
+}
+
+const cell = (text) => text.replace(/\|/g, '\\|');
+const when = (at) => new Date(at).toISOString().replace('T', ' ').slice(0, 16);
+const human = (m) => (m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`);
+
+export function format(entries, durations) {
+  const missing = EVENTS.filter((e) => !entries.some((x) => x.event === e));
+  const lines = ['| UTC | Source | What |', '| --- | --- | --- |', ...entries.map((e) => `| ${when(e.at)} | ${cell(e.source)} | ${e.event ? `**${e.event}** ` : ''}${cell(e.event ? e.text.replace(/^(?:event:\s?)?[a-z]+[:,]?\s?/i, '') : e.text)} |`)];
+  if (durations.length) lines.push('', ...durations.map((d) => `- ${d.name}: ${human(d.minutes)}`));
+  if (missing.length) lines.push('', `Not marked in the notes: ${missing.join(', ')}.`);
+  return lines.join('\n');
+}
+
+function main(argv) {
+  let opts;
+  try {
+    opts = readArgs(argv, ['date', 'offset', 'hours', 'before', 'path']);
+    const hours = Number(opts.hours ?? 24);
+    if (!(hours > 0 && hours <= 24 * 90)) throw new Error('--hours takes a number from 1 to 2160');
+    const root = repoRoot();
+    if (opts._[0] === 'suspects') {
+      const before = Date.parse(opts.before || '');
+      if (Number.isNaN(before) || !/(?:Z|[+-]\d{2}:?\d{2})$/.test(opts.before)) throw new Error('usage: timeline.mjs suspects --before <time with a zone, such as 2026-05-04T14:32Z> [--hours 24] [--path <folder>]');
+      if (!root) throw new Error('not a git repository');
+      const list = commits(root, before - hours * 3600000, before, opts.path).sort((a, b) => b.at - a.at);
+      if (opts.json) console.log(JSON.stringify(list, null, 2));
+      else console.log([`suspects: ${list.length} change(s) reached this branch in the ${hours} h before ${when(before)} UTC (the time of a commit is not the time of its deploy)`, ...list.slice(0, 30).map((c) => `${when(c.at)}  ${String(Math.round((before - c.at) / 60000)).padStart(5)} min before  ${c.source}  ${c.text}`)].join('\n'));
+      return 0;
+    }
+    if (!opts._.length || !DATE.test(opts.date || '') || (opts.offset && !OFFSET.test(opts.offset))) throw new Error('usage: timeline.mjs <notes.md...> --date <YYYY-MM-DD> [--offset +02:00] [--hours 24] [--json]');
+    const notes = opts._.flatMap((f) => parseNotes(readFileSync(f, 'utf8'), { date: opts.date, offset: opts.offset || 'Z', source: opts._.length > 1 ? f.split(/[\\/]/).pop() : 'notes' }));
+    if (!notes.length) throw new Error('no line starts with a time');
+    const times = notes.map((n) => n.at);
+    const start = notes.find((n) => n.event === 'started')?.at ?? Math.min(...times);
+    const entries = [...notes, ...(root ? commits(root, Math.min(start, ...times) - Math.min(hours, 6) * 3600000, Math.max(...times)) : [])].sort((a, b) => a.at - b.at);
+    const durations = spans(entries);
+    console.log(opts.json ? JSON.stringify({ entries, durations }, null, 2) : format(entries, durations));
+    return 0;
+  } catch (error) { console.error(error.message.startsWith('usage') ? error.message : `timeline: ${error.message}`); return 2; }
+}
+
+const isMain = () => {
+  try { return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)); } catch { return false; }
+};
+if (isMain()) process.exitCode = main(process.argv.slice(2));
