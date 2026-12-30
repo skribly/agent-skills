@@ -2,7 +2,8 @@
 /*
  * Flags risky schema changes in migrations (Django, Laravel, Prisma/raw SQL, Alembic, Flyway, Rails, knex):
  * locking index builds, NOT NULL without default, drops, renames, type changes, unvalidated FKs, backfills,
- * missing rollbacks. Heuristic: every hit is a question to check, not a verdict.
+ * volatile defaults, concurrent builds inside a transaction, missing rollbacks. Heuristic: every hit is a question to
+ * check, not a verdict.
  * Usage: node migration-lint.mjs [files...] [--base origin/main] [--all] [--json]
  */
 
@@ -112,6 +113,9 @@ const RULES = [
   ['backfill', 'medium', ['django'], /\bRunPython\(/, 'data migration: batch large backfills, keep them out of schema migrations, make them idempotent'],
   ['backfill', 'medium', ['laravel'], /DB::(table|statement|update)\(|::query\(\)->update\(/, 'data change inside a migration: batch it (chunkById) and keep it idempotent'],
   ['backfill', 'medium', ['sql', 'alembic'], /\bUPDATE\s+[\w"`.]+\s+SET\b|op\.execute\(\s*["']UPDATE/i, 'UPDATE in a migration touches every row in one transaction: batch it'],
+  ['rewrite-default', 'high', ['sql'], /\bADD\s+(?:COLUMN\s+)?[^,;]{1,300}\bDEFAULT\s+(?:gen_random_uuid|uuid_generate_v\d\w{0,3}|uuidv\d|random|clock_timestamp|nextval)\s?\(/i, 'a volatile default is computed for every row, so the table is rewritten under an exclusive lock: add the column without it, set the default, backfill in batches'],
+  ['drop-index-locks', 'medium', ['sql'], /\bDROP\s+INDEX\b(?!\s+CONCURRENTLY\b)/i, 'DROP INDEX takes an exclusive lock on Postgres: DROP INDEX CONCURRENTLY, outside a transaction'],
+  ['unique-locks', 'medium', ['sql'], /\bADD\s+CONSTRAINT\s+[\w"`]+\s+(?:UNIQUE|PRIMARY\s+KEY)\s*\((?![^;]*USING\s+INDEX)/i, 'builds its index under an exclusive lock: CREATE UNIQUE INDEX CONCURRENTLY first, then ADD CONSTRAINT ... USING INDEX'],
   ['irreversible', 'low', ['django'], /RunPython\((?![^)]*reverse_code)[^)]*\)/, 'RunPython without reverse_code cannot be rolled back (add migrations.RunPython.noop if intended)', irreversiblePython],
   ['irreversible', 'low', ['alembic'], /def downgrade\(\)[^:]*:\s*\n\s+pass\b/, 'empty downgrade(): the migration cannot be rolled back', emptyDowngrades],
   ['irreversible', 'low', ['laravel'], /function\s+down\(\)\s*(:\s*void)?\s*\{\s*(\/\/[^\n]*\s*)?\}/, 'empty down(): the migration cannot be rolled back']
@@ -150,6 +154,9 @@ export function lint(file, text) {
       }
     }
   }
+  const concurrent = { django: [/\b(?:AddIndexConcurrently|RemoveIndexConcurrently)\(/, /\batomic\s?=\s?False\b/, 'atomic = False on the migration class'], rails: [/algorithm: ?:concurrently/, /disable_ddl_transaction!/, 'disable_ddl_transaction!'], sql: [/\bCONCURRENTLY\b/i, /^(?![\s\S]*\bBEGIN\s*;)/i, 'no BEGIN around it'] }[kind];
+  const inside = concurrent && text.search(concurrent[0]);
+  if (concurrent && inside >= 0 && !concurrent[1].test(text)) findings.push({ file, line: lineOf(inside), kind, rule: 'concurrently-in-transaction', severity: 'high', message: `a concurrent index build fails inside a transaction: needs ${concurrent[2]}` });
   if (kind === 'laravel' && /function\s+up\(/.test(text) && !/function\s+down\(/.test(text)) findings.push({ file, line: 1, kind, rule: 'irreversible', severity: 'low', message: 'no down() method' });
   return findings;
 }
