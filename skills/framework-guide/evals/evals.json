@@ -78,6 +78,9 @@
     },
     {
       "file": "reference/php.md"
+    },
+    {
+      "file": "scripts/installed.mjs"
     }
   ],
   "trigger_queries": {
