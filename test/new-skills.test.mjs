@@ -234,6 +234,15 @@ describe('timeline.mjs', () => {
       'header in JSON': `{"Authorization": "Bearer ${x}"}`,
       'header without a scheme': `Authorization: ${x}`,
       'bearer alone': `sent bearer ${x}`,
+      'bearer and a colon': `bearer: ${x}`,
+      'bearer and an equals sign': `bearer=${x}`,
+      'bearer with spaces': `Bearer = ${x}`,
+      'bearer in JSON': `{"bearer":"${x}"}`,
+      'authorization alone': `authorization ${x}`,
+      'authorization and a scheme': `sent authorization Basic ${x}`,
+      'authorization and bearer': `authorization bearer ${x}`,
+      'names in a row': `token secret is ${x}`,
+      'authorization and a digest': `authorization digest username="a", response="${x}"`,
       cookie: `Cookie: a=${x}; sid=${x}`,
       'environment variable': `DB_PASSWORD=${x}`,
       'variable with a suffix': `export API_KEY_PROD='${x}'`,
@@ -276,6 +285,8 @@ describe('timeline.mjs', () => {
     for (const text of [
       'rolled back v1.4.0',
       'the token bucket was empty',
+      'authorization failed for two users, bearer tokens expired',
+      'authorization bearer tokens expired',
       'the token expired, then the secret rotation ran',
       'token refresh failed; password is incorrect',
       'see https://example.test/@shop/a',
@@ -288,6 +299,8 @@ describe('timeline.mjs', () => {
     const secret = `${'gh'}p_${'Zx9'.repeat(10)}`
     const [note] = parseNotes(`14:00 ${'a'.repeat(980)} ${secret}`, { date: '2026-05-04' })
     assert.ok(!note.text.includes('Zx9'))
+    const [odd] = parseNotes(`14:00 Authorization: a\u2028${secret} b\r${secret}`, { date: '2026-05-04' })
+    assert.equal(odd.text, 'Authorization: ***')
   })
 
   it('lists the commits before the start', (t) => {
