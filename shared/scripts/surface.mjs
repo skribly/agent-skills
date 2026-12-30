@@ -14,7 +14,7 @@
 import { existsSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { changesOf, git, MAX_LINE, oldText, readArgs, readText, repoRoot, shown, unreadNote } from './diff-lines.mjs';
+import { changesOf, git, json, MAX_LINE, numbered, oldText, readArgs, readText, repoRoot, shown, unreadNote } from './diff-lines.mjs';
 
 const LANGS = {
   js: /\.(?:[cm]?[jt]sx?|vue|svelte)$/, py: /\.py$/, php: /\.php$/, go: /\.go$/, jvm: /\.(?:java|kt)$/, cs: /\.cs$/, rb: /\.rb$/, rs: /\.rs$/
@@ -48,6 +48,7 @@ const DECLARATIONS = {
   rb: [[/^(?:class|module) ([A-Z][\w:]*)/, 'class'], [/^def (?:self\.)?(\w+[?!]?)/, 'method']],
   rs: [[/^pub (?:async |unsafe |const )*fn (\w+)/, 'function'], [/^pub (?:struct|enum|trait|type) (\w+)/, 'type']]
 };
+const MAX_ROWS = 200;
 const TOP_LEVEL = new Set(['js', 'py', 'go']);
 const ROUTES = [
   /\.(get|post|put|patch|delete)\( ?["'`](\/[^"'`]{0,200})["'`]/gi,
@@ -64,18 +65,25 @@ const CODE_LIKE = /\.(?:vue|svelte|astro|html|twig|erb|swift|dart|scala|sh)$/;
 export const langOf = (file) => Object.keys(LANGS).find((k) => LANGS[k].test(file)) || null;
 
 function signature(lines, index, name) {
-  const first = lines[index].slice(0, MAX_LINE);
+  const first = lines[index];
   let text = first.slice(first.indexOf(name) + name.length);
   const open = text.indexOf('(');
   if (open < 0 || open > 80) return '';
   text = text.slice(open);
-  for (let next = index + 1; next < Math.min(lines.length, index + 20); next++) {
-    if (closes(text) >= 0) break;
-    text += ` ${lines[next].slice(0, MAX_LINE).trim()}`;
+  let depth = 0;
+  for (let next = index; next < Math.min(lines.length, index + MAX_ROWS); next++) {
+    const from = next === index ? 0 : text.length;
+    if (next > index) text += ` ${lines[next].slice(0, MAX_LINE).trim()}`;
+    for (let i = from; i < text.length; i++) {
+      if (text[i] === '(') depth += 1;
+      else if (text[i] === ')') depth -= 1;
+      if (text[i] === ')' && depth === 0) return tidy(text.slice(0, i + 1));
+    }
   }
-  const end = closes(text);
-  return (end < 0 ? text : text.slice(0, end + 1)).split(/\s+/).join(' ').replace(/\( /g, '(').replace(/,? \)/g, ')').slice(0, 300);
+  return tidy(text);
 }
+
+const tidy = (text) => text.split(/\s+/).join(' ').replace(/\( /g, '(').replace(/,? \)/g, ')');
 
 function isArrow(lines, index, name) {
   const line = lines[index].slice(0, MAX_LINE);
@@ -120,26 +128,28 @@ function listExports(text) {
 export function surfaceOf(file, text) {
   const lang = langOf(file);
   if (!lang || text === null) return [];
-  const lines = text.split(/\r?\n/);
+  const rows = numbered(text);
+  const lines = rows.filter((r) => !r.cut).map((r) => r.text);
   const out = [];
+  let i = -1;
   let owner = '';
-  lines.forEach((raw, i) => {
-    const full = raw.slice(0, MAX_LINE);
+  for (const { line: at, text: full, cut } of rows) {
+    if (!cut) i += 1;
     const line = TOP_LEVEL.has(lang) ? full : full.trim();
-    for (const [re, kind] of DECLARATIONS[lang]) {
+    for (const [re, kind] of cut ? [] : DECLARATIONS[lang]) {
       const m = line.match(re);
       if (!m) continue;
       if (kind === 'class') owner = m[1];
       const name = kind === 'method' && owner ? `${owner}.${m[1]}` : m[1];
-      out.push({ kind, name, line: i + 1, signature: kind === 'function' || kind === 'method' || (lang === 'js' && isArrow(lines, i, m[1])) ? signature(lines, i, m[1]) : '' });
+      out.push({ kind, name, line: at, signature: kind === 'function' || kind === 'method' || (lang === 'js' && isArrow(lines, i, m[1])) ? signature(lines, i, m[1]) : '' });
       break;
     }
     for (const re of ROUTES) for (const m of full.matchAll(re)) {
       if (CLIENT.test(full.slice(Math.max(0, m.index - 20), m.index))) continue;
-      out.push({ kind: 'route', name: `${m[1].toUpperCase()} ${m[2]}`, line: i + 1, signature: '' });
+      out.push({ kind: 'route', name: `${m[1].toUpperCase()} ${m[2]}`, line: at, signature: '' });
     }
-    for (const re of ENVS) for (const m of full.matchAll(re)) out.push({ kind: 'env', name: m[1], line: i + 1, signature: '' });
-  });
+    for (const re of ENVS) for (const m of full.matchAll(re)) out.push({ kind: 'env', name: m[1], line: at, signature: '' });
+  }
   if (lang === 'js') out.push(...listExports(text));
   const seen = new Set();
   return out.filter((s) => !seen.has(`${s.kind === 'env' || s.kind === 'route' ? s.kind : ''}:${s.name}`) && seen.add(`${s.kind === 'env' || s.kind === 'route' ? s.kind : ''}:${s.name}`));
@@ -195,19 +205,22 @@ export function report(root, base) {
   const before = files.filter((f) => f.status !== 'added').flatMap((f) => tag(f.file, oldText(root, change.from, f.file)));
   const after = files.filter((f) => existsSync(path.join(root, f.file))).flatMap((f) => tag(f.file, readText(path.join(root, f.file))));
   const items = compare(before, after).map((item) => (item.change === 'added' ? item : { ...item, uses: usesOf(root, item) }));
-  return { base: change.base, files: files.length, items, unread: change.unread.filter((f) => langOf(f)) };
+  const unread = new Set([...change.unread.filter((f) => langOf(f) || change.links.includes(f)), ...files.map((f) => f.file).filter((f) => existsSync(path.join(root, f)) && readText(path.join(root, f)) === null)]);
+  return { base: change.base, files: files.length, items, unread: [...unread].sort() };
 }
+
+const brief = (text) => (!text ? '-' : text.length > 300 ? `${text.slice(0, 300)}...` : text);
 
 export function format(result) {
   const count = (c) => result.items.filter((i) => i.change === c).length;
   const lines = [`surface: ${result.files} changed code file(s) against ${result.base}: ${count('removed')} removed, ${count('changed')} changed, ${count('moved')} moved, ${count('added')} added`];
   for (const i of result.items) {
-    const detail = i.change === 'changed' ? `  ${i.before || '-'} -> ${i.after || '-'}` : i.change === 'moved' ? `  from ${shown(i.from)}${i.before === i.after ? '' : `, ${i.before} -> ${i.after}`}` : '';
-    const uses = i.uses ? `  uses elsewhere: ${i.uses.count}${i.uses.other ? ` + ${i.uses.other} in files that are not code` : ''}${i.uses.where.length ? ` (${i.uses.where.map(shown).join(', ')}${i.uses.count + i.uses.other > i.uses.where.length ? ', ...' : ''})` : ''}` : '';
-    lines.push(`${i.change.padEnd(7)} ${i.kind} ${i.name}  ${shown(i.file)}:${i.line}${detail}${uses}`);
+    const detail = i.change === 'changed' ? `  ${brief(i.before)} -> ${brief(i.after)}` : i.change === 'moved' ? `  from ${i.from}${i.before === i.after ? '' : `, ${brief(i.before)} -> ${brief(i.after)}`}` : '';
+    const uses = i.uses ? `  uses elsewhere: ${i.uses.count}${i.uses.other ? ` + ${i.uses.other} in files that are not code` : ''}${i.uses.where.length ? ` (${i.uses.where.join(', ')}${i.uses.count + i.uses.other > i.uses.where.length ? ', ...' : ''})` : ''}` : '';
+    lines.push(`${i.change.padEnd(7)} ${i.kind} ${i.name}  ${i.file}:${i.line}${detail}${uses}`);
   }
   if (!result.items.length) lines.push('the public surface is unchanged');
-  return lines.join('\n');
+  return lines.map(shown).join('\n');
 }
 
 function main(argv) {
@@ -219,7 +232,7 @@ function main(argv) {
   let result;
   try { result = report(root, opts.base); } catch (error) { console.error(`surface: ${error.message}`); return 2; }
   if (result.unread.length) console.error(unreadNote(result.unread));
-  console.log(opts.json ? JSON.stringify(result, null, 2) : format(result));
+  console.log(opts.json ? json(result) : format(result));
   return result.items.some((i) => i.change !== 'added') ? 1 : 0;
 }
 

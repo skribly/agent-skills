@@ -13,7 +13,7 @@
 import { readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { baseRef, oldText, readArgs, repoRoot, slash } from './diff-lines.mjs';
+import { baseRef, json, oldText, readArgs, repoRoot, shown, slash } from './diff-lines.mjs';
 import { parseYaml } from './yaml-lite.mjs';
 
 const METHODS = ['get', 'post', 'put', 'patch', 'delete'];
@@ -205,7 +205,7 @@ export function format(r) {
   lines.push(`design: ${r.operations} operation(s), ${r.findings.length} finding(s)`);
   for (const f of r.findings.slice(0, 40)) lines.push(`${f.severity.padEnd(6)}  ${f.where}  ${f.rule}  ${f.message}`);
   if (r.findings.length > 40) lines.push(`... ${r.findings.length - 40} more (--json lists all)`);
-  return lines.join('\n');
+  return lines.map(shown).join('\n');
 }
 
 function main(argv) {
@@ -227,8 +227,8 @@ function main(argv) {
       against = ref;
     }
     result = { operations: operations(spec).size, against, diff: old ? breaking(old, spec) : null, findings: design(spec).sort((a, b) => ORDER[a.severity] - ORDER[b.severity]) };
-  } catch (error) { console.error(error.message.startsWith('usage') ? error.message : `openapi-review: ${error.message}`); return 2; }
-  console.log(opts.json ? JSON.stringify(result, null, 2) : format(result));
+  } catch (error) { console.error(shown(error.message.startsWith('usage') ? error.message : `openapi-review: ${error.message}`)); return 2; }
+  console.log(opts.json ? json(result) : format(result));
   return result.diff?.breaking.length || result.findings.some((f) => f.severity === 'high') ? 1 : 0;
 }
 

@@ -7,11 +7,11 @@
  * at where the value comes from. A hit is a place to read, never a finding by itself: rate it with
  * reference/triage.md after following the data. Test and documentation files are left out unless they are named.
  * Usage: node code-patterns.mjs [files or folders...] [--all] [--base <ref>] [--json]   (default: the changed lines)
- *        exit 0 no hit, 1 hits to read or a code file it could not read, 2 usage or a git error
+ *        exit 0 no hit, 1 hits to read, or a code file or submodule it could not, 2 usage or a git error
  */
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { readArgs, shown, targetsOf, unreadNote } from './diff-lines.mjs';
+import { codeOf, json, readArgs, shown, targetsOf, unreadNote } from './diff-lines.mjs';
 
 const LANG = { js: /\.(?:[cm]?[jt]sx?|vue|svelte|astro)$/, py: /\.py$/, php: /\.php$/, rb: /\.(?:rb|erb)$/, java: /\.(?:java|kt)$/, cs: /\.cs$/, go: /\.go$/, html: /\.(?:html?|twig|vue|svelte|ejs|hbs|erb)$|\.blade\.php$/, conf: /\.(?:ya?ml|toml|ini|conf|json)$|(^|\/)\.env\.[\w.]+$|settings[^/]*\.py$/ };
 const isCode = (file) => Object.entries(LANG).some(([lang, re]) => lang !== 'conf' && re.test(file));
@@ -46,22 +46,31 @@ export const RULES = [
 const ROUTE = /\b(?:app|router|server|api|fastify)\.(?:post|put|patch|delete)\(\s?["'`]|Route::(?:post|put|patch|delete)\(|@(?:Post|Put|Patch|Delete)Mapping\b|@\w{1,30}\.(?:post|put|patch|delete)\(/i;
 const ACCESS = /auth|guard|protect|require|permission|policy|authori[sz]e|middleware|can\(|role|session|token|signature|PreAuthorize|Secured|Depends\(|login|webhook/i;
 
-const comment = /^\s*(?:\/\/|#(?!\{)|\*|\/\*|<!--)/;
+function excerpt(raw, at) {
+  const from = at > 100 ? at - 40 : 0;
+  return `${from ? '...' : ''}${raw.slice(from).replace(/\t/g, ' ').trim().slice(0, 140)}`;
+}
 
 export function scan(target) {
   const { file, lines, text } = target;
   const langs = Object.keys(LANG).filter((k) => LANG[k].test(file));
   const all = text.split(/\r?\n/);
   const hits = [];
-  for (const { line, text: raw } of lines) {
-    if (comment.test(raw)) continue;
+  const known = new Map();
+  const add = (hit) => { hits.push(hit); known.set(`${hit.line} ${hit.rule}`, hit); };
+  for (const row of lines) {
+    const { line } = row;
+    const raw = codeOf(row, file, all);
+    if (!raw.trim()) continue;
     for (const [rule, cwe, severity, on, re, message] of RULES) {
-      if (!on.some((l) => langs.includes(l)) || !re.test(raw) || hits.some((h) => h.line === line && h.rule === rule)) continue;
-      hits.push({ file, line, rule, cwe, severity, tainted: TAINT.test(raw), message, source: raw.trim().slice(0, 140) });
+      if (!on.some((l) => langs.includes(l)) || !re.test(raw)) continue;
+      const seen = known.get(`${line} ${rule}`);
+      if (seen) { seen.tainted ||= TAINT.test(raw); continue; }
+      add({ file, line, rule, cwe, severity, tainted: TAINT.test(raw), message, source: excerpt(raw, raw.search(re)) });
     }
     if (ROUTE.test(raw) && !langs.includes('conf')) {
       const near = all.slice(Math.max(0, line - 4), line + 6).join('\n').slice(0, 6000);
-      if (!ACCESS.test(near)) hits.push({ file, line, rule: 'route-without-check', cwe: 'CWE-862', severity: 'medium', tainted: true, message: 'a writing route with no access check in sight: is it applied to the whole group?', source: raw.trim().slice(0, 140) });
+      if (!ACCESS.test(near) && !known.has(`${line} route-without-check`)) add({ file, line, rule: 'route-without-check', cwe: 'CWE-862', severity: 'medium', tainted: true, message: 'a writing route with no access check in sight: is it applied to the whole group?', source: excerpt(raw, raw.search(ROUTE)) });
     }
   }
   return hits;
@@ -75,10 +84,10 @@ export function format({ mode, base, files, hits }) {
   for (const h of hits) by.set(h.rule, [...(by.get(h.rule) || []), h]);
   for (const [rule, list] of by) {
     lines.push(`${rule} (${list[0].cwe}, ${list[0].severity}): ${list[0].message}`);
-    for (const h of list.slice(0, 10)) lines.push(`  ${h.tainted ? '!' : ' '} ${shown(h.file)}:${h.line}  ${h.source}`);
+    for (const h of list.slice(0, 10)) lines.push(`  ${h.tainted ? '!' : ' '} ${h.file}:${h.line}  ${h.source}`);
     if (list.length > 10) lines.push(`    ... ${list.length - 10} more (--json lists all)`);
   }
-  return lines.join('\n');
+  return lines.map(shown).join('\n');
 }
 
 function main(argv) {
@@ -90,11 +99,11 @@ function main(argv) {
     const named = new Set(opts._);
     picked = targetsOf({ paths: opts._, all: opts.all, base: opts.base, keep: (f) => Object.values(LANG).some((re) => re.test(f)) && (named.has(f) || !LEFT_OUT.test(f)) });
   } catch (error) { console.error(error.message); return 2; }
-  if (picked.unread.length) console.error(unreadNote(picked.unread));
+  if (picked.unread.length || picked.left) console.error(unreadNote(picked.unread, picked.left));
   const hits = picked.targets.flatMap(scan).sort((a, b) => Number(b.tainted) - Number(a.tainted) || ORDER[a.severity] - ORDER[b.severity] || a.file.localeCompare(b.file) || a.line - b.line);
   const result = { mode: picked.mode, base: picked.base, files: picked.targets.length, unread: picked.unread, hits };
-  console.log(opts.json ? JSON.stringify(result, null, 2) : format(result));
-  return hits.length || picked.unread.some(isCode) ? 1 : 0;
+  console.log(opts.json ? json(result) : format(result));
+  return hits.length || picked.links.length || picked.unread.some(isCode) ? 1 : 0;
 }
 
 const isMain = () => {

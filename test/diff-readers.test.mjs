@@ -10,7 +10,17 @@ import { spawnSync } from 'node:child_process'
 import { chmodSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, it } from 'node:test'
-import { changesOf, parseDiff, readArgs, shown, targetsOf, unquote } from '../shared/scripts/diff-lines.mjs'
+import {
+  changesOf,
+  codeOf,
+  json,
+  numbered,
+  parseDiff,
+  readArgs,
+  shown,
+  targetsOf,
+  unquote
+} from '../shared/scripts/diff-lines.mjs'
 import { compare, surfaceOf } from '../shared/scripts/surface.mjs'
 import { smells } from '../shared/scripts/test-smells.mjs'
 import { audit } from '../skills/observability/scripts/log-audit.mjs'
@@ -199,17 +209,83 @@ describe('diff-lines against a repository that hides a change', () => {
     }
   )
 
+  it('reads code behind the other line ends of JavaScript and far along a line', (t) => {
+    const r = repo(t)
+    const sink = 'el.innerHTML = req.query.a;'
+    const files = {
+      'src/cr.mjs': `let a;\n// note\r${sink}\nlet b;\n`,
+      'src/ls.mjs': `let a;\n// note\u2028${sink}\n`,
+      'src/ps.mjs': `let a;\n// note\u2029${sink}\n`,
+      'src/long.mjs': `let a;\nlet b = '${'a'.repeat(1990)}'; ${sink}${' '.repeat(9000)}${sink}\n`,
+      'src/slashes.mjs': `let a;\nlet b = '${'a'.repeat(1491)}//'; ${sink}\n`,
+      'src/block.mjs': `let a;\n/* note */ ${sink}\n`,
+      'src/private.mjs': `let a;\n#a = (${sink.slice(0, -1)});\n`
+    }
+    r.put(files)
+    const names = Object.keys(files).sort()
+    for (const args of [['--base', 'main'], ['--all'], names]) {
+      const { hits } = JSON.parse(run(script('security-audit', 'code-patterns.mjs'), [...args, '--json'], r).out)
+      assert.deepEqual(
+        hits.map((h) => [h.file, h.line, h.tainted]),
+        names.map((n) => [n, 2, true])
+      )
+      assert.ok(hits.every((h) => h.source.includes('innerHTML')))
+    }
+    r.put({ 'src/debug.mjs': `// note\rdebugger;\n${' '.repeat(3000)}it.only('x')\n` })
+    const map = run(script('review', 'diff-map.mjs'), ['--base', 'main'], r).out
+    assert.match(map, /debug\.mjs:1 {2}debugger/)
+    assert.match(map, /debug\.mjs:2 {2}focused-test/)
+  })
+
+  it('covers every character of a long line, with an overlap', () => {
+    const text = Array.from({ length: 1300 }, (_, i) => String(i).padStart(5, '0')).join('')
+    const rows = numbered(text)
+    assert.ok(rows.length > 3)
+    rows.forEach((r) => assert.equal(r.text, text.slice(r.at, r.at + r.text.length)))
+    rows.slice(1).forEach((r, i) => assert.equal(rows[i].at + rows[i].text.length - r.at, 500))
+    assert.equal(rows.at(-1).at + rows.at(-1).text.length, text.length)
+    assert.deepEqual(numbered('a\r\nb'), [
+      { line: 1, text: 'a' },
+      { line: 2, text: 'b' }
+    ])
+  })
+
+  it('leaves out a comment and nothing after it', () => {
+    const left = (text, file = 'a.js', all = [text]) => codeOf({ text, line: all.length }, file, all).trim()
+    assert.equal(left('// a'), '')
+    assert.equal(left('/* a */ /* b */ c()'), 'c()')
+    assert.equal(left('/*/ a'), '')
+    assert.equal(left('# a', 'a.py'), '')
+    assert.equal(left('#a = 1'), '#a = 1')
+    assert.equal(left('#[Attr] a()', 'a.php'), '#[Attr] a()')
+    assert.equal(left('// a ?> <?php b();', 'a.php'), '<?php b();')
+    assert.equal(left(' * a', 'a.js', ['/**', ' * a']), '')
+    assert.equal(left(' */ b()', 'a.js', ['/**', ' */ b()']), 'b()')
+    assert.equal(left('* b()', 'a.js', ['a', '* b()']), '* b()')
+  })
+
+  it('says how many files --all leaves out', (t) => {
+    const r = repo(t)
+    r.put({ 'dist/a.js': evil })
+    const { out } = run(script('security-audit', 'code-patterns.mjs'), ['--all'], r)
+    assert.match(out, /left out: 1 file\(s\) in vendor, build/)
+  })
+
   it('escapes the control characters of a name in all it prints', { skip: process.platform === 'win32' }, (t) => {
     const esc = String.fromCharCode(27)
     assert.equal(shown(`a${esc}[2J\n\u202eb ż`), 'a\\x1b[2J\\x0a\\u{202e}b ż')
+    assert.equal(json({ a: `\u202e\u009b${esc}` }), '{\n  "a": "\\u202e\\u009b\\u001b"\n}')
     const r = repo(t)
     const odd = (name) => `src/${esc}[2J${name}`
-    r.put({ [odd('old.mjs')]: 'export const gone = () => 1;\n' })
+    const route = (args) => `export function load(${args}) {}\napp.get('/old${esc}[2J', load);\n`
+    r.put({ [odd('old.mjs')]: 'export const gone = () => 1;\n', 'src/api.mjs': route(`a = '${esc}[2J'`) })
     git(['add', '.'], r)
     git(['commit', '-qm', 'chore: names'], r)
     git(['branch', '-f', 'main'], r)
     r.put({
       [odd('old.mjs')]: `console.log(password);\nconsole.log(user.password);\n${evil}`,
+      'src/api.mjs': route(`b = '${esc}[3J'`).replace('/old', '/new'),
+      'src/view.mjs': `el.innerHTML = req.query.a + '${esc}[2J';\n`,
       [odd('nul.mjs')]: 'a\0b',
       [odd('a.test.mjs')]: "it.only('x', () => {})\n"
     })
@@ -226,9 +302,42 @@ describe('diff-lines against a repository that hides a change', () => {
       assert.ok(!out.includes(esc), `${name}: ${JSON.stringify(out)}`)
       assert.match(out, /src\/\\x1b\[2J/, name)
     }
+    assert.match(run(script(...scripts[0]), ['--base', 'main'], r).out, /innerHTML = .*\\x1b\[2J/)
+    assert.match(run(script(...scripts[2]), ['--base', 'main'], r).out, /load .*\\x1b\[2J.* -> .*\\x1b\[3J/)
     const missing = run(script('security-audit', 'code-patterns.mjs'), [odd('none.mjs')], r)
     assert.equal(missing.code, 2)
     assert.ok(!missing.out.includes(esc))
+  })
+
+  it('names a submodule that moved, whatever .gitmodules says', (t) => {
+    const r = repo(t)
+    const inner = { cwd: path.join(r.project, 'vendor/lib'), env: r.env }
+    r.put({
+      'vendor/lib/a.mjs': 'let a;\n',
+      '.gitmodules': '[submodule "lib"]\n\tpath = vendor/lib\n\turl = ./lib\n\tignore = all\n'
+    })
+    initRepo(inner.cwd, r.env)
+    git(['add', '.'], inner)
+    git(['commit', '-qm', 'feat: one'], inner)
+    const link = () => git(['rev-parse', 'HEAD'], inner).trim()
+    git(['update-index', '--add', '--cacheinfo', `160000,${link()},vendor/lib`], r)
+    git(['add', '.gitmodules'], r)
+    git(['commit', '-qm', 'chore: submodule'], r)
+    git(['branch', '-f', 'main'], r)
+    assert.deepEqual(changesOf(r.project, { base: 'main' }).files, [])
+    r.put({ 'vendor/lib/a.mjs': evil })
+    git(['commit', '-qam', 'feat: two'], inner)
+    for (const staged of [false, true]) {
+      if (staged) git(['update-index', '--cacheinfo', `160000,${link()},vendor/lib`], r)
+      const change = changesOf(r.project, { base: 'main' })
+      assert.deepEqual(change.links, ['vendor/lib'])
+      assert.deepEqual(change.unread, ['vendor/lib'])
+      const map = run(script('review', 'diff-map.mjs'), ['--base', 'main'], r)
+      for (const { code, out } of [scanChange(r), map]) {
+        assert.equal(code, 1, out)
+        assert.match(out, /not read .*a submodule\): vendor\/lib$/m)
+      }
+    }
   })
 
   it('ends with 2 when git fails, never with "nothing found"', { skip: process.platform === 'win32' }, (t) => {
@@ -329,6 +438,24 @@ describe('surface', () => {
       'Order'
     ])
     assert.deepEqual(names('a.go', 'func Pay(a int) error {\n}\nfunc hidden() {\n}\n'), ['Pay'])
+  })
+
+  it('sees a change late in a long signature, on many lines or one', () => {
+    const wide = (last) =>
+      `export function a(${Array.from({ length: 90 }, (_, i) => `p${i}`).join(', ')}, ${last}) {}\n`
+    const tall = (last) => wide(last).replaceAll(', ', ',\n  ')
+    for (const make of [wide, tall]) {
+      const [before, after] = ['b', 'c'].map((l) => surfaceOf('a.js', make(l)).map((s) => ({ ...s, file: 'a.js' })))
+      assert.deepEqual(
+        compare(before, after).map((c) => c.change),
+        ['changed']
+      )
+    }
+    const far = `let a = '${'a'.repeat(5000)}'; use(process.env.LATE_ONE)\n`
+    assert.deepEqual(
+      surfaceOf('a.js', far).map((s) => s.name),
+      ['LATE_ONE']
+    )
   })
 
   it('tells removed, changed and moved apart', () => {

@@ -1,16 +1,19 @@
 /*
  * The changed lines of a branch, for the scripts that judge a change instead of a whole repository. baseRef picks the
- * branch to compare with (the caller's, then conventions.defaultBranch of .skribly/project.json, then origin/HEAD, then
- * the usual names). changesOf compares the working tree with the fork point of that branch, so committed, staged and
- * unstaged work count once, and adds untracked files as wholly new. The files come from `--name-status -z`, the lines
- * from the patch, asked for with fixed prefixes and without textconv, external drivers or a binary mark in
+ * branch to compare with (the caller's, then conventions.defaultBranch of .skribly/project.json, then origin/HEAD,
+ * then the usual names). changesOf compares the working tree with the fork point of that branch, so committed, staged
+ * and unstaged work count once, and adds untracked files as wholly new. The files come from `--name-status -z`, the
+ * lines from the patch, asked for with fixed prefixes and without textconv, external drivers or a binary mark in
  * .gitattributes, so that the settings of a repository cannot hide a line. A listed file whose lines cannot be read
- * (binary, that is a NUL in its first 8000 bytes, or over 1 MB) is named in `unread`; unreadNote words it, and shown
- * escapes the control characters of a name before it is printed. A git error is thrown, never read as "nothing
- * changed": the scripts end with 2. parseDiff follows the line counts of each hunk header, so a changed
- * line that itself starts with "+++" or "---" is never taken for a file header. targetsOf is the file choice the
- * scripts share: the paths given, --all for every tracked file, else the change. Shared by several skills (copied by
- * `agent-skills manifest --write`; edit shared/scripts/diff-lines.mjs, never a copy).
+ * (binary, that is a NUL in its first 8000 bytes, or over 1 MB) is named in `unread`, and so is a submodule that moved
+ * to another commit (also in `links`), whatever .gitmodules says about ignoring it; unreadNote words it, and shown and
+ * json escape the control characters of repository text before it is printed. A git error is thrown, never read as
+ * "nothing changed": the scripts end with 2. parseDiff follows the line counts of each hunk header, so a changed line
+ * that itself starts with "+++" or "---" is never taken for a file header. targetsOf is the file choice the scripts
+ * share: the paths given, --all for every tracked file, else the change. Its lines are whole: pieces splits one also
+ * at the other line ends of JavaScript (a lone CR, U+2028, U+2029) and reads a long one in windows that overlap, all
+ * under the line number of git; codeOf leaves out a comment, never the code after it. Shared by several skills (copied
+ * by `agent-skills manifest --write`; edit shared/scripts/diff-lines.mjs, never a copy).
  */
 import { closeSync, existsSync, openSync, readFileSync, readSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
@@ -18,13 +21,18 @@ import { revArgs, runFile } from './launch.mjs';
 
 export const MAX_BYTES = 1024 * 1024;
 export const MAX_LINE = 2000;
+const OVERLAP = 500;
+const MAX_FILES = 20000;
 const SKIP = /(^|\/)(node_modules|vendor|\.git|dist|build|\.next|\.nuxt|target|\.venv|venv|__pycache__|coverage)\//;
+const HASH_IS_CODE = /\.(?:[cm]?[jt]sx?|vue|svelte|astro|java|kt|go|cs|html?)$/;
 const BRANCH = /^[A-Za-z0-9._][A-Za-z0-9._/-]*$/;
 
-export const shown = (name) => String(name).replace(/[\p{Cc}\p{Cf}\u2028\u2029]/gu, (c) => {
+const HIDDEN = /(?![\u200c\u200d])[\p{Cc}\p{Cf}\u2028\u2029]/gu;
+export const shown = (name) => String(name).replace(HIDDEN, (c) => {
   const code = c.codePointAt(0).toString(16);
   return code.length > 2 ? `\\u{${code}}` : `\\x${code.padStart(2, '0')}`;
 });
+export const json = (value) => JSON.stringify(value, null, 2).replace(HIDDEN, (c) => (c === '\n' ? c : [...Array(c.length).keys()].map((i) => `\\u${c.charCodeAt(i).toString(16).padStart(4, '0')}`).join('')));
 
 export const slash = (file) => file.split(path.sep).join('/');
 
@@ -136,10 +144,11 @@ export function parseDiff(diff) {
       if (mark === '\\') continue;
     }
     if (raw.startsWith('diff --git ')) {
-      file = { file: '', from: '', header: same(raw.slice(11)), status: 'modified', added: [], removed: [] };
+      file = { file: '', from: '', header: same(raw.slice(11)), link: false, status: 'modified', added: [], removed: [] };
       files.push(file);
     } else if (!file) continue;
-    else if (raw.startsWith('new file mode')) file.status = 'added';
+    else if (/^index [0-9a-f]+\.\.[0-9a-f]+ 160000$/.test(raw)) file.link = true;
+    else if (raw.startsWith('new file mode')) { file.status = 'added'; file.link = raw.endsWith(' 160000'); }
     else if (raw.startsWith('deleted file mode')) file.status = 'deleted';
     else if (raw.startsWith('rename from ')) { file.status = 'renamed'; file.from = bare(raw.slice(12)); }
     else if (raw.startsWith('rename to ')) file.file = bare(raw.slice(10));
@@ -176,40 +185,43 @@ function wasBinary(removed) {
 export function changesOf(root, { base, renames = true } = {}) {
   const ref = baseRef(root, base);
   const from = forkPoint(root, ref);
-  const shape = [renames ? '-M' : '--no-renames', '--no-relative', '--submodule=short', '--no-ext-diff', '--no-textconv', from, '--'];
+  const shape = [renames ? '-M' : '--no-renames', '--no-relative', '--submodule=short', '--ignore-submodules=none', '--no-ext-diff', '--no-textconv', from, '--'];
   const listed = parseNames(must('listing the changed files', ['diff', '--name-status', '-z', ...shape], root));
   const patch = must('reading the change', ['diff', '-U0', '--no-color', '--text', '--src-prefix=a/', '--dst-prefix=b/', ...shape], root);
   const parsed = new Map(parseDiff(patch).map((f) => [f.file, f]));
   const unread = [];
+  const links = [];
   const files = listed.map((entry) => {
     const got = parsed.get(entry.file);
     const lost = !got || (entry.status !== 'deleted' && isBinary(path.join(root, entry.file)));
-    if (lost) unread.push(entry.file);
-    return { ...entry, added: lost ? [] : got.added, removed: !got || wasBinary(got.removed) ? [] : got.removed };
+    if (got?.link) links.push(entry.file);
+    if (lost || got.link) unread.push(entry.file);
+    return { ...entry, added: lost || got.link ? [] : got.added, removed: !got || got.link || wasBinary(got.removed) ? [] : got.removed };
   });
   for (const file of must('listing the untracked files', ['ls-files', '-z', '--others', '--exclude-standard'], root).split('\0').filter(Boolean)) {
     const text = readText(path.join(root, file));
     if (text === null) unread.push(file);
     files.push({ file, from: file, status: 'added', added: text ? text.replace(/\n$/, '').split('\n').map((t, i) => ({ line: i + 1, text: t })) : [], removed: [] });
   }
-  return { base: ref, from, files, unread: unread.sort() };
+  return { base: ref, from, files, unread: unread.sort(), links: links.sort() };
 }
 
-export function unreadNote(files = []) {
-  if (!files.length) return '';
-  return `not read (binary or over 1 MB): ${files.slice(0, 10).map(shown).join(', ')}${files.length > 10 ? `, ${files.length - 10} more` : ''}`;
+export function unreadNote(files = [], left = 0) {
+  const skipped = left ? `left out: ${left} file(s) in vendor, build and similar folders (name the folder to read one)` : '';
+  if (!files.length) return skipped;
+  return `${skipped ? `${skipped}\n` : ''}not read (binary, over 1 MB or a submodule): ${files.slice(0, 10).map(shown).join(', ')}${files.length > 10 ? `, ${files.length - 10} more` : ''}`;
 }
 
 export function oldText(root, from, file) {
   return must(`reading ${shown(file)} at ${from.slice(0, 12)}`, ['show', '--no-textconv', `${from}:${file}`], root);
 }
 
-export function trackedFiles(root) {
-  if (repoRoot(root)) return [...new Set(must('listing the files', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], root).split('\0').filter(Boolean))].filter((f) => !SKIP.test(f));
+export function trackedFiles(root, left = []) {
+  if (repoRoot(root)) return [...new Set(must('listing the files', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], root).split('\0').filter(Boolean))].filter((f) => !SKIP.test(f) || (left.push(f), false));
   const out = [];
   const walk = (dir, rel, depth) => {
-    if (depth > 8 || out.length > 20000) return;
-    for (const entry of attempt(() => readdirSync(dir, { withFileTypes: true }), [])) {
+    if (depth > 40 || out.length > MAX_FILES) throw new Error(`over ${MAX_FILES} files or 40 levels here: run it in a smaller folder`);
+    for (const entry of attempt(() => readdirSync(dir, { withFileTypes: true }), null) || (left.push(rel), [])) {
       const next = rel ? `${rel}/${entry.name}` : entry.name;
       if (SKIP.test(`${next}/`)) continue;
       if (entry.isDirectory()) walk(path.join(dir, entry.name), next, depth + 1);
@@ -220,7 +232,44 @@ export function trackedFiles(root) {
   return out;
 }
 
-const numbered = (text) => text.split(/\r?\n/).map((t, i) => ({ line: i + 1, text: t.slice(0, MAX_LINE) }));
+export function pieces(lines) {
+  return lines.flatMap(({ line, text }) => {
+    const parts = text.replace(/\r$/, '').split(/[\r\u2028\u2029]/);
+    if (parts.length === 1 && parts[0].length <= MAX_LINE) return [{ line, text: parts[0] }];
+    let from = 0;
+    return parts.flatMap((part) => {
+      const out = [];
+      for (let at = 0; at === 0 || at + OVERLAP < part.length; at += MAX_LINE - OVERLAP) out.push({ line, text: part.slice(at, at + MAX_LINE), at: from + at, part: true, cut: at > 0 });
+      from += part.length + 1;
+      return out;
+    });
+  });
+}
+
+export const numbered = (text) => pieces(text.split('\n').map((t, i) => ({ line: i + 1, text: t })));
+
+function insideBlock(all, line) {
+  for (let i = line - 2; i >= Math.max(0, line - 300); i--) {
+    const [open, close] = [all[i].lastIndexOf('/*'), all[i].lastIndexOf('*/')];
+    if (open !== close) return open > close;
+  }
+  return false;
+}
+
+export function codeOf({ text, line, cut }, file, all) {
+  if (cut) return text;
+  let rest = text;
+  for (let first = true; ; first = false) {
+    const open = rest.match(/^\s*(\/\*|<!--|\*)/);
+    if (!open || (open[1] === '*' && !(first && insideBlock(all, line)))) break;
+    const close = open[1] === '<!--' ? '-->' : '*/';
+    const end = rest.indexOf(close, open[1] === '*' ? 0 : open[0].length);
+    if (end < 0) return '';
+    rest = rest.slice(end + close.length);
+  }
+  if (!/^\s*\/\//.test(rest) && (HASH_IS_CODE.test(file) || !/^\s*#(?![{[])/.test(rest))) return rest;
+  return file.endsWith('.php') && rest.includes('?>') ? rest.slice(rest.indexOf('?>') + 2) : '';
+}
 
 export function targetsOf({ cwd = process.cwd(), paths = [], all = false, base, keep = () => true } = {}) {
   const root = repoRoot(cwd) || realpathSync(cwd);
@@ -230,7 +279,8 @@ export function targetsOf({ cwd = process.cwd(), paths = [], all = false, base, 
   };
   if (paths.length || all) {
     const wanted = paths.map((p) => slash(path.relative(root, attempt(() => realpathSync(path.resolve(cwd, p)), path.resolve(cwd, p)))));
-    const tracked = trackedFiles(root);
+    const left = [];
+    const tracked = trackedFiles(root, left);
     const chosen = all ? tracked : wanted.flatMap((w) => {
       const inside = tracked.filter((f) => w === '' || f.startsWith(`${w}/`));
       return inside.length ? inside : [w];
@@ -239,17 +289,17 @@ export function targetsOf({ cwd = process.cwd(), paths = [], all = false, base, 
     const missing = all ? undefined : kept.find((f) => wanted.includes(f) && !existsSync(path.join(root, f)));
     if (missing !== undefined) throw new Error(`no such file: ${shown(missing)}`);
     const read = kept.map((f) => [f, whole(f)]);
-    return { root, mode: all ? 'all' : 'paths', base: null, targets: read.map(([, t]) => t).filter(Boolean), unread: read.filter(([f, t]) => !t && existsSync(path.join(root, f))).map(([f]) => f) };
+    return { root, mode: all ? 'all' : 'paths', base: null, targets: read.map(([, t]) => t).filter(Boolean), links: [], left: all ? left.filter(keep).length : 0, unread: read.filter(([f, t]) => !t && existsSync(path.join(root, f))).map(([f]) => f) };
   }
   if (!repoRoot(cwd)) throw new Error('not a git repository: pass file paths');
   const change = changesOf(root, { base });
-  const unread = new Set(change.unread.filter((f) => keep(f) && existsSync(path.join(root, f))));
+  const unread = new Set(change.unread.filter((f) => (keep(f) || change.links.includes(f)) && existsSync(path.join(root, f))));
   const targets = change.files.filter((f) => f.status !== 'deleted' && keep(f.file)).flatMap((f) => {
     const target = unread.has(f.file) ? null : whole(f.file);
     if (!target) unread.add(f.file);
-    return target ? [{ ...target, whole: f.status === 'added', lines: f.added.map((l) => ({ line: l.line, text: l.text.slice(0, MAX_LINE) })) }] : [];
+    return target ? [{ ...target, whole: f.status === 'added', lines: pieces(f.added) }] : [];
   });
-  return { root, mode: 'diff', base: change.base, targets, unread: [...unread].sort() };
+  return { root, mode: 'diff', base: change.base, targets, links: change.links, left: 0, unread: [...unread].sort() };
 }
 
 export function readArgs(argv, valued = [], flags = ['all', 'help', 'json']) {

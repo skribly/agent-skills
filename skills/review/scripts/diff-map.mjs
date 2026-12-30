@@ -6,11 +6,11 @@
  * code files with no changed test. Lock files, generated and minified files are named and not counted. The kinds match
  * the sections of reference/checklists.md. Read-only.
  * Usage: node diff-map.mjs [--base <ref>] [--json]
- *        exit 0 no leftover at medium or above, 1 at least one or a code file it could not read, 2 usage or a git error
+ *        exit 0 no leftover at medium or above, 1 at least one, or a code file or submodule it could not read, 2 usage or a git error
  */
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { changesOf, MAX_LINE, readArgs, repoRoot, shown, trackedFiles, unreadNote } from './diff-lines.mjs';
+import { changesOf, json, pieces, readArgs, repoRoot, shown, trackedFiles, unreadNote } from './diff-lines.mjs';
 
 const GENERATED = /(^|\/)(?:package-lock\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?|composer\.lock|poetry\.lock|uv\.lock|Gemfile\.lock|go\.sum|Cargo\.lock)$|\.min\.(?:js|css)$|\.(?:map|snap)$|(^|\/)(?:generated|__generated__)\//;
 const TEST = /(^|\/)(?:tests?|specs?|__tests__|e2e)\/|[._-](?:test|spec|cy)\.[cm]?[a-z]+$|(^|\/)test_[^/]+\.py$|_test\.(?:go|py)$|Tests?\.(?:php|java|kt|cs)$|_spec\.rb$/;
@@ -48,8 +48,9 @@ const rankOf = (kind) => KINDS.find(([k]) => k === kind)[1];
 export function leftovers(file, added) {
   if (!CODE.test(file)) return added.filter((l) => LEFTOVERS[0].re.test(l.text)).map((l) => ({ file, line: l.line, rule: 'conflict-marker', severity: 'high', message: 'merge conflict marker' }));
   const test = TEST.test(file);
-  return added.flatMap(({ line, text }) => LEFTOVERS
-    .filter((r) => !(r.rule === 'debug-output' && (test || OUTPUT_FILE.test(file))) && r.re.test(text.slice(0, MAX_LINE)))
+  const seen = new Set();
+  return pieces(added).flatMap(({ line, text }) => LEFTOVERS
+    .filter((r) => !(r.rule === 'debug-output' && (test || OUTPUT_FILE.test(file))) && r.re.test(text) && !seen.has(`${line} ${r.rule}`) && seen.add(`${line} ${r.rule}`))
     .map((r) => ({ file, line, rule: r.rule, severity: r.severity, message: r.message })));
 }
 
@@ -73,12 +74,14 @@ export function plan(files, tracked = []) {
 export function format(p, base) {
   if (!p.read.length && !p.skipped.length) return `diff-map: nothing changed against ${base}`;
   const lines = [`diff-map: ${p.read.length} file(s), ${p.lines} changed line(s) against ${base}${p.lines > 600 ? ': over 600 lines, review it in parts' : ''}`, 'read in this order (kind = the section of reference/checklists.md):'];
-  p.read.slice(0, 40).forEach((r, i) => lines.push(`${String(i + 1).padStart(2)}. ${r.kind.padEnd(10)} +${r.added} -${r.removed}  ${shown(r.file)}${r.status === 'modified' ? '' : `  (${r.status}${r.from ? ` from ${shown(r.from)}` : ''})`}`));
+  p.read.slice(0, 40).forEach((r, i) => lines.push(`${String(i + 1).padStart(2)}. ${r.kind.padEnd(10)} +${r.added} -${r.removed}  ${r.file}${r.status === 'modified' ? '' : `  (${r.status}${r.from ? ` from ${r.from}` : ''})`}`));
   if (p.read.length > 40) lines.push(`... ${p.read.length - 40} more`);
-  if (p.skipped.length) lines.push(`generated, not read: ${p.skipped.slice(0, 6).map(shown).join(', ')}${p.skipped.length > 6 ? `, ${p.skipped.length - 6} more` : ''}`);
-  if (p.untested.length) lines.push('changed code without a changed test:', ...p.untested.slice(0, 12).map((u) => `  ${shown(u.file)}${u.test ? `  (its test: ${shown(u.test)})` : '  (no test file with this name)'}`));
-  if (p.leftovers.length) lines.push('leftovers in added lines:', ...p.leftovers.slice(0, 30).map((l) => `  [${l.severity}] ${shown(l.file)}:${l.line}  ${l.rule}  ${l.message}`));
-  return lines.join('\n');
+  if (p.skipped.length) lines.push(`generated, not read: ${p.skipped.slice(0, 6).join(', ')}${p.skipped.length > 6 ? `, ${p.skipped.length - 6} more` : ''}`);
+  if (p.untested.length) lines.push('changed code without a changed test:', ...p.untested.slice(0, 12).map((u) => `  ${u.file}${u.test ? `  (its test: ${u.test})` : '  (no test file with this name)'}`));
+  if (p.untested.length > 12) lines.push(`  ... ${p.untested.length - 12} more`);
+  if (p.leftovers.length) lines.push('leftovers in added lines:', ...p.leftovers.slice(0, 30).map((l) => `  [${l.severity}] ${l.file}:${l.line}  ${l.rule}  ${l.message}`));
+  if (p.leftovers.length > 30) lines.push(`  ... ${p.leftovers.length - 30} more (--json lists all)`);
+  return lines.map(shown).join('\n');
 }
 
 function main(argv) {
@@ -97,8 +100,8 @@ function main(argv) {
   } catch (error) { console.error(`diff-map: ${error.message}`); return 2; }
   const result = plan(change.files, tracked);
   if (change.unread.length) console.error(unreadNote(change.unread));
-  console.log(opts.json ? JSON.stringify({ base: change.base, unread: change.unread, ...result }, null, 2) : format(result, change.base));
-  const blind = change.unread.some((f) => CODE.test(f) && kindOf(f) !== 'generated');
+  console.log(opts.json ? json({ base: change.base, unread: change.unread, ...result }) : format(result, change.base));
+  const blind = change.links.length > 0 || change.unread.some((f) => CODE.test(f) && kindOf(f) !== 'generated');
   return blind || result.leftovers.some((l) => l.severity !== 'low') ? 1 : 0;
 }
 

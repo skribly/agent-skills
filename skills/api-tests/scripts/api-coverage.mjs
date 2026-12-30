@@ -11,7 +11,7 @@
  */
 import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { targetsOf, unreadNote } from './diff-lines.mjs';
+import { json, numbered, shown, targetsOf, unreadNote } from './diff-lines.mjs';
 import { parseSpec, summarise } from './openapi-map.mjs';
 
 const TEST = /(^|\/)(?:tests?|specs?|__tests__|e2e)\/.*\.(?:[cm]?[jt]sx?|py|php|java|kt|go|rb|cs)$|[._-](?:test|spec)\.[cm]?[jt]sx?$|\.hurl$|postman[^/]*\.json$|_test\.(?:go|py)$|(^|\/)test_[^/]+\.py$|Test\.(?:php|java|kt)$|_spec\.rb$/i;
@@ -36,15 +36,19 @@ export function matches(route, used) {
 export function callsIn(text) {
   const lines = text.split(/\r?\n/);
   const calls = [];
-  lines.forEach((raw, i) => {
-    const line = raw.slice(0, 2000);
+  const seen = new Set();
+  const row = (n) => (lines[n] || '').slice(0, 2000);
+  for (const { line: number, text: line, at = 0 } of numbered(text)) {
+    const i = number - 1;
     for (const m of ` ${line}`.matchAll(PATH)) {
-      const near = `${lines[i - 1] || ''}\n${line}\n${lines[i + 1] || ''}\n${lines[i + 2] || ''}`;
+      if (seen.has(`${i} ${at + m.index}`)) continue;
+      seen.add(`${i} ${at + m.index}`);
+      const near = `${row(i - 1)}\n${line}\n${row(i + 1)}\n${row(i + 2)}`;
       const before = line.slice(0, Math.max(0, m.index));
       const verb = before.match(/(?:\.|->|\b)(get|post|put|patch|delete|head)(?:Json|ForEntity)?\s?\(\s?["'`f]?[^"'`]{0,60}$/i)?.[1] || before.match(/^\s*(GET|POST|PUT|PATCH|DELETE|HEAD)\s/)?.[1] || before.match(/["'](GET|POST|PUT|PATCH|DELETE|HEAD)["'],?\s?["'`]?$/)?.[1] || near.match(/method["']?\s?[:=]\s?["'`](GET|POST|PUT|PATCH|DELETE|HEAD)/i)?.[1] || 'GET';
       const codes = new Set();
       for (let j = i; j < Math.min(lines.length, i + WINDOW); j++) {
-        const next = lines[j].slice(0, 2000);
+        const next = j === i ? line : row(j);
         if (j > i && /^\s*(?:it|test)\s?\(|^\s*(?:async )?def test_|function test|^(?:GET|POST|PUT|PATCH|DELETE) /.test(next)) break;
         if (j > i && codes.size && /\.(?:get|post|put|patch|delete)(?:Json)?\s?\(\s?["'`f]/i.test(next)) break;
         for (const c of next.matchAll(CODE)) codes.add(Number(c[1]));
@@ -52,7 +56,7 @@ export function callsIn(text) {
       }
       calls.push({ method: verb.toUpperCase(), path: m[1].replace(/[).]+$/, ''), line: i + 1, codes: [...codes] });
     }
-  });
+  }
   return calls;
 }
 
@@ -74,7 +78,7 @@ export function format(rows, tests) {
   if (none.length) lines.push('no test:', ...none.slice(0, 40).map((r) => `  ${r.method.padEnd(6)} ${r.path}  (${r.auth === 'public' ? 'public' : `auth ${r.auth}`}; documented ${r.missing.join(', ') || 'no codes'})`));
   if (none.length > 40) lines.push(`  ... ${none.length - 40} more`);
   if (partial.length) lines.push('answers no test expects:', ...partial.slice(0, 40).map((r) => `  ${r.method.padEnd(6)} ${r.path}  tested ${r.tested.join(', ') || 'no code'}${r.missing.length ? `; missing ${r.missing.join(', ')}` : ''}${r.undocumented.length ? `; not in the spec ${r.undocumented.join(', ')}` : ''}  (${r.where[0]})`));
-  return lines.join('\n');
+  return lines.map(shown).join('\n');
 }
 
 function main(argv) {
@@ -88,10 +92,10 @@ function main(argv) {
     endpoints = summarise(parseSpec(readFileSync(spec, 'utf8'))).endpoints.filter((e) => !grep || `${e.method} ${e.path} ${e.tags.join(' ')}`.toLowerCase().includes(grep.toLowerCase()));
     const picked = targetsOf({ paths, all: !paths.length, keep: (f) => paths.length > 0 || TEST.test(f) });
     targets = picked.targets;
-    if (picked.unread.length) console.error(unreadNote(picked.unread));
-  } catch (error) { console.error(`api-coverage: ${error.message}`); return 2; }
+    if (picked.unread.length || picked.left) console.error(unreadNote(picked.unread, picked.left));
+  } catch (error) { console.error(shown(`api-coverage: ${error.message}`)); return 2; }
   const rows = coverage(endpoints, targets);
-  console.log(argv.includes('--json') ? JSON.stringify({ tests: targets.length, operations: rows }, null, 2) : format(rows, targets.length));
+  console.log(argv.includes('--json') ? json({ tests: targets.length, operations: rows }) : format(rows, targets.length));
   return rows.some((r) => !r.tests) ? 1 : 0;
 }
 

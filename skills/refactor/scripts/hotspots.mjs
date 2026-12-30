@@ -9,10 +9,10 @@
  * Usage: node hotspots.mjs [folder] [--months 12] [--top 10] [--json]
  *        exit 0, or 2 for wrong usage or no git repository
  */
-import { realpathSync } from 'node:fs';
+import { existsSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { git, hasCommit, readArgs, readText, repoRoot, shown, slash, trackedFiles, unquote } from './diff-lines.mjs';
+import { git, hasCommit, json, readArgs, readText, repoRoot, shown, slash, trackedFiles, unquote, unreadNote } from './diff-lines.mjs';
 
 const CODE = /\.(?:[cm]?[jt]sx?|vue|svelte|py|php|rb|go|rs|java|kt|cs|swift|dart|scala)$/;
 const LEFT_OUT = /(^|\/)(?:tests?|specs?|__tests__|e2e|fixtures?|migrations|generated|__generated__)\/|[._-](?:test|spec|min|generated)\.[a-z]+$|\.d\.ts$|(^|\/)test_[^/]+\.py$|_test\.go$/;
@@ -53,8 +53,8 @@ export function rank(files, counts, read) {
 export function format(rows, { months, top }) {
   if (!rows.length) return `hotspots: no code file changed in the last ${months} month(s)`;
   const lines = [`hotspots: ${rows.length} code file(s) changed in the last ${months} month(s), the top ${Math.min(top, rows.length)} by commits x complexity`, 'commits  lines  longest block  deepest  file'];
-  for (const r of rows.slice(0, top)) lines.push(`${String(r.commits).padStart(7)}  ${String(r.lines).padStart(5)}  ${String(r.longest).padStart(13)}  ${String(r.deepest).padStart(7)}  ${shown(r.file)}`);
-  return lines.join('\n');
+  for (const r of rows.slice(0, top)) lines.push(`${String(r.commits).padStart(7)}  ${String(r.lines).padStart(5)}  ${String(r.longest).padStart(13)}  ${String(r.deepest).padStart(7)}  ${r.file}`);
+  return lines.map(shown).join('\n');
 }
 
 function main(argv) {
@@ -75,8 +75,14 @@ function main(argv) {
     tracked = trackedFiles(root);
   } catch (error) { console.error(`hotspots: git failed: ${error.message.split('\n')[0]}`); return 2; }
   const files = tracked.filter((f) => !folder || f === folder || f.startsWith(`${folder}/`));
-  const rows = rank(files, countCommits(log), (f) => readText(path.join(root, f)));
-  console.log(opts.json ? JSON.stringify(rows, null, 2) : format(rows, { months, top: Number(opts.top || 10) }));
+  const unread = [];
+  const rows = rank(files, countCommits(log), (f) => {
+    const text = readText(path.join(root, f));
+    if (text === null && existsSync(path.join(root, f))) unread.push(f);
+    return text;
+  });
+  if (unread.length) console.error(unreadNote(unread));
+  console.log(opts.json ? json(rows) : format(rows, { months, top: Number(opts.top || 10) }));
   return 0;
 }
 

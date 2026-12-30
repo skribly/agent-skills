@@ -12,7 +12,7 @@
 import { readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { git, MAX_LINE, readArgs, readText, repoRoot, trackedFiles } from './diff-lines.mjs';
+import { git, json, MAX_LINE, readArgs, readText, repoRoot, shown as safe, trackedFiles } from './diff-lines.mjs';
 
 const FRAMES = [
   { lang: 'python', re: /File "([^"]{1,500})", line (\d+)(?:, in (\S+))?/, pick: (m) => ({ file: m[1], line: m[2], fn: m[3] }) },
@@ -109,13 +109,13 @@ export function explain(root, text, { max = 8 } = {}) {
   }
   const shown = own.slice(0, max).map((f) => {
     const source = readText(path.join(root, f.file))?.split(/\r?\n/)[f.line - 1];
-    return { ...f, source: source === undefined ? null : source.trim().slice(0, 160), changed: source === undefined ? '' : lastChange(root, f.file, f.line) };
+    return { ...f, source: source === undefined ? null : source.replace(/\t/g, ' ').trim().slice(0, 160), changed: source === undefined ? '' : lastChange(root, f.file, f.line) };
   });
   return { errors, frames: frames.length, project: own.length, built, shown };
 }
 
 export function format(r) {
-  const lines = [...r.errors.slice(0, 4).map((e) => `error: ${e}`), `frames: ${r.frames}, in this project: ${r.project}${r.built ? `, in built code: ${r.built} (no source map: map them before trusting a line)` : ''}`];
+  const lines = [...r.errors.slice(0, 4).map((e) => `error: ${e}`), ...(r.errors.length > 4 ? [`... ${r.errors.length - 4} more error line(s)`] : []), `frames: ${r.frames}, in this project: ${r.project}${r.built ? `, in built code: ${r.built} (no source map: map them before trusting a line)` : ''}`];
   r.shown.forEach((f, i) => {
     lines.push(`${i + 1}. ${f.file}:${f.line}${f.fn ? `  ${f.fn}` : ''}`);
     lines.push(f.source === null ? '   the file is shorter than that: the trace comes from another version of the code' : `   ${f.source || '(blank line: the trace may come from another version)'}`);
@@ -123,7 +123,7 @@ export function format(r) {
   });
   if (r.project > r.shown.length) lines.push(`... ${r.project - r.shown.length} more project frame(s)`);
   if (!r.project) lines.push('no frame lies in this repository: look at what the project passes in at the boundary, or run it where the trace was made');
-  return lines.join('\n');
+  return lines.map(safe).join('\n');
 }
 
 function main(argv) {
@@ -136,8 +136,10 @@ function main(argv) {
   } catch (error) { console.error(`trace: ${error.message}`); return 2; }
   let result;
   try { result = explain(repoRoot() || process.cwd(), text, { max: Number(opts.max || 8) }); } catch (error) { console.error(`trace: ${error.message}`); return 2; }
+  const long = text.split('\n').filter((l) => l.length > MAX_LINE).length;
+  if (long) console.error(`trace: ${long} line(s) over ${MAX_LINE} characters were read only up to there: put each frame on its own line`);
   if (!result.frames) { console.error('trace: no stack frame found in the input'); return 2; }
-  console.log(opts.json ? JSON.stringify(result, null, 2) : format(result));
+  console.log(opts.json ? json(result) : format(result));
   return result.project ? 0 : 1;
 }
 
