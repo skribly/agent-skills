@@ -44,6 +44,7 @@ export const STACK_TAGS = [
   'database',
   'docker',
   'data',
+  'llm',
   'skribly-app',
   'node',
   'python',
@@ -82,13 +83,27 @@ const STACK_USERS = [
 ]
 const FINDINGS_USERS = ['review', 'security-audit']
 const LESSON_USERS = ['debug', 'gate-convention', 'learn', 'review', 'task', 'test-loop']
-const YAML_USERS = ['api-tests', 'ci-setup', 'docker', 'i18n']
+const YAML_USERS = ['api-design', 'api-tests', 'ci-setup', 'docker', 'i18n']
 const APP_REFERENCE_USERS = ['seed', 'slice']
 const TASK_PATH_USERS = ['report', 'task', 'test-loop']
+const SURFACE_USERS = ['blast-radius', 'refactor']
+const TEST_SMELL_USERS = ['backend-tests', 'e2e-tests']
+const DIFF_USERS = [
+  ...SURFACE_USERS,
+  ...TEST_SMELL_USERS,
+  'api-design',
+  'api-tests',
+  'debug',
+  'incident',
+  'observability',
+  'review',
+  'security-audit'
+]
 const LAUNCH_USERS = [
   ...new Set([
     ...STACK_USERS,
     ...LESSON_USERS,
+    ...DIFF_USERS,
     'browser-check',
     'commit',
     'docs-sync',
@@ -126,6 +141,9 @@ export const SHARED_COPIES = [
   ['shared/scripts/lessons.mjs', LESSON_USERS.map((s) => `skills/${s}/scripts/lessons.mjs`)],
   ['shared/scripts/findings.mjs', FINDINGS_USERS.map((s) => `skills/${s}/scripts/findings.mjs`)],
   ['shared/scripts/app-reference.mjs', APP_REFERENCE_USERS.map((s) => `skills/${s}/scripts/app-reference.mjs`)],
+  ['shared/scripts/diff-lines.mjs', DIFF_USERS.map((s) => `skills/${s}/scripts/diff-lines.mjs`)],
+  ['shared/scripts/surface.mjs', SURFACE_USERS.map((s) => `skills/${s}/scripts/surface.mjs`)],
+  ['shared/scripts/test-smells.mjs', TEST_SMELL_USERS.map((s) => `skills/${s}/scripts/test-smells.mjs`)],
   ['shared/scripts/task-paths.mjs', TASK_PATH_USERS.map((s) => `skills/${s}/scripts/task-paths.mjs`)],
   ['cli/lang/en/tasks.json', ['skills/task/scripts/lang/en.json']],
   ['cli/lang/pl/tasks.json', ['skills/task/scripts/lang/pl.json']],
