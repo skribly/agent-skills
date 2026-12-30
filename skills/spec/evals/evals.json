@@ -37,6 +37,9 @@
       ],
       "exit": 2,
       "output": "usage"
+    },
+    {
+      "file": "reference/phases.md"
     }
   ]
 }
