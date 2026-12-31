@@ -165,7 +165,7 @@ describe('the short number of an issue of this repository', () => {
         assert.deepEqual(readdirSync(at('.skribly', 'tasks')), ['owner-repo-7'])
         valid(box.project)
       },
-      { env: {}, routes: setUp.routes }
+      { env: setUp.env, routes: setUp.routes }
     ))
 })
 

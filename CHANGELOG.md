@@ -35,6 +35,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The scripts that read a diff name files the same way on Windows when the folder has a short name such as `RUNNER~1`.
 - `axe.mjs` works on a page with a strict Content-Security-Policy. It added axe-core as a script tag, which such a page refuses, and ended with exit code 2.
 - `hooks install --dry-run` and `hooks uninstall --dry-run` say that nothing was written or removed; they printed the same lines as a real run.
 - `agent-skills guard` reads a command written without quotes whole: `guard rm -r --force /` lost `--force`.

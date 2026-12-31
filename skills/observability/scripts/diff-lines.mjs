@@ -51,7 +51,7 @@ function must(what, args, root) {
 export const hasCommit = (root) => attempt(() => Boolean(git(['rev-parse', '--verify', '--quiet', 'HEAD^{commit}'], root).trim()), false);
 
 export function repoRoot(cwd = process.cwd()) {
-  return attempt(() => realpathSync(git(['rev-parse', '--show-toplevel'], cwd).trim()), null);
+  return attempt(() => realpathSync.native(git(['rev-parse', '--show-toplevel'], cwd).trim()), null);
 }
 
 const HEAD_BYTES = 8000;
@@ -272,13 +272,13 @@ export function codeOf({ text, line, cut }, file, all) {
 }
 
 export function targetsOf({ cwd = process.cwd(), paths = [], all = false, base, keep = () => true } = {}) {
-  const root = repoRoot(cwd) || realpathSync(cwd);
+  const root = repoRoot(cwd) || realpathSync.native(cwd);
   const whole = (file) => {
     const text = readText(path.join(root, file));
     return text === null ? null : { file, text, lines: numbered(text), whole: true };
   };
   if (paths.length || all) {
-    const wanted = paths.map((p) => slash(path.relative(root, attempt(() => realpathSync(path.resolve(cwd, p)), path.resolve(cwd, p)))));
+    const wanted = paths.map((p) => slash(path.relative(root, attempt(() => realpathSync.native(path.resolve(cwd, p)), path.resolve(cwd, p)))));
     const left = [];
     const tracked = trackedFiles(root, left);
     const chosen = all ? tracked : wanted.flatMap((w) => {
