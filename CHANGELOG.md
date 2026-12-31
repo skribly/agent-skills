@@ -5,6 +5,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **The portable guard sees every spelling of a git command.** It looked for `push` or `commit` right after `git`, so `git -C . push --force`, `git --no-pager push -f`, `git push origin +feat/x`, `--force-with-lease=…` and `cd .. && rm -rf other` passed. It now reads the command as words, takes the branch from the folder git works in, and also refuses deleting `main`, `master` or `develop` on the remote, `git push --all`, a change of `core.hooksPath` and an alias given with `git -c`. A commit message or an `echo` that only names such a command passes now. A project keeps its own copy of the guard: run `agent-skills hooks install --portable-guard` again.
+
 ## [0.7.0] - 2026-12-30
 
 ### Added
