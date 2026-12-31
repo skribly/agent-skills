@@ -171,6 +171,8 @@ skill folders are enough, and `install` still writes the thin commands where wan
 - Every written path is stored in `~/.config/agent-skills/installs.json` with its hash. `uninstall` removes only those
   paths, skips anything edited by hand (unless `--force`), keeps a shared `.agents/skills/<name>` while another
   installed agent still uses it, and removes directories it leaves empty.
+- A copied skill edited by hand stays as it is on `sync`; `sync --merge` joins the edits with the new version
+  ([how](../how-to/getting-started.md#keep-your-own-changes-to-a-skill)).
 - An existing file that agent-skills did not write is never overwritten. With `--force` it is moved to
   `<path>.bak-agent-skills` first.
 

@@ -5,6 +5,15 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Keep your own changes to a skill and still get updates.** `agent-skills diff <skill>` shows what you changed in an installed copy beside what is new in this version, and `agent-skills sync --merge` (also `update --merge`, and `install <source> --merge` for a skill from another source) gives the copy the new version and keeps your changes, joined as git joins two branches. Where both changed the same place the whole skill stays as it was and the line names the file and your line; `--mine` keeps your text there. Without `--merge` a changed copy is left alone, as before. The installer keeps each copied version in `~/.config/agent-skills/bases/` for this.
+- `agent-skills sync --skills a,b` re-applies only these skills.
+
+### Fixed
+
+- `agent-skills update` in a copy that Homebrew or Scoop installed names their command (`brew upgrade agent-skills`, `scoop update agent-skills`) and `agent-skills sync` instead of an npx command.
+
 ## [0.7.0] - 2026-12-30
 
 ### Added

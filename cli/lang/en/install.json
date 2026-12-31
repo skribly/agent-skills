@@ -15,6 +15,7 @@
   "install.byHand": "was changed by hand",
   "install.fromSource": "was installed from {source}",
   "install.kept": "{path} exists and {why}; kept (use {flag} to replace)",
+  "install.keptOwn": "{path} was changed by hand; kept (agent-skills diff {skill} shows your changes, --merge joins them with this version, --force replaces them)",
   "install.backedUp": "backed up {path} to {backup}",
   "install.lockError": "{file} not updated: {error}",
   "install.lock": "{file} ({count} skill(s), content hashes)",
