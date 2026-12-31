@@ -222,7 +222,7 @@ function main(argv) {
       const root = repoRoot();
       if (!root) throw new Error('--base needs a git repository');
       const ref = baseRef(root, opts.base);
-      const text = oldText(root, ref, slash(path.relative(root, realpathSync(opts._[0]))));
+      const text = oldText(root, ref, slash(path.relative(root, realpathSync.native(opts._[0]))));
       old = load(text);
       against = ref;
     }

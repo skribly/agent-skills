@@ -8,6 +8,7 @@ import { spawnSync } from 'node:child_process'
 import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { tagMatches } from '../.tools/check-wording.mjs'
 
 describe('check-wording tags in one pass', () => {
@@ -48,8 +49,8 @@ describe('check-wording phrases across inline tags', () => {
       list,
       JSON.stringify({ groups: { test: { why: 'test', terms: [{ term: 'content service', match: 'phrase' }] } } })
     )
-    const script = new URL('../.tools/check-wording.mjs', import.meta.url)
-    const result = spawnSync(process.execPath, [script.pathname, dir, '--list', list], { encoding: 'utf8' })
+    const script = fileURLToPath(new URL('../.tools/check-wording.mjs', import.meta.url))
+    const result = spawnSync(process.execPath, [script, dir, '--list', list], { encoding: 'utf8' })
     assert.match(result.stdout, /inline\.html:1: test: content service/)
   })
 })

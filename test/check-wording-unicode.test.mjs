@@ -37,7 +37,10 @@ describe('script and style elements in the wording check', () => {
     const result = run(
       '<p>İİİİİİİİİİİİİİİİİİİİİİİİİİİİİİ</p><script>Pricing</SCRIPT>\n<p>Pricing</p>\n<style>Pricing</style><p>Pricing</p>\n<p>&#80;ricing</p>'
     )
-    const lines = result.out.split('\n').filter((line) => line.includes('index.html:'))
+    const lines = result.out
+      .replaceAll('\\', '/')
+      .split('\n')
+      .filter((line) => line.includes('index.html:'))
     assert.equal(result.status, 1, result.out)
     assert.deepEqual(lines, [
       'dist/index.html:2: test: Pricing',
