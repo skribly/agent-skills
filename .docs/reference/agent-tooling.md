@@ -35,7 +35,22 @@ the home folder (or a folder above it), a `.git` folder, anything outside the pr
 of **20 or more tracked files** at once, `git clean --force`, `rsync --delete` into those places and a delete inside
 inline code (`node -e`, `python -c`, `sh -c`, `eval`, PowerShell `-Command`) make the agent **ask the person** instead
 of running it. A delete of a few files inside the project, or of ignored folders such as `node_modules` and `dist`,
-passes.
+passes. `find` with a filter and `-delete` is counted the same way; for a filter git cannot count by (`-mtime`, `-size`,
+a negated name) every tracked file it may reach counts, and the question says "up to".
+
+It also asks before something is lost that no commit gives back:
+
+| Command                                                                                                                                                                                                          | When it asks                                                                       |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `git reset --hard`, `git checkout` and `git restore` of files, `git checkout --force`, `git switch --force`                                                                                                      | only when `git status` shows changes that would be lost; it says in how many files |
+| `git worktree remove --force`                                                                                                                                                                                    | only when that worktree has changes or new files                                   |
+| `git stash clear`, `git stash drop`                                                                                                                                                                              | only when there is a stash                                                         |
+| `docker compose down --volumes`, `docker volume rm` and `prune`, `docker system prune --volumes`                                                                                                                 | always                                                                             |
+| `dropdb`, `DROP` and `TRUNCATE` given to `psql`, `mysql` or `sqlite3`, `redis-cli flushall`, the reset commands of Prisma, Laravel, Rails, Django and Supabase, a package script such as `db:reset` or `db:drop` | always                                                                             |
+| `terraform destroy`, `tofu destroy`, `pulumi destroy`, `terraform apply -destroy`                                                                                                                                | always                                                                             |
+
+The state is read before the line runs, so `git commit -am x && git reset --hard` in one line still asks: run the two
+apart. Commits a reset takes off a branch are not asked about, since `git reflog` gives them back.
 
 It fails closed: an option of `rm` or `Remove-Item` it does not know counts as recursive and forced, wrappers (`sudo`,
 `env`, `nice`, `timeout`, `xargs`) are looked through with their option values, a path it cannot resolve (a variable,
