@@ -11,6 +11,8 @@
  * - AI trailer in a commit message (Co-Authored-By / Generated with AI)
  * - secret patterns written into a tracked file
  * - rm -rf targeting paths outside the repository root, also after a `cd`
+ * - a command that prints a file of secrets (.env and its variants but not .env.example, private keys), also a recursive
+ *   grep of a folder that holds one; a program that loads such a file, a copy and `grep -q` pass
  * - edits to .git/hooks, .agents/hooks and agent settings files (PROTECTED_PATHS): with a file tool, in a patch, or
  *   with the shell commands that usually write (a redirect, tee, cp, mv, rm, sed -i and the like), also after a `cd`,
  *   through a symlink or in another spelling of the path; so is removing or moving the folder that holds them.
@@ -28,7 +30,7 @@
  */
 
 import { spawnSync } from 'node:child_process'
-import { existsSync, readFileSync, realpathSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -78,9 +80,20 @@ const RUNS_CODE = new Set([
   ...['eval', 'ssh', 'su', 'watch', 'parallel', 'script'],
   ...['node', 'bun', 'deno', 'python', 'python3', 'perl', 'ruby', 'php', 'pwsh', 'powershell', 'cmd']
 ])
+const SECRET_FILE = /^(?:.*\.env|\.env\..+|id_(?:rsa|dsa|ecdsa|ed25519)|.+\.(?:pem|key|p12|pfx)|\.netrc|\.pgpass)$/iu
+const SHOWN_FILE = /\.(?:example|sample|template|dist|defaults|schema)$/iu
+const SEARCHES = new Set(['grep', 'egrep', 'fgrep', 'rg', 'ag', 'select-string'])
+const PRINTS = new Set([
+  ...['cat', 'bat', 'batcat', 'head', 'tail', 'less', 'more', 'nl', 'tac', 'cut', 'sort', 'uniq', 'strings', 'paste'],
+  ...['xxd', 'od', 'hexdump', 'base64', 'diff', 'get-content', 'gc', 'type', 'sed', 'awk', 'gawk', 'jq', 'yq'],
+  ...SEARCHES
+])
+const TAKES_PATTERN = new Set([...SEARCHES, 'sed', 'awk', 'gawk', 'jq', 'yq'])
+const GIT_PRINTS = new Set(['show', 'diff', 'blame', 'grep', 'log', 'cat-file'])
 const TAKES_TEXT = new Set(['echo', 'printf', 'grep', 'egrep', 'rg', 'man', 'git', 'gh'])
 const MAX_DEPTH = 4
 const MAX_PROGRAMS = 64
+const MAX_FOLDERS = 64
 
 const GIT_VALUES = new Set(['-C', '-c', '--git-dir', '--work-tree', '--namespace', '--super-prefix', '--config-env', '--attr-source'])
 const PUSH_VALUES = new Set(['--repo', '-o', '--push-option', '--receive-pack', '--exec', '--recurse-submodules'])
@@ -255,6 +268,55 @@ function checkGitCommands(command, commands, branchOf) {
   return null
 }
 
+const isSecretFile = (word) => {
+  const name = word.split(/[\\/:]/u).at(-1)
+  return SECRET_FILE.test(name) && !SHOWN_FILE.test(name)
+}
+
+function secretIn(folder) {
+  try {
+    return readdirSync(folder).find(isSecretFile)
+  } catch {
+    return undefined
+  }
+}
+
+function printedSecret(name, args, cwd, looked) {
+  const isSearch = SEARCHES.has(name)
+  const has = (pattern) => args.some((arg) => pattern.test(arg))
+  if (isSearch && has(/^(?:-[a-zA-Z]*[qlLc][a-zA-Z]*|--quiet|--count|--files-with(?:out)?-match(?:es)?)$/u)) return undefined
+  if (name === 'sed' && has(/^(?:-[a-zA-Z]*i|--in-place)/u)) return undefined
+  const isPatternNamed = isSearch && has(/^(?:-[ef]|--(?:regexp|file)(?:=|$))/u)
+  const files = args.filter((arg) => !arg.startsWith('-')).slice(TAKES_PATTERN.has(name) && !isPatternNamed ? 1 : 0)
+  const named = files.find(isSecretFile)
+  if (named !== undefined || !isSearch) return named
+  const isHiddenRead = name === 'rg' ? has(/^(?:--hidden|-\.|-u{2,})$/u) : has(/^(?:-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)$/u)
+  if (!isHiddenRead || has(/^(?:--include|--exclude[^=]*=.*env|-g|--glob)/u)) return undefined
+  for (const folder of files.length ? files : ['.']) {
+    const full = path.resolve(cwd, folder)
+    if (looked.size >= MAX_FOLDERS || looked.has(full)) continue
+    looked.add(full)
+    const found = secretIn(full)
+    if (found) return path.join(folder, found)
+  }
+  return undefined
+}
+
+function checkSecretReads(commands) {
+  const looked = new Set()
+  for (const { words, cwd } of commands) {
+    const name = programOf(words[0])
+    const git = name === 'git' ? gitCall(words) : null
+    if (git ? !GIT_PRINTS.has(git.sub) : !PRINTS.has(name)) continue
+    const found = git
+      ? git.args.slice(git.sub === 'grep' ? 1 : 0).find((arg) => !arg.startsWith('-') && isSecretFile(arg))
+      : printedSecret(name, words.slice(1), cwd, looked)
+    if (found === undefined) continue
+    return `Refused: this command prints ${found}, and what an agent reads goes to its model. Read the example file, leave it out of the search (--exclude='.env*', or git grep), or ask the person.`
+  }
+  return null
+}
+
 function realOf(target) {
   const rest = []
   for (let existing = target; ; existing = path.dirname(existing)) {
@@ -342,24 +404,30 @@ const folderOf = (program) =>
 const readsInput = (program) =>
   SHELLS.has(programOf(program[0])) && program.slice(1).every((word) => word.startsWith('-'))
 
-function commandsOf(text, from, depth = 0) {
-  if (depth > MAX_DEPTH) return []
-  const steps = shellSteps(text).map(({ words }) => ({ words, programs: programsIn(words) }))
-  const isShellFed = steps.some(({ programs }) => programs.some(readsInput))
+function commandsOf(command, from) {
   const found = []
-  let cwd = from
-  const read = (code) => found.push(...commandsOf(code, cwd, depth + 1))
-  for (const { words, programs } of steps) {
-    for (const program of programs) {
-      const [name, ...args] = [programOf(program[0]), ...program.slice(1)]
-      found.push({ words: program, before: words.slice(0, words.length - program.length), cwd })
-      if (name === 'eval' || isShellFed) read(args.join(' '))
-      if (SHELLS.has(name) || RUNS_CODE.has(name))
-        for (const code of args.filter((word) => /\s/u.test(word))) [code, ...quotedIn(code)].forEach(read)
-      if (name === 'cd') cwd = path.resolve(cwd, folderOf(program))
+  const seen = new Set()
+  const walk = (text, folder, depth) => {
+    const key = `${folder}\n${text}`
+    if (depth > MAX_DEPTH || seen.has(key)) return
+    seen.add(key)
+    const steps = shellSteps(text).map(({ words }) => ({ words, programs: programsIn(words) }))
+    const isShellFed = steps.some(({ programs }) => programs.some(readsInput))
+    let cwd = folder
+    const read = (code) => walk(code, cwd, depth + 1)
+    for (const { words, programs } of steps) {
+      if (programs.some(([name]) => SHELLS.has(programOf(name)) || RUNS_CODE.has(programOf(name))))
+        for (const code of new Set(words.filter((word) => /\s/u.test(word)))) [code, ...quotedIn(code)].forEach(read)
+      for (const program of programs) {
+        const name = programOf(program[0])
+        found.push({ words: program, before: words.slice(0, words.length - program.length), cwd })
+        if (name === 'eval' || isShellFed) read(program.slice(1).join(' '))
+        if (name === 'cd') cwd = path.resolve(cwd, folderOf(program))
+      }
     }
+    if (isShellFed) hereDocuments(text).bodies.forEach(read)
   }
-  if (isShellFed) hereDocuments(text).bodies.forEach(read)
+  walk(command, from, 0)
   return found
 }
 
@@ -442,6 +510,9 @@ export function evaluateGuard(payload, options = {}) {
 
   const rmReason = checkRmOutsideRepo(commands, repoRoot)
   if (rmReason) return { allow: false, reason: rmReason }
+
+  const readReason = checkSecretReads(commands)
+  if (readReason) return { allow: false, reason: readReason }
 
   const pathReason = checkProtectedPaths(action)
   if (pathReason) return { allow: false, reason: pathReason }

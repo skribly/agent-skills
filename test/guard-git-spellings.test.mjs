@@ -193,7 +193,10 @@ describe('time', () => {
       'git commit -m x;'.repeat(4000),
       `sudo ${'git '.repeat(16000)}`,
       `eval ${'"a b" '.repeat(10000)}`,
-      `node -e "${"'git a' ".repeat(9000)}"`
+      `node -e "${"'git a' ".repeat(9000)}"`,
+      'bash -c "x y" '.repeat(4600),
+      'grep -r x . '.repeat(5000),
+      `grep -r x ${'. '.repeat(30000)}`
     ])
       judge(command.slice(0, 65536))
     assert.ok(Date.now() - started < 5000, `${Date.now() - started} ms`)

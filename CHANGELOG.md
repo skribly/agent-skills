@@ -5,6 +5,11 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **`agent-skills permissions` keeps `.env` files and private keys unread.** Beside the commands an agent may run it writes deny rules for Claude Code and OpenCode (`.env.example` stays readable in Claude Code), and says for Codex and Gemini CLI that they have no such rule in these files; those two are allowed `git grep`, which reads tracked files, instead of `grep`. An entry for `grep` written earlier stays until you remove it.
+- The portable guard refuses a command that prints a `.env` file or a private key, a recursive `grep` of a folder that holds one included. Loading or copying the file, and `grep -q`, pass.
+
 ### Fixed
 
 - **The portable guard sees every spelling of a git command.** It looked for `push` or `commit` right after `git`, so `git -C . push --force`, `git --no-pager push -f`, `git push origin +feat/x`, `--force-with-lease=…` and `cd .. && rm -rf other` passed. It now reads the command as words, takes the branch from the folder git works in, and also refuses deleting `main`, `master` or `develop` on the remote, `git push --all`, a change of `core.hooksPath` and an alias given with `git -c`. A commit message or an `echo` that only names such a command passes now. A project keeps its own copy of the guard: run `agent-skills hooks install --portable-guard` again.

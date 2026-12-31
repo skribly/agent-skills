@@ -193,7 +193,7 @@ agent-skills hooks status --portable-guard
 agent-skills hooks uninstall --portable-guard
 ```
 
-The portable guard (`shared/scripts/guard.mjs`, copied to `.agents/hooks/guard.mjs`) denies with exit 2 and a reason: a commit or push straight to `main` that is not a merge from `develop` (`git push --all` counts), a force push (also `+branch`, `--mirror` and `--prune`), deleting `main`, `master` or `develop` on the remote, a change of `core.hooksPath` or a git alias given on the command line, an AI trailer in a commit message, a secret in a tracked file, `rm -rf` outside the repository, and edits to `.git/hooks`, `.agents/hooks/` or agent settings files (file tools, patches and the shell commands that usually write; reading them passes). It reads a command as words, so `git -C <folder>`, `git --no-pager`, `sudo`, `cd`, `git switch` and code given to `sh -c`, `eval`, `ssh` or an interpreter do not hide a command, a text that only names one passes, and the branch is that of the folder git works in. It is a seat belt, not a sandbox: a script or an interpreter can still do all of this. A push to `develop` passes. The plugin `hooks/hooks.json` lists no hook until the owner has read this guard.
+The portable guard (`shared/scripts/guard.mjs`, copied to `.agents/hooks/guard.mjs`) denies with exit 2 and a reason: a commit or push straight to `main` that is not a merge from `develop` (`git push --all` counts), a force push (also `+branch`, `--mirror` and `--prune`), deleting `main`, `master` or `develop` on the remote, a change of `core.hooksPath` or a git alias given on the command line, an AI trailer in a commit message, a secret in a tracked file, `rm -rf` outside the repository, a command that prints a `.env` file or a private key, and edits to `.git/hooks`, `.agents/hooks/` or agent settings files (file tools, patches and the shell commands that usually write; reading them passes). It reads a command as words, so `git -C <folder>`, `git --no-pager`, `sudo`, `cd`, `git switch` and code given to `sh -c`, `eval`, `ssh` or an interpreter do not hide a command, a text that only names one passes, and the branch is that of the folder git works in. It is a seat belt, not a sandbox: a script or an interpreter can still do all of this. A push to `develop` passes. The plugin `hooks/hooks.json` lists no hook until the owner has read this guard.
 
 | Agent               | File                    | Hook                                                             |
 | ------------------- | ----------------------- | ---------------------------------------------------------------- |
@@ -294,6 +294,21 @@ quotes or variables, and no word that writes, pushes, deletes, installs or reach
 | Codex       | `.codex/rules/agent-skills.rules` | `prefix_rule(pattern = ["git", "diff"], decision = "allow")` |
 | Gemini CLI  | `.gemini/settings.json`           | `tools.allowed`: `run_shell_command(git diff)`               |
 | OpenCode    | `opencode.json`                   | `permission.bash`: `"git diff *": "allow"`                   |
+
+Beside them go rules that keep `.env` files and private keys unread, where the agent has such rules:
+
+| Agent       | What is written                                                                                               | What it stops                                                                                                    |
+| ----------- | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Claude Code | `permissions.deny`: `Read(*.env)`, `Read(.env.*)`, `Read(*.pem)`, `Read(*.key)` …, `Read(!.env.example)` last | its file tools, and `cat`, `head`, `tail` and `sed` in a command; not `grep -r` in a folder that holds the file  |
+| OpenCode    | `permission.read`: `"*.env": "deny"`, `"*.key": "deny"` …; `permission.bash`: `"grep *.env*": "deny"`         | its read tool and a `grep` that names the file; version 1 of its settings, as the allow list                     |
+| Codex       | nothing: a rule file has no rule for files. `git grep` is allowed instead of `grep`                           | a permission profile with `"**/*.env" = "deny"` in the person's own `config.toml` does it, for the whole sandbox |
+| Gemini CLI  | nothing: policies of a project have no effect yet. `git grep` is allowed instead of `grep`                    | a policy of the person in `~/.gemini/policies/`                                                                  |
+
+For every agent with the portable guard, a command that prints such a file is refused, a recursive `grep` of a folder
+that holds one included. The Claude Code rule also stops its file tools from creating a `.env`: `cp .env.example .env`
+still works. Vendor pages read on 2026-12-31: [Claude Code](https://code.claude.com/docs/en/permissions),
+[Codex](https://learn.chatgpt.com/docs/permissions), [Gemini CLI](https://geminicli.com/docs/reference/policy-engine/),
+[OpenCode](https://opencode.ai/docs/permissions/).
 
 Entries are added; the person's own allow and deny entries stay. The project's commands are allowed in their exact
 form for Claude Code; Codex, Gemini CLI and OpenCode match by prefix, so extra arguments pass there: keep write flags
