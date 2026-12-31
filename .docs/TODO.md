@@ -2,26 +2,30 @@
 
 Portable skills that carry the Skribly way of working into every coding agent. Repository `skribly/agent-skills`, a CLI repository.
 
-Generated on 2026-12-26 from the Skribly roadmap. Everything above "Local tasks" is generated and replaced on the next run. Finished work is listed in `.docs/archive/DONE.md`.
+Generated on 2026-12-31 from the Skribly roadmap. Everything above "Local tasks" is generated and replaced on the next run. Finished work is listed in `.docs/archive/DONE.md`.
 
 ## State
 
-- 0.7.0 was released on 2026-12-30 and the repository is public under the MIT licence: 65 skills for 15 agents, the optional work record hook, the catalogue over MCP (`agent-skills mcp`) and the portable guard (1490 tests).
+- 0.7.0 was released on 2026-12-30 and the repository is public under the MIT licence: 65 skills for 15 agents, the optional work record hook, the catalogue over MCP (`agent-skills mcp`), the validator of task folders and the portable guard.
 - The skills are described page by page on docs.skribly.pl.
 - More skills from the survey of public skills follow.
-- Progress, estimated: 75% (40 of 53 tasks done: plan 31 of 42, local 9 of 11; every task counts as one).
+- Progress, estimated: 83% (44 of 53 tasks done: plan 35 of 42, local 9 of 11; every task counts as one).
+
+## Who can take what
+
+| Who | Open tasks | Start with |
+| --- | --- | --- |
+| An agent alone | 2 | Cheap for agents, pleasant for people: measured.<br>agent-skills made for Skribly Agent, and complete without it. |
+| Any person | 3 | agent-skills installs and updates itself from the public repository.<br>With and without measurement.<br>Decide on a skill for generating graphics. |
+| The maintainer | 2 | Local folder names.<br>Run the first release train 0.3. |
 
 ## Next
 
 - [ ] **Local folder names.**
-- [ ] **Agent setup in every repository.**
 - [ ] **Run the first release train 0.3.**
 - [ ] **agent-skills installs and updates itself from the public repository.**
 - [ ] **Cheap for agents, pleasant for people: measured.**
 - [ ] **agent-skills made for Skribly Agent, and complete without it.**
-- [ ] **agent-skills on train 0.5 and its docs.**
-- [ ] **agent-skills follows the spec and validates task folders.**
-- [ ] **One rule set for the extension and the `wcag-audit` skill.**
 
 ## Standards
 
