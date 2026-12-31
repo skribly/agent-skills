@@ -61,9 +61,9 @@ The repository's own tasks, kept by the generator: `- [ ] **Title.** One or two 
 
 ### Where the work stopped on 31 December 2026
 
-- [ ] **The git guard understands `git -C` and `+branch`.** Branch `fix/guard-reads-every-git-spelling` at `925909c`: code, tests, docs and changelog are written, 232 tests of the changed parts and 15 end-to-end tests pass; left: `npm run check`, then the pull request. Who: agent.
-- [ ] **Permissions that do not leave `.env` open.** Branch `fix/guard-reads-every-git-spelling` at `925909c`: written on the same branch, for the same pull request; left: `npm run check`, then the pull request. Who: agent.
-- [ ] **Keep own changes to a skill and still get updates.** Branch `feat/keep-own-changes-to-a-skill` at `fe96d63`: `diff`, `sync --merge` and the Homebrew and Scoop commands in `update` are written with tests, docs and changelog, 21 new tests, 155 related ones and 15 end-to-end tests pass; left: `npm run check`, then the pull request. Who: agent.
+- [ ] **The git guard understands `git -C` and `+branch`.** Done in pull request #259, `npm run check` passes; left: the merge. Who: a maintainer.
+- [ ] **Permissions that do not leave `.env` open.** Done in the same pull request, #259; left: the merge, then a look whether the running agents follow the new deny rules. Who: a maintainer.
+- [ ] **Keep own changes to a skill and still get updates.** Done in pull request #260, `npm run check` passes; left: the merge. Who: a maintainer.
 
 ### Proposals of 31 December 2026
 
