@@ -1,6 +1,6 @@
 # Skills catalog
 
-60 skills in six groups. Every skill is a folder `skills/<name>/` with a short `SKILL.md` (read when the skill runs),
+65 skills in six groups. Every skill is a folder `skills/<name>/` with a short `SKILL.md` (read when the skill runs),
 optional `reference/*.md` (read only when needed) and `scripts/*.mjs` (Node, no dependencies) that do the mechanical
 work and print short results. Invoke them as `/name` (Claude Code, Cursor, Gemini, OpenCode, Copilot, Devin) or
 `$name` (Codex), or just describe what you want: agents pick skills by their description.
@@ -11,6 +11,21 @@ How the skills hand work to each other, from a Tracker issue to the `skills.task
 
 The machine-readable list is [`skills.json`](../../skills.json). `category` in that file uses the stable contract
 values (`workflow`, `quality`, `docs`, `audit`, `meta`); the groups below are for reading.
+
+## Which skill, when two look alike
+
+| You want                                     | Take                                                   | Not                                                                                                            |
+| -------------------------------------------- | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| to split a large goal into tasks             | `plan`                                                 | `spec` (one task, with phases), `plan-step` (the work packages of a Skribly plan)                              |
+| to look over your own change before a commit | `review`                                               | `gate-convention` (only the rules the project wrote down), `deslop` (only machine-written noise)               |
+| to know what else a change can break         | `blast-radius`                                         | `review` (the change itself)                                                                                   |
+| to know which tests to write                 | `guide-tests`                                          | `backend-tests`, `api-tests`, `e2e-tests` (they write them), `prove-tests` (are they any good?)                |
+| to run the right checks while working        | `test-loop`                                            | `verify` (the running application), `e2e-check` (one walk through a feature), `browser-check` (one screenshot) |
+| to find out why something fails              | `debug`                                                | `incident` (users are waiting: stop the damage first)                                                          |
+| to make something faster                     | `perf-backend` (queries, code), `pagespeed` (the page) | `load-test` (how much it can take)                                                                             |
+| to decide what an API or a table looks like  | `api-design`, `data-modeling`                          | `api-tests` (does it keep its promise), `db-migrations` (bring it to a live database)                          |
+| to stop agents from repeating a mistake      | `correct` (make it impossible), `learn` (remember it)  | `train-skills` (fit the skills to a new project)                                                               |
+| to move to a new version                     | `upgrade` (one major, by its guide)                    | `deps-update` (many small ones), `framework-guide` (write for the version you have)                            |
 
 ## Workflow
 
@@ -174,7 +189,8 @@ caching, concurrency, timeouts) and reviews workflows for injection and unpinned
 
 - **Use when** a project has no CI, CI is slow or flaky, or before making a repository public.
 - **Examples**: `/ci-setup` · "add GitHub Actions for this Laravel app" · "is our workflow safe?".
-- **Scripts**: `stack.mjs`, `ci-lint.mjs` (+ actionlint when installed).
+- **Scripts**: `stack.mjs`, `ci-lint.mjs` (+ actionlint when installed), `ci-timing.mjs` (where the minutes of a run go).
+- **Depth**: templates for GitHub Actions and GitLab CI; slow and randomly red pipelines.
 
 ### deps-update
 
@@ -200,6 +216,8 @@ Turns a large initiative into `.tasks/plans/<slug>.md`: goal, out of scope, risk
 
 - **Use when** one task would take more than a day or touch several areas; small tasks go straight to `task`.
 - **Examples**: `/plan` · `$plan` · "break this epic down".
+- **Scripts**: `plan.mjs` (new, check, order, next, list): refuses a check nobody can run, prints which tasks can run side by side.
+- **Depth**: how to cut a plan, with a worked example.
 
 ### spec
 
@@ -207,7 +225,18 @@ Writes an implement-ready spec for one task as `.tasks/specs/SPEC-<slug>.md`: go
 
 - **Use when** a plan task or a large task needs more than a few lines of thought before code.
 - **Examples**: `/spec checkout 2` · `$spec SHOP-42` · "spec the discount codes".
-- **Scripts**: `spec.mjs` (new, check, status, list). The folder conventions come from `project` (`tasks-folders.mjs`).
+- **Scripts**: `spec.mjs` (new, check with hints, status, list). The folder conventions come from `project` (`tasks-folders.mjs`).
+- **Depth**: phases and checks, with a finished spec.
+
+### incident
+
+Leads through an outage: severity, stop the damage, one timeline, updates, and a blameless postmortem. Never acts on
+production without a yes.
+
+- **Use when** users are affected right now, or the postmortem is due.
+- **Examples**: `/incident` · "production is down" · "should we roll back" · "write the postmortem".
+- **Scripts**: `timeline.mjs` (notes and commits to one UTC timeline with the times to detect and mitigate; `suspects` lists what came before).
+- **Depth**: the first hour; the postmortem. Template: [POSTMORTEM.md](../../skills/incident/templates/POSTMORTEM.md).
 
 ### improve
 
@@ -263,7 +292,8 @@ Go, Spring. Test database, factories, transactional isolation, mocked HTTP, cove
 
 - **Use when** new backend code needs tests or a test database must be set up.
 - **Examples**: `/backend-tests` · "cover the new orders endpoint" · "add a regression test for this bug".
-- **Scripts**: `stack.mjs`, `changed-coverage.mjs` (Cobertura or LCOV + git diff to uncovered changed lines).
+- **Scripts**: `stack.mjs`, `changed-coverage.mjs` (Cobertura or LCOV + git diff to uncovered changed lines), `test-smells.mjs` (tests that prove nothing or fail at random).
+- **Depth**: recipes per stack; doubles, data, time and concurrency.
 
 ### api-tests
 
@@ -272,7 +302,18 @@ auth flows and error cases.
 
 - **Use when** an API changes, before releasing a public API, or when the spec and the code may disagree.
 - **Examples**: `/api-tests` · "check the API against openapi.yaml" · "test the auth flow".
-- **Scripts**: `stack.mjs`, `openapi-map.mjs` (one line per operation from a JSON or YAML spec).
+- **Scripts**: `stack.mjs`, `openapi-map.mjs` (one line per operation from a JSON or YAML spec), `api-coverage.mjs` (operations and documented answers no test touches).
+- **Depth**: tools with commands; cases by kind of endpoint.
+
+### api-design
+
+Designs an HTTP or GraphQL API before it is built, writes it as an OpenAPI contract, and compares two versions of the
+contract for changes that break an existing client.
+
+- **Use when** endpoints are planned, an API is about to be published, or one in use must change.
+- **Examples**: `/api-design` · "design the endpoints for bookings" · "is renaming this field a breaking API change?".
+- **Scripts**: `openapi-review.mjs` (design findings; `--base` or `--against` for breaking changes).
+- **Depth**: decisions with their reasons; how to change an API people use.
 
 ### e2e-tests
 
@@ -280,7 +321,8 @@ Playwright specs for changed user flows, only affected specs run, traces on fail
 
 - **Use when** a user-facing flow changes or a Playwright test is flaky.
 - **Examples**: `/e2e-tests` · "write an e2e test for checkout" · "this spec fails on CI only".
-- **Scripts**: `stack.mjs`, `affected-specs.mjs`, `pw-report.mjs` (JSON report to failures, flaky tests and trace paths).
+- **Scripts**: `stack.mjs`, `affected-specs.mjs`, `test-smells.mjs`, `pw-report.mjs` (JSON report to failures, flaky tests and trace paths).
+- **Depth**: patterns that keep browser tests few; flaky tests.
 
 ### e2e-check
 
@@ -304,7 +346,8 @@ Self-review of the diff before committing: findings first, with severity, `file:
 
 - **Use when** before every commit or PR. `review pr` reviews the whole branch against `develop` through every gate and writes a draft review that is posted only after approval.
 - **Examples**: `/review` · `/review src/billing` · `/review pr` · "anything wrong with this?".
-- **Scripts**: `lessons.mjs for-diff` (the lessons for the changed files).
+- **Scripts**: `diff-map.mjs` (reading order by kind of change, leftovers, code without a changed test), `lessons.mjs for-diff` (the lessons for the changed files), `findings.mjs`.
+- **Depth**: a checklist per kind of change; pull request mode.
 
 ### gate-convention
 
@@ -320,7 +363,8 @@ Root cause first: reproduce, narrow down, prove, then the smallest fix and the s
 
 - **Use when** something is broken, a regression appeared, or a stack trace makes no sense.
 - **Examples**: `/debug totals are wrong after applying a coupon` · "it worked yesterday".
-- **Scripts**: `repro-loop.mjs` reruns the reproduction after each change (`run -- <command>`, `watch`, `answer yes|no`, `status`), compares with the run before and asks the person to confirm what only a person can see (`--confirm`); `lessons.mjs`.
+- **Scripts**: `trace.mjs` (a stack trace to project frames with source and last commit), `flaky.mjs` (failure rate, and how many green runs prove a fix), `repro-loop.mjs` (reruns the reproduction after each change and compares; `--confirm` asks the person what only a person can see), `lessons.mjs`.
+- **Depth**: from symptom to first test; flaky failures; a worked example.
 
 ### refactor
 
@@ -328,6 +372,8 @@ Behaviour-preserving refactoring: characterization tests first, then small verif
 
 - **Use when** code must be split, cleaned up or made testable without changing what it does.
 - **Examples**: `/refactor split OrderService` · "remove the duplication in these controllers".
+- **Scripts**: `hotspots.mjs` (commits x complexity: where a refactor pays), `surface.mjs` (exports, routes and variables removed or changed, with the uses left).
+- **Depth**: which move for which problem and its safe order; a worked example.
 
 ### db-migrations
 
@@ -335,7 +381,17 @@ Reviews and writes zero-downtime migrations for Django, Laravel, Prisma, Alembic
 
 - **Use when** a migration touches an existing table, especially a big one.
 - **Examples**: `/db-migrations` · "is this migration safe?" · "rename this column without downtime".
-- **Scripts**: `stack.mjs`, `migration-lint.mjs` (locks, NOT NULL, drops, renames, type changes, FKs, backfills, rollbacks).
+- **Scripts**: `stack.mjs`, `migration-lint.mjs` (locks, rewrites, NOT NULL, drops, renames, type changes, FKs, unique constraints, backfills, rollbacks).
+- **Depth**: what locks what in PostgreSQL, MySQL and SQLite; a backfill that can be stopped; patterns per framework.
+
+### data-modeling
+
+Designs tables from the questions the application asks and the rules that must never break, or reviews a schema.
+
+- **Use when** a feature needs new tables, or a schema has grown without a plan.
+- **Examples**: `/data-modeling` · "which tables do I need for invoices" · "should this be JSON or a table".
+- **Scripts**: `schema-check.mjs` (keys, indexes, types and constraints from SQL; `--mermaid` draws the ER diagram).
+- **Depth**: keys, history, soft delete, tenants, trees, JSON; a full pass from request to tables.
 
 ### i18n
 
@@ -361,12 +417,23 @@ Proves a change in the running application: uses the app that already runs, star
 - **Examples**: `/verify` · `$verify` · "smoke test this".
 - **Scripts**: `running.mjs` (the framework's own runtime signals: Next.js `.next/dev/lock`, its log of forwarded browser errors and `/_next/mcp`; Rails `tmp/pids/server.pid`).
 
+### prompt-evals
+
+Tests a prompt, a model choice or an agent against cases and says whether a difference is more than luck.
+
+- **Use when** a prompt or model changes, or an assistant gives a different answer each time.
+- **Examples**: `/prompt-evals` · "is the new prompt better" · "can we switch to a cheaper model".
+- **Scripts**: `grade.mjs` (checks without a model, pass rate with its interval, comparison of two runs; it calls no model).
+- **Depth**: building the cases; checks, and a model as the judge.
+
 ### blast-radius
 
 Finds what a change breaks outside its diff and proves the one fact it relies on by running code.
 
 - **Use when** before a risky commit or merge.
 - **Examples**: `/blast-radius` · "what could this break".
+- **Scripts**: `surface.mjs` (what the change removed, altered or moved, with the uses left).
+- **Depth**: users that a name search does not find, and proofs.
 
 ### deslop
 
@@ -392,6 +459,8 @@ each rule with an id, a severity, the versions it applies to and its source.
 
 - **Use when** an agent writes against a framework API it may remember from another version.
 - **Examples**: `/framework-guide` · "you used an old API" · "check against the installed version".
+- **Scripts**: `installed.mjs` (the installed version, the rules that apply to it, `--find <symbol>` in the installed package).
+- **Depth**: one rule file per framework.
 
 ## Performance
 
@@ -410,7 +479,17 @@ N+1 queries, indexes from EXPLAIN, caching and profiling, proven with before and
 
 - **Use when** an endpoint or job is slow or runs too many queries.
 - **Examples**: `/perf-backend /api/orders is slow` · "find the N+1 in the dashboard".
-- **Scripts**: `stack.mjs`, `query-log.mjs` (groups SQL by shape, flags N+1, slowest and duplicate queries).
+- **Scripts**: `stack.mjs`, `query-log.mjs` (groups SQL by shape, flags N+1, slowest and duplicate queries), `explain.mjs` (own time per step of a PostgreSQL or MySQL plan, and what the plan proves).
+- **Depth**: instrumentation per stack; from a plan to a fix; caching.
+
+### observability
+
+Logs, metrics, traces, service level objectives and alerts that answer "is it broken, for whom, and why".
+
+- **Use when** a service goes live, an outage went unnoticed, or the logs do not help.
+- **Examples**: `/observability` · "what should we monitor" · "define an SLO for the orders API".
+- **Scripts**: `log-audit.mjs` (secrets in logs, errors that disappear, unsearchable messages), `slo.mjs` (error budget and burn-rate thresholds).
+- **Depth**: what to record, per stack; targets, alerts and a drill.
 
 ## Security and accessibility
 
@@ -429,7 +508,8 @@ Secrets, vulnerable dependencies and dangerous code patterns, with severity, evi
 
 - **Use when** before a release or merge, or after adding auth, uploads or raw queries.
 - **Examples**: `/security-audit` · `/security-audit full` · "check for leaked secrets".
-- **Scripts**: `secrets.mjs` (masked), `deps.mjs` (npm, pnpm, composer, pip-audit or OSV.dev).
+- **Scripts**: `secrets.mjs` (masked), `deps.mjs` (npm, pnpm, composer, pip-audit or OSV.dev), `code-patterns.mjs` (lines worth reading, by CWE).
+- **Depth**: from a hit to a finding; access control; a threat model on one page; grep hints.
 
 ### vet-dependency
 
@@ -453,7 +533,8 @@ Dockerfile and compose review and fixes: multi-stage, pinned images, non-root, c
 
 - **Use when** you containerise an app, images are big or slow to build, or before deploying.
 - **Examples**: `/docker` · "make the image smaller" · "dockerize this Django app".
-- **Scripts**: `stack.mjs`, `docker-lint.mjs` (+ hadolint when installed).
+- **Scripts**: `stack.mjs`, `docker-lint.mjs` (+ hadolint when installed), `docker-context.mjs` (what a build would send, without Docker).
+- **Depth**: working Dockerfiles per stack and compose; it does not build, start or answer.
 
 ## Docs
 

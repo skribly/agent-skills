@@ -28,6 +28,20 @@
   "checks": [
     {
       "file": "templates/plans-README.md"
+    },
+    {
+      "file": "scripts/plan.mjs"
+    },
+    {
+      "file": "reference/slicing.md"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/plan.mjs"
+      ],
+      "exit": 2,
+      "output": "usage"
     }
   ]
 }

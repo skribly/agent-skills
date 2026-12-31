@@ -8,7 +8,7 @@ metadata:
   category: workflow
   tags: seed, demo-data, fixtures, i18n, tenancy
   stacks: skribly-app
-  version: 0.6.0
+  version: 0.7.0
 ---
 
 # Seed

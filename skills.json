@@ -75,6 +75,45 @@
       "budget": 1400
     },
     {
+      "name": "api-design",
+      "title": "API design and breaking changes",
+      "description": "Designs an HTTP or GraphQL API before it is built, or reviews one that exists - resources and names, errors, paging, idempotent writes, versions - writes the contract as an OpenAPI document, and compares two versions of it, naming everything an older client would lose. Use for \"/api-design\", \"$api-design\", \"design the endpoints\", \"review this OpenAPI file\", \"is this a breaking change\", \"how should this API paginate or report errors\", \"deprecate this endpoint\". Not for writing the tests (api-tests).",
+      "category": "quality",
+      "path": "skills/api-design",
+      "targets": [
+        "claude",
+        "codex",
+        "cursor",
+        "antigravity",
+        "gemini",
+        "opencode",
+        "windsurf",
+        "copilot",
+        "devin",
+        "kiro",
+        "junie",
+        "augment",
+        "cline",
+        "continue",
+        "trae",
+        "zed",
+        "roo"
+      ],
+      "invocation": "auto",
+      "tags": [
+        "api",
+        "openapi",
+        "rest",
+        "contract",
+        "versioning"
+      ],
+      "stacks": [
+        "backend"
+      ],
+      "tokens": 808,
+      "budget": 950
+    },
+    {
       "name": "api-tests",
       "title": "API contract tests",
       "description": "Writes and runs contract and integration tests for REST and GraphQL APIs, driven by the OpenAPI spec when there is one (Schemathesis, Dredd, Hurl, Postman with newman) or by the framework's own HTTP test client, covering auth flows, validation and error cases, pagination and idempotency. Use for \"/api-tests\", \"$api-tests\", \"test the API\", \"contract tests\", \"check the endpoints against the OpenAPI spec\", \"API regression tests\", GraphQL resolver tests.",
@@ -110,7 +149,7 @@
       "stacks": [
         "backend"
       ],
-      "tokens": 886,
+      "tokens": 924,
       "budget": 1050
     },
     {
@@ -152,7 +191,7 @@
       "stacks": [
         "backend"
       ],
-      "tokens": 887,
+      "tokens": 944,
       "budget": 1050
     },
     {
@@ -187,7 +226,7 @@
         "review"
       ],
       "stacks": [],
-      "tokens": 500,
+      "tokens": 530,
       "budget": 600
     },
     {
@@ -262,7 +301,7 @@
         "security"
       ],
       "stacks": [],
-      "tokens": 898,
+      "tokens": 962,
       "budget": 1050
     },
     {
@@ -337,6 +376,45 @@
       "budget": 450
     },
     {
+      "name": "data-modeling",
+      "title": "Data modeling and schema review",
+      "description": "Designs the tables of a new feature or reviews an existing schema - entities and their relations, keys, types, constraints, indexes, history, soft delete, tenants - from the questions the application will ask, and checks the SQL for a missing primary key, an unindexed foreign key, money as float, a status anything fits in. Draws the schema as a Mermaid diagram. Use for \"/data-modeling\", \"$data-modeling\", \"design the database for\", \"which tables do I need\", \"review this schema\", \"should this be JSON or a table\", \"draw the ER diagram\". Not for running the change (db-migrations).",
+      "category": "quality",
+      "path": "skills/data-modeling",
+      "targets": [
+        "claude",
+        "codex",
+        "cursor",
+        "antigravity",
+        "gemini",
+        "opencode",
+        "windsurf",
+        "copilot",
+        "devin",
+        "kiro",
+        "junie",
+        "augment",
+        "cline",
+        "continue",
+        "trae",
+        "zed",
+        "roo"
+      ],
+      "invocation": "auto",
+      "tags": [
+        "database",
+        "schema",
+        "tables",
+        "constraints",
+        "erd"
+      ],
+      "stacks": [
+        "database"
+      ],
+      "tokens": 857,
+      "budget": 1000
+    },
+    {
       "name": "db-migrations",
       "title": "Safe database migrations",
       "description": "Reviews and writes safe database migrations for Django, Laravel, Prisma, Alembic, Flyway and Rails, catching table locks, NOT NULL without defaults, destructive drops and renames, type changes, unvalidated foreign keys, unbatched backfills and missing rollbacks, and rewrites them into zero-downtime expand and contract steps. Use for \"/db-migrations\", \"$db-migrations\", \"review this migration\", \"is this migration safe\", \"add a column to a big table\", \"zero-downtime migration\", \"rename a column safely\".",
@@ -372,7 +450,7 @@
       "stacks": [
         "database"
       ],
-      "tokens": 890,
+      "tokens": 928,
       "budget": 1050
     },
     {
@@ -408,7 +486,7 @@
         "regression"
       ],
       "stacks": [],
-      "tokens": 819,
+      "tokens": 927,
       "budget": 950
     },
     {
@@ -559,7 +637,7 @@
       "stacks": [
         "docker"
       ],
-      "tokens": 910,
+      "tokens": 909,
       "budget": 1050
     },
     {
@@ -673,7 +751,7 @@
       "stacks": [
         "web"
       ],
-      "tokens": 813,
+      "tokens": 835,
       "budget": 950
     },
     {
@@ -744,7 +822,7 @@
         "api"
       ],
       "stacks": [],
-      "tokens": 795,
+      "tokens": 782,
       "budget": 850
     },
     {
@@ -930,6 +1008,42 @@
       "budget": 500
     },
     {
+      "name": "incident",
+      "title": "Incident response and postmortem",
+      "description": "Leads through an outage or a bad release - how bad it is, stop the damage first (roll back, switch off, add capacity), one written timeline, updates people understand, and afterwards a blameless postmortem with causes and tasks that get done. Lists what was released before it began. Never touches production without a yes. Use for \"/incident\", \"$incident\", \"production is down\", \"the site is broken after the deploy\", \"should we roll back\", \"write the postmortem\", \"users report errors right now\". Not for a bug with nobody waiting (debug).",
+      "category": "workflow",
+      "path": "skills/incident",
+      "targets": [
+        "claude",
+        "codex",
+        "cursor",
+        "antigravity",
+        "gemini",
+        "opencode",
+        "windsurf",
+        "copilot",
+        "devin",
+        "kiro",
+        "junie",
+        "augment",
+        "cline",
+        "continue",
+        "trae",
+        "zed",
+        "roo"
+      ],
+      "invocation": "auto",
+      "tags": [
+        "incident",
+        "outage",
+        "rollback",
+        "postmortem"
+      ],
+      "stacks": [],
+      "tokens": 876,
+      "budget": 1050
+    },
+    {
       "name": "learn",
       "title": "Project lessons",
       "description": "Records a confirmed lesson about the current project (a command that works, a convention the team follows, a pitfall that cost time) in .skribly/lessons.md under a scope (All, CI or one module) with the date and the skill it came from, only after the user agrees, so every skill starts smarter next time. Also lists, prunes and promotes lessons into .skribly/project.json, and prints only the lessons for the files a diff changes. Never stores secrets. Use for \"/learn\", \"$learn\", \"remember this\", \"note that for next time\", \"what have we learned about this project\", or at the end of task, test-loop, review and debug.",
@@ -1077,6 +1191,45 @@
       "budget": 2250
     },
     {
+      "name": "observability",
+      "title": "Logs, metrics, traces and alerts",
+      "description": "Makes a running system answer \"is it broken, for whom, and why\" - structured logs with a request id and without personal data, the few metrics that matter, traces across services, service level objectives with an error budget, and alerts a person can act on. Finds secrets in logs and swallowed errors in the code. Use for \"/observability\", \"$observability\", \"add logging to this\", \"what should we monitor\", \"set up alerts\", \"define an SLO\", \"we did not notice it was down\", \"our logs are useless\". Not for finding one bug (debug) or a slow query (perf-backend).",
+      "category": "quality",
+      "path": "skills/observability",
+      "targets": [
+        "claude",
+        "codex",
+        "cursor",
+        "antigravity",
+        "gemini",
+        "opencode",
+        "windsurf",
+        "copilot",
+        "devin",
+        "kiro",
+        "junie",
+        "augment",
+        "cline",
+        "continue",
+        "trae",
+        "zed",
+        "roo"
+      ],
+      "invocation": "auto",
+      "tags": [
+        "logging",
+        "metrics",
+        "tracing",
+        "alerts",
+        "slo"
+      ],
+      "stacks": [
+        "backend"
+      ],
+      "tokens": 847,
+      "budget": 1000
+    },
+    {
       "name": "orchestrate",
       "title": "Parallel subagents",
       "description": "Splits a large job into independent sub-tasks and runs them in parallel with subagents (Claude Code Agent/Task tool, Codex, Cursor or OpenCode agents, or separate sessions) using self-contained briefs and explicit file ownership so they never edit the same files, then merges and verifies the results. Use for \"/orchestrate\", \"$orchestrate\", \"parallelize this\", \"split it into subtasks\", \"use subagents\", \"do it in parallel\", \"audits of many pages\", or jobs spanning many independent areas such as multi-module migrations, bulk refactors or audits of many pages. Not for \"running tests in parallel\".",
@@ -1187,7 +1340,7 @@
       "stacks": [
         "backend"
       ],
-      "tokens": 928,
+      "tokens": 995,
       "budget": 1100
     },
     {
@@ -1222,7 +1375,7 @@
         "decomposition"
       ],
       "stacks": [],
-      "tokens": 630,
+      "tokens": 661,
       "budget": 750
     },
     {
@@ -1334,6 +1487,45 @@
       "budget": 1500
     },
     {
+      "name": "prompt-evals",
+      "title": "Evals for prompts and agents",
+      "description": "Tests a prompt, a model choice or an agent like code - collects cases from real failures, grades the answers with checks that need no model, says whether a difference between two versions is more than luck, and keeps the set as a regression test. Use for \"/prompt-evals\", \"$prompt-evals\", \"is the new prompt better\", \"evaluate this agent\", \"write evals for our LLM feature\", \"can we switch to a cheaper model\", \"the assistant answers differently every time\". Not for the skills of this library or ordinary unit tests.",
+      "category": "quality",
+      "path": "skills/prompt-evals",
+      "targets": [
+        "claude",
+        "codex",
+        "cursor",
+        "antigravity",
+        "gemini",
+        "opencode",
+        "windsurf",
+        "copilot",
+        "devin",
+        "kiro",
+        "junie",
+        "augment",
+        "cline",
+        "continue",
+        "trae",
+        "zed",
+        "roo"
+      ],
+      "invocation": "auto",
+      "tags": [
+        "llm",
+        "prompts",
+        "evals",
+        "agents",
+        "regression"
+      ],
+      "stacks": [
+        "llm"
+      ],
+      "tokens": 888,
+      "budget": 1050
+    },
+    {
       "name": "prove-tests",
       "title": "Prove the tests can fail",
       "description": "Proves that the tests of a change can fail, by running them in a temporary copy with the change (must pass) and without it (must fail), and names every changed hunk that no test notices. Catches tests that agents write to match the code, tests that mock away what they check and bug fixes without a regression test. Use for \"/prove-tests\", \"$prove-tests\", \"do these tests really test the change?\", \"would the new tests go red if the change was taken out?\", \"which of my changes does no test notice\", after writing tests and before a review or merge. Never changes the working tree.",
@@ -1436,7 +1628,7 @@
         "clean-code"
       ],
       "stacks": [],
-      "tokens": 902,
+      "tokens": 873,
       "budget": 1050
     },
     {
@@ -1580,7 +1772,7 @@
         "conventions"
       ],
       "stacks": [],
-      "tokens": 1075,
+      "tokens": 1085,
       "budget": 1100
     },
     {
@@ -1653,7 +1845,7 @@
         "owasp"
       ],
       "stacks": [],
-      "tokens": 1642,
+      "tokens": 958,
       "budget": 1850
     },
     {
@@ -1806,7 +1998,7 @@
         "checks"
       ],
       "stacks": [],
-      "tokens": 1132,
+      "tokens": 1164,
       "budget": 1300
     },
     {

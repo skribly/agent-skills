@@ -8,7 +8,7 @@ metadata:
   category: quality
   tags: e2e, playwright, flaky-tests, ui
   stacks: web
-  version: 0.6.0
+  version: 0.7.0
 ---
 
 # E2E tests (Playwright)
@@ -27,13 +27,14 @@ Project first: read `.skribly/project.json` and `.skribly/lessons.md` when they 
 - One spec per user flow, named after the behaviour (`checkout applies a discount code`).
 - Locators by role, label or text (`getByRole('button', { name: 'Pay' })`), `getByTestId` when the UI has no accessible name. No CSS chains or XPath tied to layout.
 - Web-first assertions only (`await expect(locator).toBeVisible()`, `toHaveText`, `toHaveURL`). Never `waitForTimeout`.
+- What belongs in a browser test, page objects, sign-in and data: [reference/patterns.md](reference/patterns.md). A rule a unit test can prove stays out.
 - Isolated state: create data through the API or a fixture, log in once via `storageState` setup, never depend on another test.
-- Network edge cases: `page.route()` to stub errors or slow responses for the flow under test.
 
 ## 3. Run only what is affected
 
+- `node scripts/test-smells.mjs` first: missing `await`, fixed sleeps, layout selectors, forced clicks in the changed specs.
 - `node scripts/affected-specs.mjs [--base origin/main]` lists changed specs and specs that mention the changed components, routes or test ids, and prints the `npx playwright test ...` command.
-- Run with a JSON report and condense it: `npx playwright test <specs> --reporter=json > pw-report.json`, then `node scripts/pw-report.mjs pw-report.json`. It prints counts, failed and flaky tests with `file:line`, the first error lines and trace paths.
+- Run with a JSON report and condense it: `npx playwright test <specs> --reporter=json > pw-report.json`, then `node scripts/pw-report.mjs pw-report.json`.
 - Failure: open only the relevant trace (`npx playwright show-trace <path>`) or read the error context; screenshots only when the error is visual.
 - The app must be running (or `webServer` configured). Never start or stop servers the user runs; ask.
 

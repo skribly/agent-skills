@@ -7,7 +7,7 @@ metadata:
   title: Token saver
   category: meta
   tags: tokens, context, cost, sessions
-  version: 0.6.0
+  version: 0.7.0
 ---
 
 # Token saver

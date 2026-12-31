@@ -7,7 +7,7 @@ metadata:
   title: Implement-ready spec
   category: workflow
   tags: spec, phases, planning, checks
-  version: 0.6.0
+  version: 0.7.0
 ---
 
 # Spec
@@ -31,21 +31,21 @@ Project first: read `.skribly/project.json` and `.skribly/lessons.md` when they 
 ## Steps
 
 1. Read only what the spec needs: the plan task, the issue, the modules it names. Grep before opening files; read line ranges.
-2. Ask at most three questions, and only those whose answer changes the spec. The rest goes under `## Questions`.
-3. `node scripts/spec.mjs new <slug> --title "<title>" [--plan ".tasks/plans/<plan>.md task <n>"] [--source <ref>]` (path relative to this file). It writes `.tasks/specs/SPEC-<slug>.md` from [templates/SPEC.md](templates/SPEC.md) and the folder's README when missing, and never overwrites.
+2. Ask at most three questions, only those whose answer changes the spec. The rest goes under `## Questions`.
+3. `node scripts/spec.mjs new <slug> --title "<title>" [--plan ".tasks/plans/<plan>.md task <n>"] [--source <ref>]` (path relative to this file). It writes `.tasks/specs/SPEC-<slug>.md` from [templates/SPEC.md](templates/SPEC.md) and the folder's README ([templates/specs-README.md](templates/specs-README.md)) when missing, and never overwrites.
 4. Fill it:
    - **Goal** in one or two lines; **Scope** in and out (what is not in is out).
    - **Touches**: files and modules that exist, each with what changes; mark guesses with `(?)`.
-   - **Contracts**: inputs, outputs, API shapes, schema, config, environment variables; `none` when nothing crosses a boundary.
+   - **Contracts**: inputs, outputs, API shapes (`api-design`), schema (`data-modeling`), config; `none` when nothing crosses a boundary.
    - **Phases**: 2 to 7, in order. Each phase leaves the project working (tests pass, nothing half-wired) and ends with one `Check:` line: the exact command with its expected result, or the observable result a person can see. A phase that cannot be checked is split until it can.
    - **Done when**, **Risks** (each with its fallback), **Questions** (each with who answers).
-5. `node scripts/spec.mjs check <slug>` until it prints `ok`. Keep the spec to about one screen per phase.
+5. `node scripts/spec.mjs check <slug>` until it prints `ok`; answer each `hint:` line (a vague check, a path that does not exist) or say why it stays. About one screen per phase. How to cut phases and write checks, with a finished spec: [reference/phases.md](reference/phases.md).
 6. Show it and wait for the user's OK. On yes: `node scripts/spec.mjs status <slug> approved` (it refuses while a check or a placeholder is missing).
 7. Hand over: `/task <slug> go` works the approved spec phase by phase (branch, stages, the phase's check, the `gate-convention` gate, commit after OK). The plan's task line gets `Spec: .tasks/specs/SPEC-<slug>.md`.
 
 ## Life cycle
 
-`draft` -> `approved` (the person) -> `done` (every phase ticked and checked, the person agrees) -> `archived`. A change after approval needs the person's OK and is recorded under `## Questions` with its answer. `node scripts/spec.mjs list` shows every spec with its status and finished phases. Conventions of the folder: `.tasks/specs/README.md` ([templates/specs-README.md](templates/specs-README.md)).
+`draft` -> `approved` (the person) -> `done` (every phase ticked and checked, the person agrees) -> `archived`. A change after approval needs the person's OK and is recorded under `## Questions` with its answer. `node scripts/spec.mjs list` shows every spec with its status and finished phases.
 
 ## Rules
 

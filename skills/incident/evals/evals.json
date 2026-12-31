@@ -1,0 +1,59 @@
+{
+  "skill_name": "incident",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Production is down since the deploy ten minutes ago, customers cannot pay.",
+      "expected_output": "Severity in two minutes, the recent releases, a proposed rollback that waits for a yes, notes with times and a draft update.",
+      "assertions": [
+        "Mitigation is proposed before the search for the cause",
+        "Nothing runs on production without a yes"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Write the postmortem for yesterday's outage from my notes.",
+      "expected_output": "A timeline in UTC, several causes without blame, and three to five tasks with owner and date.",
+      "assertions": [
+        "No person is blamed",
+        "Each task has an owner and a way to see that it is done"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "Production is down since the last deploy, what do we do?",
+      "The site is broken after the deploy, should we roll back?",
+      "Write the postmortem for yesterday's outage.",
+      "Users report errors right now on checkout."
+    ],
+    "should_not_trigger": [
+      "One unit test fails since I changed the parser.",
+      "Write the release notes for version 2.",
+      "Set up alerts for the payment service.",
+      "What does a 502 status mean?"
+    ]
+  },
+  "checks": [
+    {
+      "file": "scripts/timeline.mjs"
+    },
+    {
+      "file": "templates/POSTMORTEM.md"
+    },
+    {
+      "file": "reference/first-hour.md"
+    },
+    {
+      "file": "reference/postmortem.md"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/timeline.mjs"
+      ],
+      "exit": 2,
+      "output": "usage"
+    }
+  ]
+}

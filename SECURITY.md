@@ -7,7 +7,7 @@ Please do not open a public issue.
 
 | Version                                 | Supported |
 | --------------------------------------- | --------- |
-| the latest release (0.6.x from its tag) | yes       |
+| the latest release (0.7.x from its tag) | yes       |
 | older releases                          | no        |
 
 `agent-skills update` moves an installed pack to the latest release, so a fix reaches you through a new release.

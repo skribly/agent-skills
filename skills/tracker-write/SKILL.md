@@ -8,7 +8,7 @@ metadata:
   category: workflow
   invocation: manual
   tags: tracker, issue, comment, pull request
-  version: 0.6.0
+  version: 0.7.0
 ---
 
 # Tracker write

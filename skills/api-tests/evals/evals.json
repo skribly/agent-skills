@@ -37,6 +37,20 @@
       ],
       "exit": 2,
       "output": "usage"
+    },
+    {
+      "file": "scripts/api-coverage.mjs"
+    },
+    {
+      "file": "reference/cases.md"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/api-coverage.mjs"
+      ],
+      "exit": 2,
+      "output": "usage"
     }
   ]
 }

@@ -36,6 +36,15 @@
       ],
       "exit": 0,
       "output": "0 file"
+    },
+    {
+      "file": "scripts/docker-context.mjs"
+    },
+    {
+      "file": "reference/dockerfiles.md"
+    },
+    {
+      "file": "reference/troubleshooting.md"
     }
   ]
 }

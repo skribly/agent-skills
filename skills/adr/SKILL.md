@@ -7,7 +7,7 @@ metadata:
   title: Architecture decision record
   category: docs
   tags: adr, madr, decisions, architecture
-  version: 0.6.0
+  version: 0.7.0
 ---
 
 # ADR

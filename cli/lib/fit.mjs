@@ -1,9 +1,10 @@
 /*
  * Which skills fit a project and which agents a person uses. projectTags turns the project profile and the stack
  * detection of shared/scripts/stack.mjs into stack tags (STACK_TAGS in skills.mjs): the runtimes of the profile plus
- * web, backend, database, docker, data and skribly-app. A skill fits when it declares no metadata.stacks (a general
- * skill) or shares at least one tag with the project. agentsInUse lists the agents with files in the project, a
- * command on PATH, a config folder in home or a recorded install, mapped to install targets.
+ * web, backend, database, docker, data, llm (a model provider's SDK or an agent framework) and skribly-app. A skill
+ * fits when it declares no metadata.stacks (a general skill) or shares at least one tag with the project. agentsInUse
+ * lists the agents with files in the project, a command on PATH, a config folder in home or a recorded install,
+ * mapped to install targets.
  * The project settings in .skribly/agent-skills.json keep the skills a person enabled or disabled by hand.
  */
 import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
@@ -61,6 +62,21 @@ const DATABASE_FRAMEWORKS = ['laravel', 'django', 'rails']
 const ORMS = ['Prisma', 'TypeORM', 'Sequelize', 'Drizzle', 'Mongoose', 'Knex', 'SQLAlchemy', 'Alembic', 'Doctrine']
 const PAGE_FILES = ['.html', '.vue', '.svelte', '.jsx', '.tsx', '.blade.php', '.twig', '.erb', '.astro']
 const DATA_PACKAGES = ['pandas', 'numpy', 'polars', 'scikit-learn', 'scipy', 'jupyter', 'matplotlib', 'pyspark', 'dask']
+const LLM_PACKAGES = [
+  'openai',
+  '@anthropic-ai/sdk',
+  '@anthropic-ai/claude-agent-sdk',
+  '@google/genai',
+  '@mistralai/mistralai',
+  '@modelcontextprotocol/sdk',
+  'ai',
+  'langchain',
+  '@langchain/core',
+  'llamaindex',
+  'ollama'
+]
+const LLM_PYTHON =
+  /^\s*["']?(?:openai|anthropic|google-genai|mistralai|langchain|langchain-core|llama-index|litellm|pydantic-ai|dspy|ollama|mcp)(?![\w.-])/m
 const PROJECT_MARKERS = {
   claude: ['.claude', 'CLAUDE.md'],
   codex: ['.codex'],
@@ -128,6 +144,7 @@ export function projectTags(root, profile = {}, files = listFiles(root)) {
   try {
     pkg = JSON.parse(read(root, 'package.json') || 'null')
   } catch {}
+  if (LLM_PACKAGES.some((name) => hasDependency(pkg, name)) || LLM_PYTHON.test(pyText)) tags.add('llm')
   if (hasDependency(pkg, '@skribly/core')) tags.add('skribly-app')
   return { tags: STACK_TAGS.filter((t) => tags.has(t)), stack }
 }

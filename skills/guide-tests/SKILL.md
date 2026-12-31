@@ -7,7 +7,7 @@ metadata:
   title: Test guide
   category: quality
   tags: tests, unit, integration, e2e, layout
-  version: 0.6.0
+  version: 0.7.0
 ---
 
 # Guide: tests

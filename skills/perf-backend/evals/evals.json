@@ -36,6 +36,15 @@
       ],
       "exit": 0,
       "output": "queries: 0"
+    },
+    {
+      "file": "scripts/explain.mjs"
+    },
+    {
+      "file": "reference/query-plans.md"
+    },
+    {
+      "file": "reference/caching.md"
     }
   ]
 }

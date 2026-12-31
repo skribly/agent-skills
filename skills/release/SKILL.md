@@ -8,7 +8,7 @@ metadata:
   category: workflow
   invocation: manual
   tags: release, changelog, train, versions, tags
-  version: 0.6.0
+  version: 0.7.0
 ---
 
 # Release

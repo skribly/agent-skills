@@ -8,8 +8,9 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, it } from 'node:test'
+import { fileURLToPath } from 'node:url'
 
-const tool = new URL('../.tools/check-build.mjs', import.meta.url).pathname
+const tool = fileURLToPath(new URL('../.tools/check-build.mjs', import.meta.url))
 
 const run = (html) => {
   const dir = mkdtempSync(join(tmpdir(), 'build blocks '))

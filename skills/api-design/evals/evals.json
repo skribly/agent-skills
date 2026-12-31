@@ -1,0 +1,56 @@
+{
+  "skill_name": "api-design",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Design the endpoints for bookings of a class, used by our web app and a mobile app.",
+      "expected_output": "Callers and their goals first, then resources, errors, paging and an OpenAPI contract, shown before any code.",
+      "assertions": [
+        "The contract is written before the server code",
+        "Lists have a limit and every error has one shape"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "We want to rename total to total_minor in the orders API. Is this a breaking change?",
+      "expected_output": "The comparison names the break and the answer is to add the new field beside the old one, move callers, then remove.",
+      "assertions": [
+        "The break is named with its operation",
+        "The old field stays until callers have moved"
+      ]
+    }
+  ],
+  "trigger_queries": {
+    "should_trigger": [
+      "Design the endpoints for bookings of a class.",
+      "Review this OpenAPI file before we publish it.",
+      "Is renaming this response field a breaking API change?",
+      "How should this API page its lists and report errors?"
+    ],
+    "should_not_trigger": [
+      "Write contract tests for the orders API.",
+      "The orders endpoint is slow with many rows.",
+      "Design the login page for the shop.",
+      "What is the difference between PUT and PATCH?"
+    ]
+  },
+  "checks": [
+    {
+      "file": "scripts/openapi-review.mjs"
+    },
+    {
+      "file": "reference/decisions.md"
+    },
+    {
+      "file": "reference/evolution.md"
+    },
+    {
+      "run": [
+        "node",
+        "{skill}/scripts/openapi-review.mjs"
+      ],
+      "exit": 2,
+      "output": "usage"
+    }
+  ]
+}
