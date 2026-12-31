@@ -59,6 +59,12 @@ The repository's own tasks, kept by the generator: `- [ ] **Title.** One or two 
 
 - [ ] **Decide on a skill for generating graphics.** The proposal of 2026-12-24: a skill that lists missing graphics, makes each from a spec with Blender, Inkscape, ImageMagick or an image model, and leaves drafts for a person. Nothing is built. Who: person.
 
+### Where the work stopped on 31 December 2026
+
+- [ ] **The git guard understands `git -C` and `+branch`.** Branch `fix/guard-reads-every-git-spelling` at `925909c`: code, tests, docs and changelog are written, 232 tests of the changed parts and 15 end-to-end tests pass; left: `npm run check`, then the pull request. Who: agent.
+- [ ] **Permissions that do not leave `.env` open.** Branch `fix/guard-reads-every-git-spelling` at `925909c`: written on the same branch, for the same pull request; left: `npm run check`, then the pull request. Who: agent.
+- [ ] **Keep own changes to a skill and still get updates.** Branch `feat/keep-own-changes-to-a-skill` at `fe96d63`: `diff`, `sync --merge` and the Homebrew and Scoop commands in `update` are written with tests, docs and changelog, 21 new tests, 155 related ones and 15 end-to-end tests pass; left: `npm run check`, then the pull request. Who: agent.
+
 ### Proposals of 31 December 2026
 
 - [ ] **The git guard understands `git -C` and `+branch`.** `guard.mjs` looks for `push` or `commit` right after `git`, so other spellings of the same command pass. Split the command into words with the `tokenize` of `delete-guard.mjs`, know `+branch`, `--delete` and a changed `core.hooksPath`, and give every spelling a test. Who: agent.
@@ -71,3 +77,4 @@ The repository's own tasks, kept by the generator: `- [ ] **Title.** One or two 
 ### By hand, beside the proposals of 31 December 2026
 
 - [ ] **Decide what `design-review` is for.** It is written for the look of Skribly. Keep it narrow, or give it a general checklist. Who: person.
+- [ ] **Install the guard again in every project after the next release.** A project keeps its own copy: `agent-skills hooks install --agent-guard`. Who: person.
