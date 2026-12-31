@@ -5,6 +5,14 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Skills written for the repositories of Skribly stay out of other projects.** `init` gives `newsletter`, `plan-step`, `run-step`, `standard`, `docs-sync` and `release` only to a repository of Skribly (the new stack tag `skribly`: its origin, a `@skribly/` package or its plan); `agent-skills project enable release` still brings one in, and a copy installed earlier stays until you uninstall it. The summary of `init` says how many tokens the skill list takes in every conversation, and `--json` has it as `listingTokens`.
+
+### Fixed
+
+- `init --lang pl` and `doctor --lang pl` no longer print English pieces: how the agents were chosen, what a skill that was left out needs, what happened to the work folders, and a folder that is not a git repository. `--json` stays English.
+
 ## [0.7.0] - 2026-12-30
 
 ### Added

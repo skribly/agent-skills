@@ -29,6 +29,7 @@ import { DEFAULT_TARGETS } from './adapters.mjs'
 import { DOCS_INDEX_FILE, writeDocsIndex } from './docs-index.mjs'
 import { formatVendorSkills, vendorSkills } from './vendor-skills.mjs'
 import { addFrameworkMcp, formatMcpOffers, frameworkMcp } from './framework-mcp.mjs'
+import { listingTokens } from './tokens.mjs'
 import { fail, text } from './lang.mjs'
 
 export function projectRoot(project, env = process.env) {
@@ -43,18 +44,20 @@ export function projectRoot(project, env = process.env) {
 }
 
 export function chooseTargets(agents, { root, env }) {
-  if (agents) return { targets: resolveTargetList(agents).targets, source: 'chosen with --agents' }
+  if (agents) return { targets: resolveTargetList(agents).targets, source: { key: 'chosen' } }
   const found = agentsInUse({ project: root, env })
-  if (found.length)
-    return {
-      targets: found.map((a) => a.id),
-      source: `found: ${found.map((a) => `${a.id} (${a.why})`).join(', ')}`
-    }
-  return {
-    targets: [...DEFAULT_TARGETS],
-    source: `no agent found, so the common agents (${DEFAULT_TARGETS.join(', ')})`
-  }
+  if (found.length) return { targets: found.map((a) => a.id), source: { key: 'found', found } }
+  return { targets: [...DEFAULT_TARGETS], source: { key: 'common' } }
 }
+
+function sourceText({ key, found = [] }, t) {
+  const list = found.length
+    ? found.map((a) => `${a.id} (${t(`init.why.${a.reason}`)})`).join(', ')
+    : DEFAULT_TARGETS.join(', ')
+  return t(`init.source.${key}`, { list })
+}
+
+const needsText = (stacks, t) => t('init.needs', { stacks: stacks.join(t('init.or')) })
 
 export function init({
   repo = REPO,
@@ -99,12 +102,15 @@ export function init({
     dryRun,
     tags,
     targets,
-    agentsSource: source,
+    agentsSource: sourceText(source, text('en')),
+    agentsFrom: source,
     profile,
     skills: chosen.map((s) => s.name),
+    listingTokens: chosen.reduce((sum, s) => sum + listingTokens(s), 0),
     leftOut: left.map((s) => ({
       name: s.name,
-      why: settings.disabled.includes(s.name) ? 'disabled' : `needs ${s.stacks.join(' or ')}`
+      why: settings.disabled.includes(s.name) ? 'disabled' : needsText(s.stacks, text('en')),
+      ...(settings.disabled.includes(s.name) ? {} : { needs: s.stacks })
     })),
     unknownSettings: [...settings.enabled, ...settings.disabled].filter((n) => !known.has(n)),
     install: installed,
@@ -165,7 +171,7 @@ export function formatInit(r, t = text('en'), lang = 'en') {
         reason: translateReason(k.reason, say)
       })
     )
-  out.push(t('init.agents', { list: r.targets.join(', '), source: r.agentsSource }))
+  out.push(t('init.agents', { list: r.targets.join(', '), source: sourceText(r.agentsFrom, t) }))
   const added = r.install.lines.filter((l) => l.startsWith('+') || l.startsWith('~')).length
   out.push(
     t('init.skills', {
@@ -174,16 +180,20 @@ export function formatInit(r, t = text('en'), lang = 'en') {
       skipped: r.skipped ? t('init.othersWrote', { count: r.skipped }) : ''
     })
   )
+  if (r.skills.length) out.push(t('init.listing', { count: Math.round(r.listingTokens / 100) * 100 }))
   if (r.leftOut.length)
     out.push(
-      t('init.leftOut', { count: r.leftOut.length, list: r.leftOut.map((s) => `${s.name} (${s.why})`).join(', ') })
+      t('init.leftOut', {
+        count: r.leftOut.length,
+        list: r.leftOut.map((s) => `${s.name} (${s.needs ? needsText(s.needs, t) : t('init.disabled')})`).join(', ')
+      })
     )
   for (const l of r.install.lines.filter((x) => x.startsWith('!'))) out.push(`  ${l}`)
   for (const w of r.install.warnings) out.push(t('init.note', { text: w }))
   for (const n of r.unknownSettings) out.push(t('init.unknownSetting', { file: SETTINGS_PATH, name: n }))
   out.push(
     t('init.folders', {
-      list: r.folders.result.map((f) => `${f.target} ${f.action}`).join(', '),
+      list: r.folders.result.map((f) => `${f.target} ${t(`init.folder.${f.action.replace(' ', '.')}`)}`).join(', '),
       hint: r.folders.ignored ? '' : t('init.gitignore')
     })
   )

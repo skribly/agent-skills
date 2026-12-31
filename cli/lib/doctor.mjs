@@ -205,7 +205,8 @@ export function doctor({ project, env = process.env, say = text('en') } = {}) {
       { name: e.name, file: LOCK_FILE, list: (e.modified || []).join(', ') },
       e.via === 'agent-skills' ? 'lockRestore' : 'lockOther'
     )
-  report.hook = hookStatus(dir)
+  const describe = (error) => (error.words ? say(error.words.key, error.words.values) : error.message)
+  report.hook = hookStatus(dir, { describe })
   report.agentFiles = agentFilesStatus(dir, { env, say })
   report.guard = guardStatus(dir)
   report.testGuard = testGuardStatus(dir)
@@ -217,7 +218,7 @@ export function doctor({ project, env = process.env, say = text('en') } = {}) {
   try {
     report.attribution = attributionStatus({ env })
   } catch (error) {
-    report.attribution = { error: error.message }
+    report.attribution = { error: describe(error) }
   }
   report.recordFile = show(recordFile(env))
   return report

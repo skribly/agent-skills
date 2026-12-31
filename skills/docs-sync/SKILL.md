@@ -7,6 +7,7 @@ metadata:
   title: Docs move with the code
   category: docs
   tags: docs, changelog, i18n, translations, rules
+  stacks: skribly
   version: 0.7.0
 ---
 

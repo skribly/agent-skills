@@ -7,6 +7,7 @@ metadata:
   title: Repository standard
   category: workflow
   tags: standard, checks, headers, readme, tools, repair
+  stacks: skribly
   version: 0.7.0
 ---
 
