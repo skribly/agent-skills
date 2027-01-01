@@ -8,6 +8,13 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ### Added
 
 - **The delete guard asks before unsaved work or a database is lost.** `git reset --hard`, `git checkout -- .`, `git restore .`, a forced `switch` or `worktree remove`, and `git stash clear` and `drop` ask only when something would be lost, and say how many files. Commands that delete Docker volumes, drop or reset a database, or destroy infrastructure (`docker compose down -v`, `dropdb`, `npm run db:reset`, `terraform destroy` and their like) always ask. `find` with a filter and `-delete` counts the tracked files it would take, as `rm` does. A project keeps its own copy of the guard: run `agent-skills hooks install --agent-guard` again.
+### Changed
+
+- **Skills written for the repositories of Skribly stay out of other projects.** `init` gives `newsletter`, `plan-step`, `run-step`, `standard`, `docs-sync` and `release` only to a repository of Skribly (the new stack tag `skribly`: its origin, a `@skribly/` package or its plan); `agent-skills project enable release` still brings one in, and a copy installed earlier stays until you uninstall it. The summary of `init` says how many tokens the skill list takes in every conversation, and `--json` has it as `listingTokens`.
+
+### Fixed
+
+- `init --lang pl` and `doctor --lang pl` no longer print English pieces: how the agents were chosen, what a skill that was left out needs, what happened to the work folders, and a folder that is not a git repository. `--json` stays English.
 
 ## [0.7.0] - 2026-12-30
 

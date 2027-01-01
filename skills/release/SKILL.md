@@ -8,6 +8,7 @@ metadata:
   category: workflow
   invocation: manual
   tags: release, changelog, train, versions, tags
+  stacks: skribly
   version: 0.7.0
 ---
 

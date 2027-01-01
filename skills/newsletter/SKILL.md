@@ -8,6 +8,7 @@ metadata:
   category: docs
   invocation: manual
   tags: newsletter, ai-news, writing, i18n, sources
+  stacks: skribly
   version: 0.7.0
 ---
 

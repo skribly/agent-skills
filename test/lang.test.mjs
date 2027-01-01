@@ -6,7 +6,7 @@
  */
 
 import assert from 'node:assert/strict'
-import { cpSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, it } from 'node:test'
 import { doctor, formatDoctor } from '../cli/lib/doctor.mjs'
@@ -58,6 +58,17 @@ describe('command line language', () => {
       assert.equal(pl.code, 0, pl.out)
       assert.match(pl.stdout, /^Wykryto: php, laravel · composer · tagi stosu /m)
       assert.match(pl.stdout, /^Próba: zmian do wprowadzenia: \d+, nic nie zapisano\.$/m)
+      assert.match(pl.stdout, /^Agenci: claude \(wybrani przez --agents\)$/m)
+      assert.match(pl.stdout, /docker \(wymaga: docker\)/)
+      assert.match(pl.stdout, /^Foldery robocze: \.tasks\/plans\/README\.md zostałby utworzony/m)
+      assert.doesNotMatch(pl.stdout, /chosen with|\(needs|would write|kept|wrote/)
+      mkdirSync(path.join(project, '.claude'))
+      const found = cli(['init', '--project', project, '--dry-run', '--lang', 'pl'], { env: box.env })
+      assert.match(found.stdout, /^Agenci: claude.*\(znalezieni: claude \(pliki w tym projekcie\)/m)
+      const json = cli(['init', '--project', project, '--agents', 'claude', '--dry-run', '--json', '--lang', 'pl'], {
+        env: box.env
+      })
+      assert.equal(JSON.parse(json.stdout).agentsSource, 'chosen with --agents')
       const env = cli(['init', '--project', project, '--agents', 'claude', '--dry-run'], {
         env: { ...box.env, AGENT_SKILLS_LANG: 'pl' }
       })
@@ -87,6 +98,7 @@ describe('command line language', () => {
         /^ {2}strażnik usuwania \.agents\/hooks\/delete-guard\.mjs: brak; podpięty dla: żadnego agenta$/m
       )
       assert.match(pl, /^ {2}atrybucja Claude: /m)
+      assert.match(pl, /^ {2}hook commit-msg: - \(to nie jest repozytorium git: /m)
       const json = cli(['doctor', '--json', '--lang', 'pl', '--project', box.project], { env: box.env })
       assert.match(JSON.parse(json.stdout).problems.join('\n'), /cannot be read: .*\. Fix: fix or delete/)
     } finally {

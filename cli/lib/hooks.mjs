@@ -55,14 +55,14 @@ function locate(project) {
   return { root, dir, hooksPath, gitHooks }
 }
 
-export function hookStatus(project) {
+export function hookStatus(project, { describe = (error) => error.message } = {}) {
   try {
     const { dir, hooksPath } = locate(project)
     const file = path.join(dir, 'commit-msg')
     const installed = existsSync(file) && readFileSync(file, 'utf8').includes(MARKER)
     return { installed, dir, hooksPath, chained: existsSync(path.join(dir, PREVIOUS)) }
   } catch (error) {
-    return { installed: false, error: error.message }
+    return { installed: false, error: describe(error) }
   }
 }
 
