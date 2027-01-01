@@ -5,6 +5,8 @@
   "update.moving": "agent-skills {version} -> {tag} ({channel}, {url})",
   "update.package": "Tę kopię rozpakował npx albo npm, więc nie zmienia się jej na miejscu. Uruchom:",
   "update.notGit": "{repo} nie jest repozytorium git, więc nie zmienia się go na miejscu. Uruchom:",
+  "update.managed": "Tę kopię zainstalował {name}, więc to {name} ją aktualizuje. Uruchom:",
+  "update.managedNext": "Drugie polecenie ponawia każdą zapisaną instalację z nowej wersji. Nowe wydanie trafia do {name} chwilę po oznaczeniu go tagiem; jeśli {name} nie ma jeszcze {tag}, spróbuj później.",
   "update.reapply": "To ponowi każdą zapisaną instalację z nowej wersji.",
   "update.dirty": "Bez aktualizacji: {repo} ma lokalne zmiany (git status). Zatwierdź je albo odłóż (stash) i uruchom agent-skills update jeszcze raz.",
   "update.howBranch": "przesunięcie {branch} do {tag} (fast-forward)",

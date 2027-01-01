@@ -2,7 +2,8 @@
  * agent-skills update: finds the newest release tag of the repository this copy came from with `git ls-remote` (no
  * token for a public repository), moves a clean git checkout to it (fast-forward on a branch, a detached checkout
  * otherwise) and re-runs `sync` with the new code so every recorded install follows. A copy that npx or npm unpacked
- * gets the npx command to run instead. A checkout with local changes is never touched. The stable channel takes
+ * gets the npx command to run instead, and a copy of Homebrew or Scoop (known by its folder) the command of that
+ * package manager, unless a pre-release or another repository is asked for, which neither of them has. A checkout with local changes is never touched. The stable channel takes
  * vX.Y.Z tags, beta also takes vX.Y.Z-<pre> tags. Every line speaks the language of `--lang` (cli/lang/<lang>/update.json),
  * and the sync it runs is started in the same language.
  */
@@ -74,10 +75,25 @@ export function remoteTags(url, env = process.env) {
     .map((ref) => ref.slice('refs/tags/'.length))
 }
 
+const MANAGED = {
+  homebrew: {
+    folder: /\/Cellar\/agent-skills\/[^/]+\/libexec\/?$/,
+    name: 'Homebrew',
+    command: 'brew upgrade agent-skills'
+  },
+  scoop: {
+    folder: /\/apps\/agent-skills\/(?:current|\d+\.\d+\.\d+[^/]*)\/?$/i,
+    name: 'Scoop',
+    command: 'scoop update agent-skills'
+  }
+}
+
 export function installKind(repo, env = process.env) {
   const top = git(['rev-parse', '--show-toplevel'], { cwd: repo, env })
   if (top.ok && samePath(top.out, repo)) return 'git'
-  return packaged(repo) ? 'package' : 'folder'
+  const folder = String(repo).replaceAll('\\', '/')
+  const manager = Object.keys(MANAGED).find((kind) => MANAGED[kind].folder.test(folder))
+  return manager ?? (packaged(repo) ? 'package' : 'folder')
 }
 
 export function npxSpec(url, tag) {
@@ -90,6 +106,7 @@ export function update({
   channel = 'stable',
   remote,
   dryRun = false,
+  merge = false,
   env = process.env,
   lang = 'en'
 } = {}) {
@@ -109,10 +126,20 @@ export function update({
   if (compareVersions(tag, pkg.version) <= 0)
     return { code: 0, lines: [say('update.upToDate', { version: pkg.version, channel, url, tag })] }
   lines.push(say('update.moving', { version: pkg.version, tag, channel, url }))
+  const manager = MANAGED[kind]
+  if (manager && !remote && !parseVersion(tag).pre.length) {
+    lines.push(
+      say('update.managed', { name: manager.name }),
+      `  ${manager.command}`,
+      `  agent-skills sync${merge ? ' --merge' : ''}`,
+      say('update.managedNext', { name: manager.name, tag })
+    )
+    return { code: 0, lines, tag }
+  }
   if (kind !== 'git') {
     lines.push(
       kind === 'package' ? say('update.package') : say('update.notGit', { repo }),
-      `  npx -y ${npxSpec(url, tag)} sync`,
+      `  npx -y ${npxSpec(url, tag)} sync${merge ? ' --merge' : ''}`,
       say('update.reapply')
     )
     return { code: 0, lines, tag }
@@ -146,7 +173,8 @@ export function update({
     if (!checkout.ok) throw new Error(say('update.checkoutFailed', { tag, error: checkout.err.split('\n')[0] }))
   }
   lines.push(say('update.moved', { repo, tag, how }))
-  const sync = spawnSync(process.execPath, [path.join(repo, 'cli', 'agent-skills.mjs'), 'sync'], {
+  const command = [path.join(repo, 'cli', 'agent-skills.mjs'), 'sync', ...(merge ? ['--merge'] : [])]
+  const sync = spawnSync(process.execPath, command, {
     env: { ...env, AGENT_SKILLS_LANG: lang },
     encoding: 'utf8'
   })

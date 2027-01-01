@@ -15,6 +15,7 @@
   "install.byHand": "zmieniono go ręcznie",
   "install.fromSource": "zainstalowano go z {source}",
   "install.kept": "{path} istnieje, a {why}; zostawiony (użyj {flag}, żeby zastąpić)",
+  "install.keptOwn": "{path} zmieniono ręcznie; zostawiony (agent-skills diff {skill} pokazuje Twoje zmiany, --merge łączy je z tą wersją, --force je zastępuje)",
   "install.backedUp": "kopia zapasowa {path} w {backup}",
   "install.lockError": "nie zaktualizowano {file}: {error}",
   "install.lock": "{file} (skille: {count}, hashe treści)",

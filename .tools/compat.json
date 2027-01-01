@@ -100,8 +100,8 @@
       },
       "follows": ["core", "ui"],
       "sites": {
-        "website": "9c9f9e5",
-        "docs": "dc77804"
+        "website": "59ce6b3",
+        "docs": "59ce6b3"
       },
       "minimum": {
         "agent": "1.1.0",
@@ -122,8 +122,8 @@
       },
       "follows": ["core", "ui"],
       "sites": {
-        "website": "32f66b5",
-        "docs": "a87ba2f"
+        "website": "8c6a771",
+        "docs": "8c6a771"
       },
       "minimum": {
         "agent": "1.1.0",

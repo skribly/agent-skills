@@ -7,6 +7,7 @@ metadata:
   title: Plan a work package
   category: workflow
   tags: planning, work-package, steps, roadmap
+  stacks: skribly
   version: 0.7.0
 ---
 

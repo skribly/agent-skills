@@ -1,7 +1,8 @@
 /*
  * Which skills fit a project and which agents a person uses. projectTags turns the project profile and the stack
  * detection of shared/scripts/stack.mjs into stack tags (STACK_TAGS in skills.mjs): the runtimes of the profile plus
- * web, backend, database, docker, data, llm (a model provider's SDK or an agent framework) and skribly-app. A skill
+ * web, backend, database, docker, data, llm (a model provider's SDK or an agent framework), skribly (a repository of the
+ * Skribly ecosystem: its origin, a @skribly package or the plan those skills read) and skribly-app. A skill
  * fits when it declares no metadata.stacks (a general skill) or shares at least one tag with the project. agentsInUse
  * lists the agents with files in the project, a command on PATH, a config folder in home or a recorded install,
  * mapped to install targets.
@@ -9,6 +10,7 @@
  */
 import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import { runSync } from '../../shared/scripts/launch.mjs'
 import { detectStack, listFiles } from '../../shared/scripts/stack.mjs'
 import { AGENTS, ALIASES, TARGETS } from './adapters.mjs'
 import { which } from './doctor.mjs'
@@ -116,6 +118,20 @@ const hasDependency = (pkg, name) =>
     (deps) => deps && Object.prototype.hasOwnProperty.call(deps, name)
   )
 
+const SKRIBLY_ORIGIN = /[:/]skribly\/[^/]+$/i
+const SKRIBLY_PLAN = '.docs/plan/agents.md'
+
+function isSkriblyRepository(root, pkg) {
+  const names = [pkg?.dependencies, pkg?.devDependencies].flatMap((deps) => Object.keys(deps ?? {}))
+  if (names.some((name) => name.startsWith('@skribly/')) || exists(path.join(root, SKRIBLY_PLAN))) return true
+  const origin = runSync('git', ['-C', root, 'remote', 'get-url', 'origin'], {
+    cwd: root,
+    project: root,
+    encoding: 'utf8'
+  })
+  return origin.status === 0 && SKRIBLY_ORIGIN.test(String(origin.stdout).trim())
+}
+
 export function projectTags(root, profile = {}, files = listFiles(root)) {
   const stack = detectStack(root, files)
   const frameworks = profile.frameworks || []
@@ -145,6 +161,7 @@ export function projectTags(root, profile = {}, files = listFiles(root)) {
     pkg = JSON.parse(read(root, 'package.json') || 'null')
   } catch {}
   if (LLM_PACKAGES.some((name) => hasDependency(pkg, name)) || LLM_PYTHON.test(pyText)) tags.add('llm')
+  if (isSkriblyRepository(root, pkg)) tags.add('skribly')
   if (hasDependency(pkg, '@skribly/core')) tags.add('skribly-app')
   return { tags: STACK_TAGS.filter((t) => tags.has(t)), stack }
 }
@@ -153,19 +170,19 @@ export const fits = (skill, tags) => !skill.stacks?.length || skill.stacks.some(
 
 export function agentsInUse({ project, env = process.env } = {}) {
   const found = new Map()
-  const note = (id, why) => {
+  const note = (id, reason) => {
     const target = ALIASES[id] || id
-    if (TARGETS.includes(target) && !found.has(target)) found.set(target, why)
+    if (TARGETS.includes(target) && !found.has(target)) found.set(target, reason)
   }
   if (project)
     for (const [id, markers] of Object.entries(PROJECT_MARKERS))
-      if (markers.some((m) => exists(path.join(project, m)))) note(id, 'files in this project')
+      if (markers.some((m) => exists(path.join(project, m)))) note(id, 'files')
   for (const [id, agent] of Object.entries(AGENTS)) {
-    if (agent.bins.some((b) => which(b, env))) note(id, 'command on PATH')
-    else if (agent.dirs(env).some((d) => existsSync(d))) note(id, 'config folder in home')
+    if (agent.bins.some((b) => which(b, env))) note(id, 'command')
+    else if (agent.dirs(env).some((d) => existsSync(d))) note(id, 'config')
   }
-  for (const e of readRecord(env).entries) for (const t of e.targets) note(t, 'installed before')
-  return TARGETS.filter((t) => found.has(t)).map((id) => ({ id, why: found.get(id) }))
+  for (const e of readRecord(env).entries) for (const t of e.targets) note(t, 'installed')
+  return TARGETS.filter((t) => found.has(t)).map((id) => ({ id, reason: found.get(id) }))
 }
 
 const list = (value) => (Array.isArray(value) ? value.filter((v) => typeof v === 'string') : [])

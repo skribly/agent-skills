@@ -2,26 +2,30 @@
 
 Portable skills that carry the Skribly way of working into every coding agent. Repository `skribly/agent-skills`, a CLI repository.
 
-Generated on 2026-12-26 from the Skribly roadmap. Everything above "Local tasks" is generated and replaced on the next run. Finished work is listed in `.docs/archive/DONE.md`.
+Generated on 2026-12-31 from the Skribly roadmap. Everything above "Local tasks" is generated and replaced on the next run. Finished work is listed in `.docs/archive/DONE.md`.
 
 ## State
 
-- 0.7.0 was released on 2026-12-30 and the repository is public under the MIT licence: 65 skills for 15 agents, the optional work record hook, the catalogue over MCP (`agent-skills mcp`) and the portable guard (1490 tests).
+- 0.7.0 was released on 2026-12-30 and the repository is public under the MIT licence: 65 skills for 15 agents, the optional work record hook, the catalogue over MCP (`agent-skills mcp`), the validator of task folders and the portable guard.
 - The skills are described page by page on docs.skribly.pl.
 - More skills from the survey of public skills follow.
-- Progress, estimated: 75% (40 of 53 tasks done: plan 31 of 42, local 9 of 11; every task counts as one).
+- Progress, estimated: 82% (50 of 61 tasks done: plan 35 of 42, local 15 of 19; every task counts as one).
+
+## Who can take what
+
+| Who | Open tasks | Start with |
+| --- | --- | --- |
+| An agent alone | 2 | Cheap for agents, pleasant for people: measured.<br>agent-skills made for Skribly Agent, and complete without it. |
+| Any person | 5 | agent-skills installs and updates itself from the public repository.<br>With and without measurement.<br>Decide on a skill for generating graphics. |
+| The maintainer | 2 | Local folder names.<br>Run the first release train 0.3. |
 
 ## Next
 
 - [ ] **Local folder names.**
-- [ ] **Agent setup in every repository.**
 - [ ] **Run the first release train 0.3.**
 - [ ] **agent-skills installs and updates itself from the public repository.**
 - [ ] **Cheap for agents, pleasant for people: measured.**
 - [ ] **agent-skills made for Skribly Agent, and complete without it.**
-- [ ] **agent-skills on train 0.5 and its docs.**
-- [ ] **agent-skills follows the spec and validates task folders.**
-- [ ] **One rule set for the extension and the `wcag-audit` skill.**
 
 ## Standards
 
@@ -49,8 +53,22 @@ The repository's own tasks, kept by the generator: `- [ ] **Title.** One or two 
 
 ### Project knowledge for agents (2026-11-20)
 
-- [ ] **With and without measurement.** Five to ten fixed tasks run with and without the rules and the graph, comparing tokens, time and correctness, published with the skill's evals. Harness ready (2026-12-03: six tasks in `skills/project-docs/evals/measure.json`, `scripts/measure.mjs` scores recorded runs); left: the paid runs themselves, started by a person, and the published table.
+- [ ] **With and without measurement.** The harness and six tasks are ready (`scripts/measure.mjs`), and only the static evals have run. Left: the paid live runs, for the rebuilt skills too, started by a person, and the published table. Who: person.
 
 ### Graphics and asset generation with Blender and other tools (proposal, 2026-12-24)
 
-- [ ] **Proposal, to decide: a skill for generating missing graphics and assets with Blender and other graphics programs.** Not planned for implementation yet; first decide whether to add it. The skill would describe the whole process for an agent: list the graphics that are needed but missing, generate each one from a spec through one interface with interchangeable backends (Blender run headless from a Python script with a scene template and parameters, Inkscape or ImageMagick for SVG and conversions, an image model for illustrations), and leave every result as a draft for a person to accept or reject, with the tool and parameters recorded so it can be made again. The main entry of this proposal, with the UI and CMS parts, is in the local tasks of `skribly/ui`.
+- [ ] **Decide on a skill for generating graphics.** The proposal of 2026-12-24: a skill that lists missing graphics, makes each from a spec with Blender, Inkscape, ImageMagick or an image model, and leaves drafts for a person. Nothing is built. Who: person.
+
+### Proposals of 31 December 2026
+
+- [x] **The git guard understands `git -C` and `+branch`.** `guard.mjs` looks for `push` or `commit` right after `git`, so other spellings of the same command pass. Split the command into words with the `tokenize` of `delete-guard.mjs`, know `+branch`, `--delete` and a changed `core.hooksPath`, and give every spelling a test. Done: #259, 2027-01-01.
+- [x] **Ask before unsaved work or a database is lost.** The delete guard asks about `rm -rf src`, not about `git reset --hard`, `git checkout -- .`, `git restore .`, `docker compose down -v`, `dropdb`, `terraform destroy` or `find` with a filter and `-delete`. Look at `git status` and ask only when something would be lost, with the number of files. Done: #257, 2027-01-01.
+- [x] **Skills made for Skribly stay out of other projects.** `init` in an empty Django project installs `newsletter`, `plan-step`, `run-step`, `standard`, `docs-sync`, `release` and `design-review`. Give them the mark of a Skribly repository, and let the summary of `init` say how many tokens the list of skills takes. Done: #258, 2027-01-01.
+- [x] **Keep own changes to a skill and still get updates.** `agent-skills diff <skill>` shows the own changes beside those of the new version; `sync --merge` joins them as git does and leaves the file alone where it cannot. Done: #260, 2027-01-01.
+- [x] **Permissions that do not leave `.env` open.** `agent-skills permissions` allows `grep` with any argument and writes no deny rule, which `agent-config-audit` then reports. Add the deny rules for `.env*` and key files (not `.env.example`), refuse such reads in the guard and say for which agents the rule works. Done: #259, 2027-01-01.
+- [x] **Polish output without English pieces.** `init --lang pl` and `doctor --lang pl` still print "(chosen with --agents)", "needs docker", "kept" and "not a git repository". Done: #258, 2027-01-01.
+
+### By hand, beside the proposals of 31 December 2026
+
+- [ ] **Decide what `design-review` is for.** It is written for the look of Skribly. Keep it narrow, or give it a general checklist. Who: person.
+- [ ] **Install the guard again in every project after the next release.** A project keeps its own copy: `agent-skills hooks install --agent-guard`. Who: person.

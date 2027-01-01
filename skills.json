@@ -673,8 +673,10 @@
         "translations",
         "rules"
       ],
-      "stacks": [],
-      "tokens": 1088,
+      "stacks": [
+        "skribly"
+      ],
+      "tokens": 1093,
       "budget": 1300
     },
     {
@@ -1186,8 +1188,10 @@
         "i18n",
         "sources"
       ],
-      "stacks": [],
-      "tokens": 1988,
+      "stacks": [
+        "skribly"
+      ],
+      "tokens": 1993,
       "budget": 2250
     },
     {
@@ -1410,8 +1414,10 @@
         "steps",
         "roadmap"
       ],
-      "stacks": [],
-      "tokens": 1147,
+      "stacks": [
+        "skribly"
+      ],
+      "tokens": 1152,
       "budget": 1350
     },
     {
@@ -1664,8 +1670,10 @@
         "versions",
         "tags"
       ],
-      "stacks": [],
-      "tokens": 850,
+      "stacks": [
+        "skribly"
+      ],
+      "tokens": 855,
       "budget": 1000
     },
     {
@@ -1808,8 +1816,10 @@
         "git",
         "branches"
       ],
-      "stacks": [],
-      "tokens": 1354,
+      "stacks": [
+        "skribly"
+      ],
+      "tokens": 1359,
       "budget": 1600
     },
     {
@@ -2035,8 +2045,10 @@
         "tools",
         "repair"
       ],
-      "stacks": [],
-      "tokens": 1367,
+      "stacks": [
+        "skribly"
+      ],
+      "tokens": 1371,
       "budget": 1550
     },
     {

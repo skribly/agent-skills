@@ -61,7 +61,21 @@ describe('permissions', () => {
       const r = cli(['permissions', '--project', box.project], { env: box.env })
       assert.equal(r.code, 0, r.stderr)
       const claude = JSON.parse(readFileSync(path.join(box.project, '.claude', 'settings.json'), 'utf8'))
-      assert.deepEqual(claude.permissions.deny, ['Bash(git push:*)'])
+      assert.deepEqual(claude.permissions.deny, [
+        'Read(*.env)',
+        'Read(.env.*)',
+        'Read(*.pem)',
+        'Read(*.key)',
+        'Read(*.p12)',
+        'Read(*.pfx)',
+        'Read(id_rsa)',
+        'Read(id_ed25519)',
+        'Read(id_ecdsa)',
+        'Read(!.env.example)',
+        'Read(!.env.sample)',
+        'Read(!.env.template)',
+        'Bash(git push:*)'
+      ])
       assert.deepEqual(claude.permissions.allow, [
         'Read',
         'Bash(git status:*)',
@@ -78,15 +92,35 @@ describe('permissions', () => {
       assert.equal((rules.match(/^#/gm) || []).length, 2)
       const gemini = JSON.parse(readFileSync(path.join(box.project, '.gemini', 'settings.json'), 'utf8'))
       assert.ok(gemini.tools.allowed.includes('run_shell_command(git diff)'))
+      assert.ok(gemini.tools.allowed.includes('run_shell_command(git grep)'))
+      assert.equal(gemini.tools.allowed.includes('run_shell_command(grep)'), false)
+      assert.match(rules, /pattern = \["git", "grep"\]/)
+      assert.match(r.stdout, /claude +reading \.env files and private keys is denied: 12 rules added/)
+      assert.match(r.stdout, /codex +has no deny rule for files here/)
+      assert.match(r.stdout, /gemini +has no deny rule for files here/)
       const opencode = JSON.parse(readFileSync(path.join(box.project, 'opencode.json'), 'utf8'))
       assert.equal(opencode.permission.bash['*'], 'ask')
       assert.equal(opencode.permission.bash['git log *'], 'allow')
       assert.equal(opencode.permission.bash['npm test'], 'allow')
+      assert.equal(opencode.permission.bash['grep *.env*'], 'deny')
+      assert.ok(
+        Object.keys(opencode.permission.bash).indexOf('grep *.env*') >
+          Object.keys(opencode.permission.bash).indexOf('grep *')
+      )
+      assert.equal(opencode.permission.read['*.env'], 'deny')
+      assert.equal(Object.values(opencode.permission.read).includes('allow'), false)
       const all = JSON.stringify([claude.permissions.allow, gemini.tools.allowed, opencode.permission.bash]) + rules
       for (const word of FORBIDDEN) assert.equal(all.includes(word), false, word)
       assert.equal(all.includes('format'), false)
       const again = cli(['permissions', '--project', box.project], { env: box.env })
       assert.match(again.stdout, /claude +\.claude\/settings\.json: up to date/)
+      assert.match(again.stdout, /claude +reading .+ is denied: up to date/)
+      assert.deepEqual(
+        JSON.parse(readFileSync(path.join(box.project, '.claude', 'settings.json'), 'utf8')).permissions,
+        claude.permissions
+      )
+      const polish = cli(['permissions', '--project', box.project, '--lang', 'pl'], { env: box.env })
+      assert.match(polish.stdout, /codex +nie ma tu reguły/)
     } finally {
       box.cleanup()
     }

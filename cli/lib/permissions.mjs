@@ -3,7 +3,11 @@
  * The list is git status, git diff, git log and grep, plus the project's test, lint and typecheck commands from
  * .skribly/project.json when each is a plain command: no shell operators, quotes or variables, and no word that writes,
  * pushes, deletes, installs or reaches the network (--fix, --write, -u, push, rm, curl and the like); a refused command
- * is reported, never allowed. Written for Claude Code (.claude/settings.json permissions.allow, Bash(...) rules),
+ * is reported, never allowed. Beside them go deny rules for files of secrets (.env and its variants, private keys), where
+ * the agent has such rules: Claude Code gets Read(...) rules, which hold for its file tools and for cat, head, tail and
+ * sed, with .env.example left readable; OpenCode gets permission.read and a grep pattern. Codex and Gemini CLI have none
+ * in these files, so they are allowed `git grep`, which reads tracked files, instead of grep, and the answer says that
+ * only the portable guard stops the rest. Written for Claude Code (.claude/settings.json permissions.allow, Bash(...) rules),
  * Codex (.codex/rules/agent-skills.rules, prefix_rule calls of the execpolicy language), Gemini CLI
  * (.gemini/settings.json tools.allowed, run_shell_command(...) prefixes) and OpenCode (opencode.json permission.bash
  * patterns). Entries are added to what the person has; nothing of theirs is removed or loosened, and the Codex file is
@@ -18,6 +22,14 @@ import { text } from './lang.mjs'
 
 export const PERMISSION_AGENTS = ['claude', 'codex', 'gemini', 'opencode']
 const BASE = [['git', 'status'], ['git', 'diff'], ['git', 'log'], ['grep']]
+const NO_DENY = new Set(['codex', 'gemini'])
+const SECRET_FILES = ['*.env', '.env.*', '*.pem', '*.key', '*.p12', '*.pfx', 'id_rsa', 'id_ed25519', 'id_ecdsa']
+const SHOWN_FILES = ['.env.example', '.env.sample', '.env.template']
+export const CLAUDE_DENY = [...SECRET_FILES, ...SHOWN_FILES.map((name) => `!${name}`)].map((name) => `Read(${name})`)
+const OPENCODE_DENY = {
+  read: SECRET_FILES.filter((name) => name !== '.env.*').map((name) => (name.startsWith('*') ? name : `*${name}`)),
+  bash: ['grep *.env*']
+}
 const PROFILE_KEYS = ['test', 'lint', 'typecheck']
 const UNSAFE_CHARS = [
   ';',
@@ -144,6 +156,25 @@ export const geminiRules = (commands) => commands.map(({ argv }) => `run_shell_c
 export const opencodeRules = (commands) =>
   commands.map(({ argv, prefix }) => (prefix ? `${argv.join(' ')} *` : argv.join(' ')))
 
+const forAgent = (agent, commands) =>
+  NO_DENY.has(agent)
+    ? commands.map((c) => (c.argv.join(' ') === 'grep' ? { ...c, argv: ['git', 'grep'] } : c))
+    : commands
+
+function denyFirst(list) {
+  const own = Array.isArray(list) ? list : []
+  const missing = CLAUDE_DENY.filter((rule) => !own.includes(rule))
+  if (!missing.length) return { out: own, added: 0 }
+  return { out: [...CLAUDE_DENY, ...own.filter((rule) => !CLAUDE_DENY.includes(rule))], added: missing.length }
+}
+
+function denyLast(rules, patterns) {
+  const out = typeof rules === 'string' ? { '*': rules } : { ...rules }
+  const missing = patterns.filter((pattern) => !(pattern in out))
+  for (const pattern of missing) out[pattern] = 'deny'
+  return { out, added: missing.length }
+}
+
 function addAll(list, entries) {
   const out = Array.isArray(list) ? [...list] : []
   let added = 0
@@ -155,7 +186,8 @@ function addAll(list, entries) {
   return { out, added }
 }
 
-function apply(project, agent, commands, dryRun) {
+function apply(project, agent, all, dryRun) {
+  const commands = forAgent(agent, all)
   if (agent === 'codex') {
     const file = insideProject(project, CODEX_FILE)
     const text = codexRules(commands)
@@ -168,6 +200,7 @@ function apply(project, agent, commands, dryRun) {
       agent,
       file: CODEX_FILE,
       added: changed ? commands.length : 0,
+      denied: 0,
       entries: commands.map((c) => c.argv.join(' '))
     }
   }
@@ -175,6 +208,7 @@ function apply(project, agent, commands, dryRun) {
   const file = insideProject(project, rel)
   const data = readJsonObject(file)
   let added = 0
+  let denied = 0
   let entries = []
   if (agent === 'claude') {
     entries = claudeRules(commands)
@@ -182,6 +216,9 @@ function apply(project, agent, commands, dryRun) {
     const r = addAll(permissions.allow, entries)
     permissions.allow = r.out
     added = r.added
+    const deny = denyFirst(permissions.deny)
+    permissions.deny = deny.out
+    denied = deny.added
   } else if (agent === 'gemini') {
     entries = geminiRules(commands)
     const tools = objectAt(data, 'tools')
@@ -198,10 +235,14 @@ function apply(project, agent, commands, dryRun) {
         bash[e] = 'allow'
         added++
       }
-    permission.bash = bash
+    const commandsDenied = denyLast(bash, OPENCODE_DENY.bash)
+    const filesDenied = denyLast(permission.read, OPENCODE_DENY.read)
+    permission.bash = commandsDenied.out
+    permission.read = filesDenied.out
+    denied = commandsDenied.added + filesDenied.added
   }
-  if (added && !dryRun) writeJsonObject(file, data)
-  return { agent, file: rel, added, entries }
+  if ((added || denied) && !dryRun) writeJsonObject(file, data)
+  return { agent, file: rel, added, denied, entries }
 }
 
 export function writePermissions(project, { agents = PERMISSION_AGENTS, dryRun = false, say = text('en') } = {}) {
@@ -212,6 +253,16 @@ export function writePermissions(project, { agents = PERMISSION_AGENTS, dryRun =
     (r) =>
       `${r.agent.padEnd(9)} ${r.file}: ${r.added ? say(dryRun ? 'perm.wouldAdd' : 'perm.added', { count: r.added }) : say('perm.upToDate')} (${r.entries.join(', ')})`
   )
+  for (const { agent, denied } of results) {
+    const key = NO_DENY.has(agent)
+      ? 'perm.noDeny'
+      : denied
+        ? dryRun
+          ? 'perm.wouldDeny'
+          : 'perm.denied'
+        : 'perm.denyUpToDate'
+    lines.push(`${agent.padEnd(9)} ${say(key, { count: denied })}`)
+  }
   for (const s of skipped) lines.push(say('perm.skipped', { what: s }))
   return { results, skipped, lines }
 }

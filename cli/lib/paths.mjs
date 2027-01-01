@@ -21,6 +21,7 @@ export const xdgConfig = (env = process.env) => env.XDG_CONFIG_HOME || path.join
 export const devinConfig = (env = process.env) =>
   process.platform === 'win32' && env.APPDATA ? path.join(env.APPDATA, 'devin') : path.join(xdgConfig(env), 'devin')
 export const recordFile = (env = process.env) => path.join(configDir(env), 'installs.json')
+export const basesDir = (env = process.env) => path.join(configDir(env), 'bases')
 
 export const packaged = (repo = REPO) => path.resolve(repo).split(path.sep).includes('node_modules')
 

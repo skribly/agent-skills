@@ -8,6 +8,7 @@ metadata:
   category: workflow
   invocation: manual
   tags: planning, work-package, steps, git, branches
+  stacks: skribly
   version: 0.7.0
 ---
 

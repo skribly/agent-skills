@@ -62,8 +62,10 @@ routes them against every description in `npm run check`, so improve the descrip
   (a frontend or page-serving framework, or page files such as `.html`, `.vue`, `.tsx`, `.blade.php`), `backend`
   (a server framework or an API spec), `database` (migrations, a database in compose or env files, an ORM, or a
   framework with one built in), `docker` (a Dockerfile or compose file), `data` (notebooks or pandas, numpy and
-  their like), `llm` (the SDK of a model provider or an agent framework) and `skribly-app` (a dependency on
-  `@skribly/core`).
+  their like), `llm` (the SDK of a model provider or an agent framework), `skribly` (a repository of the Skribly
+  ecosystem: its `origin` is under `skribly/`, it depends on a `@skribly/` package, or it holds the plan those skills
+  read, `.docs/plan/agents.md`) and `skribly-app` (a dependency on `@skribly/core`). A profile can name a tag itself in
+  `stack`.
 - A person's choice wins: `agent-skills project disable <skill>` keeps a skill out and `project enable <skill>`
   keeps one in, both recorded in `.skribly/agent-skills.json`.
 

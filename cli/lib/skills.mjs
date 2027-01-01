@@ -45,6 +45,7 @@ export const STACK_TAGS = [
   'docker',
   'data',
   'llm',
+  'skribly',
   'skribly-app',
   'node',
   'python',

@@ -56,6 +56,7 @@ Użycie: agent-skills <polecenie> [opcje]
       --format   skills (domyślnie, natywne Agent Skills) | rules (Cursor .mdc, reguły Windsurf, instrukcje
                  Copilot, polecenia Gemini i OpenCode w treści, dla starszych wersji agentów)
       --dry-run          pokazuje, co by się zmieniło      --force   zastępuje pliki, których nie zainstalował agent-skills
+      --merge            kopia, którą zmieniasz, dostaje nową wersję i zachowuje Twoje zmiany (zobacz sync)
       --no-detect        zakres projektu: nie zapisuje .skribly/project.json
       --lang     en|pl   język komunikatów (albo AGENT_SKILLS_LANG; także uninstall i sync)
   uninstall --target <t> [--scope] [--project] [--skills] [--dry-run] [--force] [--lang en|pl]
@@ -64,8 +65,14 @@ Użycie: agent-skills <polecenie> [opcje]
   uninstall --gone [--dry-run] [--lang en|pl]
                                         zapomina zapisane instalacje każdego folderu projektu, którego już nie ma
                                         (problem doctora „projekt już nie istnieje”)
-  sync [--dry-run] [--lang en|pl]      ponawia każdą zapisaną instalację (uruchom po git pull)
-  update [--dry-run] [--channel stable|beta] [--remote <url>] [--lang en|pl]
+  sync [--merge [--mine]] [--skills a,b] [--dry-run] [--lang en|pl]
+                                        ponawia każdą zapisaną instalację (uruchom po git pull); kopia, którą
+                                        zmieniasz, zostaje stara, a z --merge dostaje nową wersję i zachowuje Twoje
+                                        zmiany (łączone tak, jak git łączy gałęzie; skill, w którym obie strony
+                                        zmieniły to samo miejsce, zostaje bez zmian, a --mine zostawia tam Twój tekst)
+  diff [<skill>] [--project <dir>] [--json] [--lang en|pl]
+                                        co zmieniono ręcznie w skillu, obok tego, co jest nowe w tej wersji
+  update [--dry-run] [--merge] [--channel stable|beta] [--remote <url>] [--lang en|pl]
                                         przenosi tę kopię na najnowszy tag wydania repozytorium, z którego
                                         pochodzi (git ls-remote; nigdy kopii z lokalnymi zmianami), i ponownie
                                         uruchamia sync; kopia z npx albo npm wypisuje zamiast tego polecenie npx

@@ -3,9 +3,11 @@
  * PHP app, a Python data project): the stack is detected, only the fitting skills are installed for the chosen agents,
  * a second run changes no file, a dry run writes nothing, hand-set profile values are kept, and `project disable` and
  * `project enable` switch one skill and keep init from adding a disabled one back (and answer in JSON with --json).
+ * The skills written for the repositories of Skribly are installed only there.
  */
 
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import { cpSync, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, it } from 'node:test'
@@ -172,6 +174,40 @@ describe('agent-skills init on fixture projects', () => {
         list.rows.find((r) => r.name === 'docker'),
         { name: 'docker', stacks: ['docker'], fits: false, installed: true, state: 'enabled' }
       )
+    } finally {
+      box.cleanup()
+    }
+  })
+
+  it('keeps the skills of Skribly out of other projects and says what the skill list costs', () => {
+    const own = ['docs-sync', 'newsletter', 'plan-step', 'release', 'run-step', 'standard']
+    const box = sandbox()
+    try {
+      const project = setUp(box, 'node-api')
+      const run = () =>
+        JSON.parse(
+          cli(['init', '--project', project, '--agents', 'claude', '--dry-run', '--json'], { env: box.env }).stdout
+        )
+      const git = (...args) => assert.equal(spawnSync('git', args, { cwd: project, env: box.env }).status, 0)
+      const other = run()
+      assert.deepEqual(
+        other.leftOut.filter((s) => own.includes(s.name)),
+        own.map((name) => ({ name, why: 'needs skribly', needs: ['skribly'] }))
+      )
+      assert.ok(other.skills.includes('release-notes'))
+      git('init', '-q')
+      git('remote', 'add', 'origin', 'https://github.com/example/skribly.git')
+      assert.equal(run().tags.includes('skribly'), false)
+      git('remote', 'set-url', 'origin', 'git@github.com:skribly/example.git')
+      const ours = run()
+      assert.ok(ours.tags.includes('skribly'))
+      assert.deepEqual(
+        own.filter((name) => ours.skills.includes(name)),
+        own
+      )
+      assert.ok(ours.listingTokens > other.listingTokens && other.listingTokens > 1000)
+      const said = cli(['init', '--project', project, '--agents', 'claude', '--dry-run'], { env: box.env }).stdout
+      assert.match(said, /^Skill list: about \d+00 tokens in every conversation/m)
     } finally {
       box.cleanup()
     }

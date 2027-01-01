@@ -8,6 +8,8 @@
  * Symbolic links inside a source folder are never copied. forgetGone drops the entries of every project folder that
  * no longer exists (uninstall --gone), the one fix for the doctor problem "the project no longer exists". A skill
  * folder's entry also keeps its version and the commit of its source checkout (provenance.mjs), read by `audit`.
+ * With `merge` a copy that a person changed is joined with the new version (own-changes.mjs) instead of kept old; the
+ * entry then holds the hash of the new version, so the copy still counts as changed by hand.
  */
 
 import { createHash } from 'node:crypto'
@@ -43,6 +45,7 @@ import { LOCK_FILE, lockEntry, updateLock } from './skills-lock.mjs'
 import { fail, text } from './lang.mjs'
 import { display, homeDir, packaged, recordFile, REPO } from './paths.mjs'
 import { loadSkills, MANUAL_SKILLS } from './skills.mjs'
+import { baseFiles, dropBases, joinChanges, keepBase, newFiles, placesText, writeJoined } from './own-changes.mjs'
 import { provenanceOf } from './provenance.mjs'
 
 export const JUNK = /(^|[\\/])(\.DS_Store|Thumbs\.db|node_modules)$/
@@ -229,8 +232,12 @@ export function install({
   skillList,
   lockSource = OWN_SOURCE,
   replace = false,
+  merge = false,
+  keepMine = false,
   say = text('en')
 }) {
+  if (merge && force) throw fail('error.mergeOrForce')
+  if (keepMine && !merge) throw fail('error.mineNeedsMerge')
   const origin = { source: lockSource.source, sourceType: lockSource.sourceType }
   if (!['user', 'project'].includes(scope)) throw fail('error.scope')
   if (!['skills', 'rules'].includes(format)) throw fail('error.format')
@@ -244,6 +251,7 @@ export function install({
   const warnings = []
   let changed = 0
   let skipped = 0
+  let conflicts = 0
 
   const plans = new Map()
   for (const target of targets) {
@@ -307,6 +315,7 @@ export function install({
         [...op.targets].every((t) => entry.targets.includes(t))
       if (!dryRun && !recorded)
         upsert(record, entry, entryIndex, op, kindMode, desired, { scope, root, format, origin })
+      if (!dryRun && kindMode === 'copy') keepBase(op.source, overrides, desired, env)
       lines.push(`= ${show(op.path)} (${say('install.upToDate', { targets: targetsText })})`)
       place(op)
       continue
@@ -314,6 +323,31 @@ export function install({
     if (current) {
       const unchanged = entry && (entry.hash === current || (entry.mode === 'link' && lstat(op.path)?.isSymbolicLink()))
       const mine = entry && (replace || sameOrigin(originOf(entry), origin))
+      const own = mine && !unchanged && kindMode === 'copy' && entry.mode === 'copy' && !current.startsWith('link:')
+      if (own && merge) {
+        const joined = join(op, entry, desired, { env, repo, keepMine })
+        const files = joined.own?.join(', ')
+        if (joined.state === 'current' || joined.state === 'joined') {
+          if (joined.state === 'joined') changed++
+          lines.push(
+            `${joined.state === 'joined' ? '~' : '='} ${say(`merge.${joined.state}`, { path: show(op.path), files })}`
+          )
+          if (dryRun) continue
+          writeJoined(op.path, joined.write, op.source)
+          keepBase(op.source, overrides, desired, env)
+          place(op)
+          if (joined.state === 'joined' || ![...op.targets].every((t) => entry.targets.includes(t)))
+            upsert(record, entry, entryIndex, op, kindMode, desired, { scope, root, format, origin })
+          continue
+        }
+        skipped++
+        conflicts++
+        const places = joined.conflicts && placesText(joined.conflicts, say)
+        lines.push(
+          `! ${say(`merge.${joined.state}`, { path: show(op.path), skill: op.skill, places, reason: joined.reason })}`
+        )
+        continue
+      }
       if (!(unchanged && mine) && !force) {
         skipped++
         const why = !entry
@@ -321,7 +355,9 @@ export function install({
           : !unchanged
             ? say('install.byHand')
             : say('install.fromSource', { source: originOf(entry).source })
-        lines.push(`! ${say('install.kept', { path: show(op.path), why, flag: unchanged ? '--replace' : '--force' })}`)
+        const kept = own ? 'install.keptOwn' : 'install.kept'
+        const flag = unchanged ? '--replace' : '--force'
+        lines.push(`! ${say(kept, { path: show(op.path), why, flag, skill: op.skill })}`)
         continue
       }
     }
@@ -355,22 +391,14 @@ export function install({
       for (const [rel, content] of Object.entries(overrides)) writeFileSync(path.join(op.path, rel), content)
     }
     place(op)
-    upsert(
-      record,
-      entry,
-      entryIndex,
-      op,
-      kindMode,
-      op.kind === 'dir' && dirMode === 'copy' ? hashPath(op.path) : desired,
-      {
-        scope,
-        root,
-        format,
-        origin
-      }
-    )
+    const written = kindMode === 'copy' ? hashPath(op.path) : desired
+    if (kindMode === 'copy') keepBase(op.source, overrides, written, env)
+    upsert(record, entry, entryIndex, op, kindMode, written, { scope, root, format, origin })
   }
-  if (!dryRun) writeRecord(record, env)
+  if (!dryRun) {
+    writeRecord(record, env)
+    dropBases(record, env)
+  }
   let lock = null
   if (!dryRun && scope === 'project' && format === 'skills' && placed.size) {
     const set = {}
@@ -391,7 +419,20 @@ export function install({
     if (lock.error) warnings.push(say('install.lockError', { file: LOCK_FILE, error: lock.error }))
     else if (lock.written) lines.push(`~ ${say('install.lock', { file: LOCK_FILE, count: Object.keys(set).length })}`)
   }
-  return { lines, changed, skipped, warnings, root, mode: how, lock }
+  return { lines, changed, skipped, conflicts, warnings, root, mode: how, lock }
+}
+
+function join(op, entry, desired, { env, repo, keepMine }) {
+  try {
+    const next = newFiles(op.source, op.manual)
+    const base = entry.hash === desired ? next : baseFiles(entry, { env, repo })
+    if (!base) return { state: 'unknown' }
+    const joined = joinChanges({ dir: op.path, base, next, keepMine })
+    if (joined.conflicts.length) return { ...joined, state: 'meets' }
+    return { ...joined, state: entry.hash === desired ? 'current' : 'joined' }
+  } catch (error) {
+    return { state: 'failed', reason: error.message }
+  }
 }
 
 function reuseReadFolders(plans, { scope, root, env }) {
@@ -446,7 +487,10 @@ export function forgetGone({ dryRun = false, env = process.env } = {}) {
   const roots = [...gone]
     .map(([dir, skills]) => ({ root: dir, count: skills.size }))
     .sort((a, b) => a.root.localeCompare(b.root))
-  if (roots.length && !dryRun) writeRecord({ ...record, entries: keep }, env)
+  if (roots.length && !dryRun) {
+    writeRecord({ ...record, entries: keep }, env)
+    dropBases({ entries: keep }, env)
+  }
   return { roots, forgotten: record.entries.length - keep.length }
 }
 
@@ -501,7 +545,10 @@ export function uninstall({
       pruneEmpty(path.dirname(entry.path), root)
     }
   }
-  if (!dryRun) writeRecord({ entries: keep }, env)
+  if (!dryRun) {
+    writeRecord({ entries: keep }, env)
+    dropBases({ entries: keep }, env)
+  }
   if (!dryRun && scope === 'project' && existsSync(root)) {
     const still = new Set(
       keep.filter((e) => e.scope === 'project' && path.resolve(e.root) === root).map((e) => e.skill)
@@ -516,8 +563,20 @@ export function uninstall({
   return { lines, removed, root }
 }
 
-export function sync({ repo = REPO, dryRun = false, env = process.env, say = text('en') }) {
-  const record = readRecord(env)
+export function sync({
+  repo = REPO,
+  skills: names,
+  dryRun = false,
+  merge = false,
+  keepMine = false,
+  env = process.env,
+  say = text('en')
+}) {
+  if (keepMine && !merge) throw fail('error.mineNeedsMerge')
+  const all = readRecord(env).entries
+  const missing = (names ?? []).filter((n) => !all.some((e) => e.skill === n))
+  if (missing.length) throw fail('error.skillNotInstalled', { name: missing.join(', ') })
+  const record = { entries: names?.length ? all.filter((e) => names.includes(e.skill)) : all }
   const groups = new Map()
   for (const e of record.entries) {
     const key = `${e.scope}|${e.root}|${e.format || 'skills'}`
@@ -557,6 +616,8 @@ export function sync({ repo = REPO, dryRun = false, env = process.env, say = tex
         mode,
         format: g.format,
         dryRun,
+        merge,
+        keepMine,
         env,
         say
       })
