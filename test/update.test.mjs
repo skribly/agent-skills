@@ -1,15 +1,15 @@
 /*
  * Tests of agent-skills update against a local bare repository with release tags: dry run, a checkout with local
  * changes left alone, a fast-forward to the newest stable tag followed by sync, the beta channel, a copy outside git
- * that gets the npx command, the same lines in Polish with --lang pl, and the version and tag helpers.
+ * that gets the npx command, a copy of Homebrew or Scoop that gets theirs, the same lines in Polish with --lang pl, and the version and tag helpers.
  */
 
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { cpSync, lstatSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { after, before, describe, it } from 'node:test'
-import { compareVersions, newestTag, npxSpec } from '../cli/lib/update.mjs'
+import { compareVersions, installKind, newestTag, npxSpec, update } from '../cli/lib/update.mjs'
 import { git, initRepo, REPO, sandbox } from './helpers.mjs'
 
 const PARTS = ['cli', 'shared', 'templates', 'schema', 'package.json', 'skills/task', 'skills/commit']
@@ -132,6 +132,30 @@ describe('agent-skills update', () => {
     assert.match(r.stdout, /unpacked by npx or npm/)
     assert.ok(r.stdout.includes(`npx -y git+${bare}#v1.1.0 sync`), r.stdout)
     assert.equal(version(copy), '1.0.0')
+  })
+
+  it('names the command of Homebrew or Scoop for a copy that one of them installed', () => {
+    const managed = {
+      'brew upgrade agent-skills': ['homebrew', 'Cellar', 'agent-skills', '1.0.0', 'libexec'],
+      'scoop update agent-skills': ['scoop', 'apps', 'agent-skills', 'current']
+    }
+    for (const [command, parts] of Object.entries(managed)) {
+      const copy = path.join(box.dir, ...parts)
+      mkdirSync(copy, { recursive: true })
+      const pkg = { version: '1.0.0', repository: { url: bare.replace(/\.git$/, '') } }
+      writeFileSync(path.join(copy, 'package.json'), JSON.stringify(pkg))
+      const lines = (options) => update({ repo: copy, env: box.env, ...options }).lines
+      assert.deepEqual(lines().slice(2, 4), [`  ${command}`, '  agent-skills sync'])
+      assert.equal(lines({ merge: true })[3], '  agent-skills sync --merge')
+      assert.doesNotMatch(lines().join('\n'), /npx/)
+      assert.match(lines({ lang: 'pl' }).join('\n'), /Tę kopię zainstalował (Homebrew|Scoop)/)
+      assert.match(lines({ channel: 'beta' }).join('\n'), /npx -y .*#v1\.2\.0-beta\.1 sync/)
+      assert.match(lines({ remote: bare }).join('\n'), /npx -y .*#v1\.1\.0 sync/)
+    }
+    assert.equal(installKind('C:\\Users\\me\\scoop\\apps\\agent-skills\\0.7.0', box.env), 'scoop')
+    assert.equal(installKind('/home/linuxbrew/.linuxbrew/Cellar/agent-skills/0.7.0/libexec', box.env), 'homebrew')
+    assert.equal(installKind('/srv/apps/agent-skills/checkout', box.env), 'folder')
+    assert.equal(installKind(clone, box.env), 'git')
   })
 })
 

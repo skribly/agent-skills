@@ -20,7 +20,7 @@ const VALUED = new Set(
 const SWITCHES = new Set(
   (
     'accept-risk agent-guard allow-checks check copy dry-run force gone json keep legacy-windsurf link list live ' +
-    'markdown mcp no-call no-detect no-docs-index no-stdin portable-guard prune replace static technologies test-guard ' +
+    'markdown mcp merge mine no-call no-detect no-docs-index no-stdin portable-guard prune replace static technologies test-guard ' +
     'verbose work-record write'
   ).split(' ')
 )

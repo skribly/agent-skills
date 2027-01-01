@@ -12,7 +12,7 @@ runs on. The words live in `cli/lang/en.json` and `cli/lang/pl.json`, with the s
 (`test/lang.test.mjs`, and `test/lang-groups.test.mjs` for every group file); a missing key falls back to English. A
 command group can keep its words in its own file, `cli/lang/<lang>/<group>.json` (install, uninstall and sync use
 `install.json`, update uses `update.json`, vendors uses `vendors.json`, manifest uses `manifest.json`, list and packs
-use `list.json`, scan and lock use `scan.json`, tokens uses `tokens.json`, project export and import use
+use `list.json`, diff and the lines of `--merge` use `own-changes.json`, scan and lock use `scan.json`, tokens uses `tokens.json`, project export and import use
 `project.json`, tasks uses `tasks.json`, hooks and guard use `hooks.json`, permissions, statusline install and config
 use `settings.json`, agent-files uses `agent-files.json`, mcp-smoke uses `mcp-smoke.json`, mcp uses `mcp-server.json`, drift uses `drift.json`,
 eval uses `eval.json`, rules --write uses `rules-files.json`, targets and the install hints use `targets.json`, the errors
