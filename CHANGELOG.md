@@ -5,6 +5,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **The delete guard asks before unsaved work or a database is lost.** `git reset --hard`, `git checkout -- .`, `git restore .`, a forced `switch` or `worktree remove`, and `git stash clear` and `drop` ask only when something would be lost, and say how many files. Commands that delete Docker volumes, drop or reset a database, or destroy infrastructure (`docker compose down -v`, `dropdb`, `npm run db:reset`, `terraform destroy` and their like) always ask. `find` with a filter and `-delete` counts the tracked files it would take, as `rm` does. A project keeps its own copy of the guard: run `agent-skills hooks install --agent-guard` again.
+
 ## [0.7.0] - 2026-12-30
 
 ### Added
