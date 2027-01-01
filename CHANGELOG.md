@@ -18,15 +18,9 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - `init --lang pl` and `doctor --lang pl` no longer print English pieces: how the agents were chosen, what a skill that was left out needs, what happened to the work folders, and a folder that is not a git repository. `--json` stays English.
 - **`agent-skills permissions` keeps `.env` files and private keys unread.** Beside the commands an agent may run it writes deny rules for Claude Code and OpenCode (`.env.example` stays readable in Claude Code), and says for Codex and Gemini CLI that they have no such rule in these files; those two are allowed `git grep`, which reads tracked files, instead of `grep`. An entry for `grep` written earlier stays until you remove it.
 - The portable guard refuses a command that prints a `.env` file or a private key, a recursive `grep` of a folder that holds one included. Loading or copying the file, and `grep -q`, pass.
-
-### Fixed
-
 - **The portable guard sees every spelling of a git command.** It looked for `push` or `commit` right after `git`, so `git -C . push --force`, `git --no-pager push -f`, `git push origin +feat/x`, `--force-with-lease=…` and `cd .. && rm -rf other` passed. It now reads the command as words, takes the branch from the folder git works in, and also refuses deleting `main`, `master` or `develop` on the remote, `git push --all`, a change of `core.hooksPath` and an alias given with `git -c`. A commit message or an `echo` that only names such a command passes now. A project keeps its own copy of the guard: run `agent-skills hooks install --portable-guard` again.
 - **Keep your own changes to a skill and still get updates.** `agent-skills diff <skill>` shows what you changed in an installed copy beside what is new in this version, and `agent-skills sync --merge` (also `update --merge`, and `install <source> --merge` for a skill from another source) gives the copy the new version and keeps your changes, joined as git joins two branches. Where both changed the same place the whole skill stays as it was and the line names the file and your line; `--mine` keeps your text there. Without `--merge` a changed copy is left alone, as before. The installer keeps each copied version in `~/.config/agent-skills/bases/` for this.
 - `agent-skills sync --skills a,b` re-applies only these skills.
-
-### Fixed
-
 - `agent-skills update` in a copy that Homebrew or Scoop installed names their command (`brew upgrade agent-skills`, `scoop update agent-skills`) and `agent-skills sync` instead of an npx command.
 
 ## [0.7.0] - 2026-12-30
