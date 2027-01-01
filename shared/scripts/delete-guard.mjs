@@ -5,10 +5,15 @@
  * of the file system root, the home folder (or a folder above it), a .git folder, anything outside the project, the
  * whole project, a path the guard cannot resolve (a variable, a command or process substitution, $'..' strings, input
  * from xargs, a relative path after a cd to an unknown folder), or a delete that takes BULK or more tracked files at
- * once (counted with git ls-files); also git clean with --force, a git alias defined on the command line, rsync
+ * once (counted with git ls-files, also for find with a filter and -delete; a filter git cannot count by, such as
+ * -mtime, counts every tracked file it may reach); also git clean with --force, a git alias defined on the command line, rsync
  * --delete into those places, deletes inside inline code (node -e, python -c and their like, including code that
  * starts a process whose command deletes) and the same commands nested in sh -c, eval, env -S, cmd /c or PowerShell
  * -Command and -EncodedCommand. Plain deletes of a few files inside the project pass.
+ * It also asks before work or data is lost that no commit gives back: git reset --hard, checkout and restore of files,
+ * switch --force, stash clear and drop, and worktree remove --force, only when git status shows changes that would be
+ * lost, and with their number (a restored deleted file loses nothing); and, always, commands that delete Docker volumes,
+ * drop or reset a database, or destroy infrastructure (DATA_LOSS). The state is read before the whole line runs.
  * The guard fails closed: an option of a delete command it does not know counts as recursive and forced, a wrapper
  * (sudo, env, nice, timeout, xargs and their like) is looked through with its option values, and an error during the
  * analysis asks. The command is split by a small POSIX-style tokenizer (quotes, backslash escapes, ; && || | and
@@ -39,7 +44,7 @@
  *        node delete-guard.mjs --check "<command>" [--cwd <dir>]
  */
 
-import { readFileSync, realpathSync } from 'node:fs'
+import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -122,7 +127,43 @@ const KNOWN_SHORT = new Set(['f', 'i', 'I', 'r', 'R', 'd', 'v', 'n', 'q'])
 const POWERSHELL_KNOWN = ['-verbose', '-whatif', '-confirm']
 const POWERSHELL_VALUES = ['-erroraction', '-include', '-exclude', '-filter', '-credential', '-stream']
 const WINDOWS_KNOWN = new Set(['/p', '/a'])
-const FIND_FILTERS = new Set(['-name', '-iname', '-path', '-ipath', '-wholename', '-regex', '-iregex', '-newer', '-mtime', '-mmin', '-size'])
+const FIND_FILTERS = new Set([
+  ...['-name', '-iname', '-path', '-ipath', '-wholename', '-iwholename', '-regex', '-iregex', '-newer', '-mtime', '-mmin'],
+  ...['-atime', '-amin', '-ctime', '-cmin', '-size', '-empty']
+])
+const FIND_NAMES = new Set(['-name', '-iname'])
+const FIND_PATHS = new Set(['-path', '-ipath', '-wholename', '-iwholename'])
+const GIT_VALUES = new Set(['--git-dir', '--work-tree', '--namespace', '--super-prefix', '--attr-source'])
+const VOLUMES = 'deletes Docker volumes with the data in them'
+const DATABASE = 'drops or empties a database'
+const INFRASTRUCTURE = 'destroys infrastructure with the data in it'
+const DATA_LOSS = [
+  { words: ['docker podman', 'compose', 'down'], flag: /^(?:-[a-z]*v[a-z]*|--volumes)$/, what: VOLUMES },
+  { words: ['docker-compose podman-compose', 'down'], flag: /^(?:-[a-z]*v[a-z]*|--volumes)$/, what: VOLUMES },
+  { words: ['docker podman', 'volume', 'rm remove prune'], what: VOLUMES },
+  { words: ['docker podman', 'system', 'prune'], flag: /^--volumes$/, what: VOLUMES },
+  { words: ['dropdb'], what: DATABASE },
+  { words: ['mysqladmin', 'drop'], what: DATABASE },
+  { words: ['redis-cli', 'flushall flushdb'], what: DATABASE },
+  { words: ['prisma', 'migrate', 'reset'], what: DATABASE },
+  { words: ['prisma', 'db', 'push'], flag: /^--force-reset$/, what: DATABASE },
+  { words: ['supabase', 'db', 'reset'], what: DATABASE },
+  { words: ['artisan', 'migrate:fresh migrate:refresh migrate:reset db:wipe'], what: DATABASE },
+  { words: ['rails rake', 'db:drop db:reset db:purge db:migrate:reset'], what: DATABASE },
+  { words: ['manage.py', 'flush reset_db'], what: DATABASE },
+  { words: ['sequelize sequelize-cli', 'db:drop'], what: DATABASE },
+  { words: ['typeorm', 'schema:drop'], what: DATABASE },
+  { words: ['terraform tofu terragrunt pulumi cdk', 'destroy'], what: INFRASTRUCTURE },
+  { words: ['terraform tofu terragrunt', 'apply'], flag: /^--?destroy(?:=true)?$/, what: INFRASTRUCTURE }
+].map(({ words, ...rest }) => ({ ...rest, words: words.map((names) => names.split(' ')) }))
+const SQL_CLIENTS = new Set(['psql', 'mysql', 'mariadb', 'sqlite3', 'sqlcmd'])
+const SQL_LOSS = /\b(?:drop\s+(?:database|schema|table)|truncate)\b/i
+const SCRIPT_RUNNERS = new Set(['npm', 'pnpm', 'yarn', 'bun'])
+const RUNNERS = new Set([
+  ...['npx', 'bunx', 'npm', 'pnpm', 'yarn', 'bun', 'docker', 'podman', 'docker-compose', 'podman-compose', 'kubectl'],
+  ...['php', 'sail', 'python', 'python3', 'poetry', 'uv', 'pipenv', 'bundle']
+])
+const DATA_NAMES = new Set([...DATA_LOSS.flatMap(({ words }) => words[0]), ...SQL_CLIENTS, ...RUNNERS])
 const SHELL_TOOLS = new Set([
   'bash',
   'powershell',
@@ -422,11 +463,56 @@ function findDelete(args) {
   let i = 0
   while (i < args.length && ['-H', '-L', '-P'].includes(args[i].text)) i++
   while (i < args.length && !/^[-(!]/.test(args[i].text)) roots.push(args[i++])
-  const rest = args.slice(i).map((w) => w.text)
+  const words = args.slice(i)
+  const rest = words.map((w) => w.text)
   const exec = rest.findIndex((t) => ['-exec', '-execdir', '-ok', '-okdir'].includes(t))
-  const deletes = rest.includes('-delete') || (exec >= 0 && DELETE_COMMANDS.has(commandName(rest[exec + 1] ?? '')))
+  const isExec = exec >= 0 && DELETE_COMMANDS.has(commandName(rest[exec + 1] ?? ''))
+  if (!rest.includes('-delete') && !isExec) return null
   const selective = rest.some((t) => FIND_FILTERS.has(t))
-  return deletes ? { roots: roots.length ? roots : [plain('.')], selective } : null
+  const onlyEmpty = !isExec && rest.some((t, at) => t === '-type' && rest[at + 1] === 'd')
+  return { roots: roots.length ? roots : [plain('.')], selective: selective || onlyEmpty, filters: onlyEmpty ? [] : findFilters(words) }
+}
+
+function findFilters(words) {
+  const found = []
+  let branch = null
+  let isNegated = false
+  const close = () => {
+    if (branch?.isPrune) branch = null
+    if (branch) found.push(branch.filter ?? { any: true })
+    branch = null
+  }
+  for (let i = 0; i < words.length; i++) {
+    const t = words[i].text
+    if (t === '-o' || t === '-or' || t === ',') close()
+    branch ??= {}
+    if (t === '-prune') branch.isPrune = true
+    if (t === '!' || t === '-not') isNegated = true
+    else if (t !== '(' && t !== ')') {
+      const value = words[i + 1]
+      const isPath = FIND_PATHS.has(t)
+      if (value && !value.dynamic && !isNegated && (isPath || FIND_NAMES.has(t)))
+        branch.filter ??= { isPath, isAnyCase: t.startsWith('-i'), pattern: value.text }
+      isNegated = false
+    }
+  }
+  close()
+  return found
+}
+
+const literalGlob = (text) => text.replace(/[*?[\]\\]/g, '\\$&')
+
+function findSpecs(filters, rel, from) {
+  const dir = rel === '.' ? '' : `${literalGlob(rel)}/`
+  const specs = []
+  for (const { any, isPath, isAnyCase, pattern } of filters) {
+    const magic = isAnyCase ? 'icase,' : ''
+    if (any) specs.push(`:(literal)${rel}`)
+    else if (!isPath) specs.push(`:(${magic}glob)${dir}**/${pattern}`, `:(${magic}glob)${dir}**/${pattern}/**`)
+    else if (pattern.startsWith('*')) specs.push(`:(${magic}top)${pattern}`, `:(${magic}top)${pattern.replace(/^\*+\/?/, '') || '*'}`)
+    else specs.push(`:(${magic}top)${from ? `${literalGlob(from)}/` : ''}${pattern.replace(/^(?:\.\/)+/, '')}`)
+  }
+  return specs
 }
 
 function gitTracked(root, specs) {
@@ -441,6 +527,31 @@ function gitTracked(root, specs) {
   })
   if (r.error || r.status !== 0 || typeof r.stdout !== 'string') return BULK
   return r.stdout.split('\0').filter(Boolean).length
+}
+
+function gitLines(cwd, args) {
+  const r = runSync('git', ['--no-optional-locks', '-c', 'core.fsmonitor=false', '-C', cwd, ...args], {
+    cwd,
+    project: cwd,
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+    timeout: 20000,
+    stdio: ['ignore', 'pipe', 'ignore']
+  })
+  if (r.error || typeof r.stdout !== 'string') return null
+  return r.status === 0 ? r.stdout.split(/[\0\n]/).filter(Boolean) : []
+}
+
+function unsavedFiles(cwd, specs, { isIndexLost = false, isUntrackedLost = false } = {}) {
+  const lines = gitLines(cwd, ['status', '--porcelain', '-z', `--untracked-files=${isUntrackedLost ? 'all' : 'no'}`, '--', ...specs])
+  if (!lines) return null
+  let count = 0
+  for (let i = 0; i < lines.length; i++) {
+    const [index, folder] = lines[i]
+    if ('RC'.includes(index) || 'RC'.includes(folder)) i++
+    if (!(isIndexLost ? ' D' : ' DU').includes(folder) || (isIndexLost && !' D'.includes(index))) count++
+  }
+  return count
 }
 
 function gitRoot(cwd) {
@@ -490,7 +601,7 @@ function judgePath(text, w, strong, ctx, cwd, recursive, specs, selective = fals
   return null
 }
 
-function judgeTargets(targets, { recursive, force, unknown, xargs, selective = false }, ctx, cwd) {
+function judgeTargets(targets, { recursive, force, unknown, xargs, selective = false, filters }, ctx, cwd) {
   const strong = recursive || force || Boolean(unknown)
   if (xargs && (strong || targets.length === 0)) return 'a delete of paths read from xargs input'
   const specs = []
@@ -502,13 +613,19 @@ function judgeTargets(targets, { recursive, force, unknown, xargs, selective = f
     }
     const texts = [...new Set([w.text, w.raw].filter(Boolean))]
     for (const text of texts) {
-      const hit = judgePath(text, w, strong, ctx, cwd, recursive, selective ? [] : specs, selective)
+      const hit = judgePath(text, w, strong, ctx, cwd, recursive, specs, selective)
       if (hit) return unknown && !recursive && !force ? `${hit} (the option ${unknown} is one the guard does not know)` : hit
     }
   }
   if (ctx.git && specs.length) {
-    const count = ctx.count([...new Set(specs)])
-    if (count >= BULK) return `a delete of ${count} tracked files at once`
+    const literal = ':(literal)'
+    const from = cwd === UNKNOWN ? '' : path.relative(ctx.root, cwd).split(path.sep).join('/')
+    const counted = selective
+      ? specs.flatMap((s) => (s.startsWith(literal) ? findSpecs(filters, s.slice(literal.length), from) : [s]))
+      : specs
+    const count = counted.length ? ctx.count([...new Set(counted)]) : 0
+    const isUpperBound = selective && filters.some(({ any }) => any)
+    if (count >= BULK) return `a delete of ${isUpperBound ? 'up to ' : ''}${count} tracked files at once`
   }
   return null
 }
@@ -582,8 +699,111 @@ function judgeCode(name, code, ctx, depth) {
   return null
 }
 
+const filesOf = (count) => (count === null ? 'files the guard could not count' : count === 1 ? '1 file' : `${count} files`)
+
+function gitLoss(sub, rest, cwd) {
+  const dashes = rest.findIndex((w) => w.text === '--')
+  const before = dashes < 0 ? rest : rest.slice(0, dashes)
+  const after = dashes < 0 ? [] : rest.slice(dashes + 1)
+  const options = []
+  const names = []
+  for (let i = 0; i < before.length; i++) {
+    const t = before[i].text
+    if (!t.startsWith('-') || t === '-') names.push(before[i])
+    else {
+      options.push(t)
+      if (sub === 'restore' && ['-s', '--source'].includes(t)) i++
+    }
+  }
+  const has = (long, short) =>
+    options.some((t) => prefixOf(long, t.split('=')[0], 5) || (short && SHORT_CLUSTER.test(t) && t.includes(short)))
+  const lost = (specs, how, folder = cwd) => {
+    const what = `git ${sub}${sub === 'worktree' ? ' remove --force' : ''}`
+    if (folder === UNKNOWN) return `${what} in a folder the guard cannot resolve, where unsaved changes may be lost`
+    const count = unsavedFiles(folder, specs.some((w) => w.dynamic) ? [] : specs.map((w) => w.text), how)
+    return count === 0 ? null : `${what} would lose changes in ${filesOf(count)} that no commit holds`
+  }
+  const everything = { isIndexLost: true }
+  if (sub === 'reset') return has('--hard') || has('--merge') ? lost([], everything) : null
+  if (sub === 'switch') return has('--force', 'f') || has('--discard-changes') ? lost([], everything) : null
+  if (sub === 'restore') {
+    const isStaged = has('--staged', 'S')
+    if (has('--patch', 'p') || (isStaged && !has('--worktree', 'W'))) return null
+    return lost([...names, ...after], { isIndexLost: isStaged })
+  }
+  if (sub === 'checkout') {
+    if (has('--patch', 'p')) return null
+    const isNew = options.some((t) => /^-[bB]$/.test(t) || prefixOf('--orphan', t, 5))
+    const isRef = (w) => {
+      if (w.dynamic || cwd === UNKNOWN) return !w.glob && w.text !== '.'
+      return gitLines(cwd, ['rev-parse', '--verify', '--quiet', `${w.text}^{commit}`])?.length !== 0
+    }
+    const hasTree = dashes < 0 ? names.length > 1 && isRef(names[0]) : names.length > 0
+    const paths = isNew ? [] : dashes < 0 ? names.slice(hasTree ? 1 : 0) : after
+    const isBranch = dashes < 0 && !hasTree && paths.length === 1 && isRef(paths[0])
+    if (!paths.length || isBranch) return has('--force', 'f') ? lost([], everything) : null
+    return lost(paths, { isIndexLost: hasTree })
+  }
+  if (sub === 'worktree') {
+    if (names[0]?.text !== 'remove' || !names[1] || !has('--force', 'f')) return null
+    const isKnown = !names[1].dynamic && (cwd !== UNKNOWN || path.isAbsolute(names[1].text))
+    const folder = isKnown ? path.resolve(cwd === UNKNOWN ? '/' : cwd, names[1].text) : UNKNOWN
+    return isKnown && !existsSync(folder) ? null : lost([], { isIndexLost: true, isUntrackedLost: true }, folder)
+  }
+  if (sub === 'stash' && ['clear', 'drop'].includes(names[0]?.text)) {
+    const saved = cwd === UNKNOWN ? null : gitLines(cwd, ['stash', 'list', '--format=%H'])
+    if (saved && !saved.length) return null
+    const isAll = names[0].text === 'clear' && saved?.length !== 1
+    return `git stash ${names[0].text} deletes ${isAll ? `${saved?.length ?? 'the'} saved stashes` : 'a saved stash'} for good`
+  }
+  return null
+}
+
+function scriptLoss(texts) {
+  const names = texts.slice(1).filter((t) => !t.startsWith('-'))
+  const script = ['run', 'run-script'].includes(names[0]) ? names[1] : names[0]
+  const parts = (script ?? '').toLowerCase().split(/[:_-]/)
+  const isDatabase = parts.some((part) => ['db', 'database'].includes(part))
+  return isDatabase && parts.some((part) => ['reset', 'drop', 'wipe', 'fresh', 'nuke'].includes(part)) ? script : null
+}
+
+function lossAt(texts) {
+  const name = commandName(texts[0])
+  if (SQL_CLIENTS.has(name) && texts.some((t) => SQL_LOSS.test(t))) return `a ${name} command that ${DATABASE}`
+  const script = SCRIPT_RUNNERS.has(name) ? scriptLoss(texts) : null
+  if (script) return `the script ${script}, whose name says it ${DATABASE}`
+  for (const { words, flag, what } of DATA_LOSS) {
+    if (!words[0].includes(name) || (flag && !texts.some((t) => flag.test(t)))) continue
+    const said = [name]
+    for (const t of texts.slice(1)) if (words[said.length]?.includes(t.toLowerCase())) said.push(t)
+    if (said.length === words.length) return `${said.join(' ')}, which ${what}`
+  }
+  return null
+}
+
+function dataLoss(words) {
+  const texts = words.map((w) => w.text)
+  if (!DATA_NAMES.has(commandName(texts[0])) || texts.some((t) => ['--help', '--dry-run'].includes(t))) return null
+  const isRunner = RUNNERS.has(commandName(texts[0]))
+  let tried = 0
+  for (let i = 0; i < (isRunner ? texts.length : 1) && tried < MAX_WRAPPED_CANDIDATES; i++) {
+    const name = commandName(texts[i])
+    if (i > 0 && SHELLS.has(name)) {
+      const code = shellFlag(name, words.slice(i + 1))?.code
+      const inner = code ? tokenize(code).segments.map((part) => unwrap(part).words) : []
+      return inner.filter((part) => part.length).reduce((hit, part) => hit ?? dataLoss(part), null)
+    }
+    if (!DATA_NAMES.has(name)) continue
+    tried++
+    const hit = lossAt(texts.slice(i))
+    if (hit) return hit
+  }
+  return null
+}
+
 const INTERESTING = (name) =>
   DELETE_COMMANDS.has(name) ||
+  DATA_NAMES.has(name) ||
   SHELLS.has(name) ||
   INTERPRETERS.has(name.replace(/\d+(\.\d+)*$/, '')) ||
   ['find', 'git', 'rsync', 'eval'].includes(name)
@@ -627,6 +847,8 @@ function analyzeCommand(words, xargs, ctx, depth) {
     if (flag?.unknown) return `an encoded ${name} command the guard cannot read`
     return flag ? analyze(flag.code, { ...ctx }, depth + 1) : null
   }
+  const loss = dataLoss(words)
+  if (loss) return loss
   const base = name.replace(/\d+(\.\d+)*$/, '')
   if (INTERPRETERS.has(base)) {
     for (const code of inlineCode(args)) {
@@ -649,7 +871,10 @@ function analyzeCommand(words, xargs, ctx, depth) {
         if (value.toLowerCase().startsWith('alias.')) return 'a git alias defined on the command line, which the guard cannot read'
         i += t === '-c' ? 2 : 1
       } else if (t.startsWith('--config-env')) return 'a git setting taken from the environment, which the guard cannot read'
-      else i++
+      else if (GIT_VALUES.has(t.split('=')[0])) {
+        cwd = UNKNOWN
+        i += t.includes('=') ? 1 : 2
+      } else i++
     }
     const sub = args[i]?.text
     const rest = args.slice(i + 1)
@@ -664,12 +889,12 @@ function analyzeCommand(words, xargs, ctx, depth) {
       const flags = deleteFlags('rm', rest)
       return judgeTargets(flags.targets, { ...flags, xargs }, ctx, cwd)
     }
-    return null
+    return sub ? gitLoss(sub, rest, cwd) : null
   }
   if (name === 'find') {
     const found = findDelete(args)
     if (!found) return null
-    return judgeTargets(found.roots, { recursive: true, force: true, xargs, selective: found.selective }, ctx, ctx.cwd)
+    return judgeTargets(found.roots, { ...found, recursive: true, force: true, xargs }, ctx, ctx.cwd)
   }
   if (name === 'rsync' && args.some((w) => w.text.startsWith('--del'))) {
     const dest = args.filter((w) => !w.text.startsWith('-')).pop()

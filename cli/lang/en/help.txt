@@ -53,6 +53,7 @@ Usage: agent-skills <command> [options]
       --format   skills (default, native Agent Skills) | rules (Cursor .mdc, Windsurf rules,
                  Copilot instructions, inline Gemini/OpenCode commands, for older agent versions)
       --dry-run          show what would change      --force   replace files not installed by agent-skills
+      --merge            a copy you changed gets the new version and keeps your changes (see sync)
       --no-detect        project scope: skip writing .skribly/project.json
       --lang     en|pl   language of the output (or AGENT_SKILLS_LANG; uninstall and sync too)
   uninstall --target <t> [--scope] [--project] [--skills] [--dry-run] [--force] [--lang en|pl]
@@ -61,8 +62,14 @@ Usage: agent-skills <command> [options]
   uninstall --gone [--dry-run] [--lang en|pl]
                                         forget the recorded installs of every project folder that no longer
                                         exists (the doctor problem "the project no longer exists")
-  sync [--dry-run] [--lang en|pl]      re-apply every recorded install (run after git pull)
-  update [--dry-run] [--channel stable|beta] [--remote <url>] [--lang en|pl]
+  sync [--merge [--mine]] [--skills a,b] [--dry-run] [--lang en|pl]
+                                        re-apply every recorded install (run after git pull); a copy you changed
+                                        stays old, and with --merge it gets the new version and keeps your changes
+                                        (joined as git joins two branches; a skill where both changed the same
+                                        place is left whole as it was, --mine keeps your text there)
+  diff [<skill>] [--project <dir>] [--json] [--lang en|pl]
+                                        what you changed in an installed skill, beside what is new in this version
+  update [--dry-run] [--merge] [--channel stable|beta] [--remote <url>] [--lang en|pl]
                                         move this checkout to the newest release tag of the repository it
                                         came from (git ls-remote; never a checkout with local changes) and
                                         re-run sync; an npx or npm copy prints the npx command instead

@@ -23,9 +23,11 @@ const referenceFiles = (dir) => {
   )
 }
 
+export const listingTokens = (skill) => estimateTokens(`${skill.name}\n${skill.description}`)
+
 export function skillTokens(skill) {
   const loads = new Set(skill.loads || [])
-  const listing = estimateTokens(`${skill.name}\n${skill.description}`)
+  const listing = listingTokens(skill)
   const body = estimateTokens(skill.text)
   let byDefault = 0
   let onDemand = 0

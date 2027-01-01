@@ -5,6 +5,8 @@
   "update.moving": "agent-skills {version} -> {tag} ({channel}, {url})",
   "update.package": "This copy was unpacked by npx or npm, so it is not changed in place. Run:",
   "update.notGit": "{repo} is not a git checkout, so it is not changed in place. Run:",
+  "update.managed": "This copy was installed with {name}, so {name} updates it. Run:",
+  "update.managedNext": "The second command re-applies every recorded install from the new version. A new release reaches {name} a little after it is tagged; if {name} does not have {tag} yet, try again later.",
   "update.reapply": "It re-applies every recorded install from the new version.",
   "update.dirty": "Not updated: {repo} has local changes (git status). Commit or stash them, then run agent-skills update again.",
   "update.howBranch": "fast-forward {branch} to {tag}",

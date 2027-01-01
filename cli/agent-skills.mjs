@@ -199,6 +199,8 @@ async function main(argv) {
           format: opts.format || 'skills',
           dryRun: Boolean(opts['dry-run']),
           force: Boolean(opts.force),
+          merge: Boolean(opts.merge),
+          keepMine: Boolean(opts.mine),
           say,
           ...(source
             ? {
@@ -281,9 +283,23 @@ async function main(argv) {
     case 'sync': {
       const { pickLanguage, text } = await import('./lib/lang.mjs')
       const say = text(pickLanguage(opts.lang))
-      const results = sync({ dryRun: Boolean(opts['dry-run']), say })
+      const results = sync({
+        skills: listArg(opts.skills),
+        dryRun: Boolean(opts['dry-run']),
+        merge: Boolean(opts.merge),
+        keepMine: Boolean(opts.mine),
+        say
+      })
       if (!results.length) print(say('sync.nothing'))
       for (const r of results) print(`${r.root}:`, ...r.lines.map((l) => `  ${l}`))
+      return results.some((r) => r.conflicts) ? 1 : 0
+    }
+
+    case 'diff': {
+      const { formatOwnChanges, ownChanges } = await import('./lib/own-changes.mjs')
+      const say = await wordsFor(opts)
+      const report = ownChanges({ skill: opts._[0], project: opts.project })
+      print(opts.json ? JSON.stringify(report, null, 2) : formatOwnChanges(report, say))
       return 0
     }
 
@@ -294,6 +310,7 @@ async function main(argv) {
         channel: opts.channel,
         remote: opts.remote,
         dryRun: Boolean(opts['dry-run']),
+        merge: Boolean(opts.merge),
         lang: pickLanguage(opts.lang)
       })
       print(...r.lines)
