@@ -9,16 +9,15 @@ Generated on 2026-12-31 from the Skribly roadmap. Everything above "Local tasks"
 - 0.7.0 was released on 2026-12-30 and the repository is public under the MIT licence: 65 skills for 15 agents, the optional work record hook, the catalogue over MCP (`agent-skills mcp`), the validator of task folders and the portable guard.
 - The skills are described page by page on docs.skribly.pl.
 - More skills from the survey of public skills follow.
-- Progress, estimated: 72% (44 of 61 tasks done: plan 35 of 42, local 9 of 19; every task counts as one).
+- Progress, estimated: 82% (50 of 61 tasks done: plan 35 of 42, local 15 of 19; every task counts as one).
 
 ## Who can take what
 
 | Who | Open tasks | Start with |
 | --- | --- | --- |
-| An agent alone | 5 | Cheap for agents, pleasant for people: measured.<br>agent-skills made for Skribly Agent, and complete without it.<br>Ask before unsaved work or a database is lost. |
+| An agent alone | 2 | Cheap for agents, pleasant for people: measured.<br>agent-skills made for Skribly Agent, and complete without it. |
 | Any person | 5 | agent-skills installs and updates itself from the public repository.<br>With and without measurement.<br>Decide on a skill for generating graphics. |
 | The maintainer | 2 | Local folder names.<br>Run the first release train 0.3. |
-| Not named yet | 3 | The git guard understands `git -C` and `+branch`.<br>Keep own changes to a skill and still get updates.<br>Permissions that do not leave `.env` open. |
 
 ## Next
 
@@ -62,12 +61,12 @@ The repository's own tasks, kept by the generator: `- [ ] **Title.** One or two 
 
 ### Proposals of 31 December 2026
 
-- [ ] **The git guard understands `git -C` and `+branch`.** `guard.mjs` looks for `push` or `commit` right after `git`, so other spellings of the same command pass. Split the command into words with the `tokenize` of `delete-guard.mjs`, know `+branch`, `--delete` and a changed `core.hooksPath`, and give every spelling a test. State: done in pull request #259, `npm run check` passes; left: the merge. Who: a maintainer.
-- [ ] **Ask before unsaved work or a database is lost.** The delete guard asks about `rm -rf src`, not about `git reset --hard`, `git checkout -- .`, `git restore .`, `docker compose down -v`, `dropdb`, `terraform destroy` or `find` with a filter and `-delete`. Look at `git status` and ask only when something would be lost, with the number of files. Who: agent.
-- [ ] **Skills made for Skribly stay out of other projects.** `init` in an empty Django project installs `newsletter`, `plan-step`, `run-step`, `standard`, `docs-sync`, `release` and `design-review`. Give them the mark of a Skribly repository, and let the summary of `init` say how many tokens the list of skills takes. Who: agent.
-- [ ] **Keep own changes to a skill and still get updates.** `agent-skills diff <skill>` shows the own changes beside those of the new version; `sync --merge` joins them as git does and leaves the file alone where it cannot. State: done in pull request #260, `npm run check` passes; left: the merge. Who: a maintainer.
-- [ ] **Permissions that do not leave `.env` open.** `agent-skills permissions` allows `grep` with any argument and writes no deny rule, which `agent-config-audit` then reports. Add the deny rules for `.env*` and key files (not `.env.example`), refuse such reads in the guard and say for which agents the rule works. State: done in the same pull request, #259; left: the merge, then a look whether the running agents follow the new deny rules. Who: a maintainer.
-- [ ] **Polish output without English pieces.** `init --lang pl` and `doctor --lang pl` still print "(chosen with --agents)", "needs docker", "kept" and "not a git repository". Who: agent.
+- [x] **The git guard understands `git -C` and `+branch`.** `guard.mjs` looks for `push` or `commit` right after `git`, so other spellings of the same command pass. Split the command into words with the `tokenize` of `delete-guard.mjs`, know `+branch`, `--delete` and a changed `core.hooksPath`, and give every spelling a test. Done: #259, 2027-01-01.
+- [x] **Ask before unsaved work or a database is lost.** The delete guard asks about `rm -rf src`, not about `git reset --hard`, `git checkout -- .`, `git restore .`, `docker compose down -v`, `dropdb`, `terraform destroy` or `find` with a filter and `-delete`. Look at `git status` and ask only when something would be lost, with the number of files. Done: #257, 2027-01-01.
+- [x] **Skills made for Skribly stay out of other projects.** `init` in an empty Django project installs `newsletter`, `plan-step`, `run-step`, `standard`, `docs-sync`, `release` and `design-review`. Give them the mark of a Skribly repository, and let the summary of `init` say how many tokens the list of skills takes. Done: #258, 2027-01-01.
+- [x] **Keep own changes to a skill and still get updates.** `agent-skills diff <skill>` shows the own changes beside those of the new version; `sync --merge` joins them as git does and leaves the file alone where it cannot. Done: #260, 2027-01-01.
+- [x] **Permissions that do not leave `.env` open.** `agent-skills permissions` allows `grep` with any argument and writes no deny rule, which `agent-config-audit` then reports. Add the deny rules for `.env*` and key files (not `.env.example`), refuse such reads in the guard and say for which agents the rule works. Done: #259, 2027-01-01.
+- [x] **Polish output without English pieces.** `init --lang pl` and `doctor --lang pl` still print "(chosen with --agents)", "needs docker", "kept" and "not a git repository". Done: #258, 2027-01-01.
 
 ### By hand, beside the proposals of 31 December 2026
 
